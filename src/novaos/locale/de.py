@@ -546,4 +546,9 @@ MESSAGES = {
     'Floating glass dock with round corners – the active app glows.': 'Schwebendes Glas-Dock mit runden Ecken – die aktive App leuchtet.',
     'New wallpaper, start screen and login screen.': 'Neues Hintergrundbild, neuer Start- und Anmeldebildschirm.',
     'See all details': 'Alle Details ansehen',
+    '{total} ({used} in use)': '{total} ({used} belegt)',
+    'Last start': 'Letzter Start',
+    'still starting – look again in a moment': 'Start läuft noch – gleich noch einmal schauen',
+    '{total} s – login screen after {login} s': '{total} s – Anmeldebildschirm nach {login} s',
+    '{total} s': '{total} s',
 }

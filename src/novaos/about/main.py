@@ -11,8 +11,25 @@ from PyQt6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButto
 
 from novaos import __version__
 from novaos.common.app import create_app, nova_icon, themed_icon
+from novaos.common import i18n
 from novaos.common.i18n import _
+from novaos.common.widgets import human_size
 from novaos.common import sysinfo
+
+
+def seconds(value: float) -> str:
+    text = f"{value:.1f}"
+    return text.replace(".", ",") if i18n.LANG == "de" else text
+
+
+def boot_text(parts: dict[str, float]) -> str:
+    """"22,6 s – login screen after 18,0 s" (NovaOS 3: so the start can be compared before and after)."""
+    if "total" not in parts:
+        return _("still starting – look again in a moment")
+    if "graphical" in parts:
+        login = sum(parts.get(k, 0.0) for k in ("firmware", "loader", "kernel", "initrd")) + parts["graphical"]
+        return _("{total} s – login screen after {login} s").format(total=seconds(parts["total"]), login=seconds(login))
+    return _("{total} s").format(total=seconds(parts["total"]))
 
 
 class AboutWindow(QWidget):
@@ -47,7 +64,8 @@ class AboutWindow(QWidget):
             (_("Kernel"), info["kernel"]),
             (_("Desktop"), info["desktop"] + (f" ({info['session']})" if info["session"] != "–" else "")),
             (_("Processor"), info["cpu"]),
-            (_("Memory"), info["memory"]),
+            (_("Memory"), _("{total} ({used} in use)").format(total=info["memory"], used=human_size(sysinfo.memory_used()))),
+            (_("Last start"), boot_text(sysinfo.boot_time())),
             (_("Graphics"), info["gpu"]),
             (_("System drive (free / total)"), info["disk"]),
             (_("Computer name"), info["hostname"]),

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import platform
+import re
 import shutil
 import socket
 import subprocess
@@ -55,6 +56,67 @@ def memory_total() -> int:
     except OSError:
         pass
     return 0
+
+
+def memory_used() -> int:
+    """Memory in use right now (total minus what is available), in bytes."""
+    total = avail = 0
+    try:
+        with open("/proc/meminfo", encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("MemTotal:"):
+                    total = int(line.split()[1]) * 1024
+                elif line.startswith("MemAvailable:"):
+                    avail = int(line.split()[1]) * 1024
+    except OSError:
+        pass
+    return max(0, total - avail)
+
+
+_PART = re.compile(r"(\d+(?:\.\d+)?)(h|min|ms|s|us)")
+
+
+def parse_seconds(text: str) -> float | None:
+    """"1min 2.345s" / "945ms" / "12.4s" (systemd-analyze) -> seconds."""
+    total, found = 0.0, False
+    for num, unit in _PART.findall(text):
+        found = True
+        total += float(num) * {"h": 3600, "min": 60, "s": 1, "ms": 0.001, "us": 0.000001}[unit]
+    return round(total, 6) if found else None
+
+
+def parse_boot_time(text: str) -> dict[str, float]:
+    """The parts of "systemd-analyze time": firmware, loader, kernel, initrd, userspace, total;
+    and graphical - when the login screen was there (seconds after the start of userspace)."""
+    out: dict[str, float] = {}
+    first = text.split("\n", 1)[0]
+    if "Startup finished in" not in first:
+        return out
+    body = first.split("Startup finished in", 1)[1]
+    parts, _sep, total = body.rpartition("=")
+    for chunk in parts.split("+"):
+        m = re.match(r"\s*(.+?)\s*\((\w+)\)\s*$", chunk)
+        if m:
+            secs = parse_seconds(m.group(1))
+            if secs is not None:
+                out[m.group(2)] = secs
+    secs = parse_seconds(total)
+    if secs is not None:
+        out["total"] = secs
+    m = re.search(r"graphical\.target reached after (.+?) in userspace", text)
+    if m and parse_seconds(m.group(1)) is not None:
+        out["graphical"] = parse_seconds(m.group(1))
+    return out
+
+
+def boot_time() -> dict[str, float]:
+    """How long the last start took (systemd-analyze); empty while the start is still running."""
+    try:
+        res = subprocess.run(["systemd-analyze", "time"], capture_output=True, text=True, timeout=10,
+                             env=dict(os.environ, LC_ALL="C"))
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    return parse_boot_time(res.stdout) if res.returncode == 0 else {}
 
 
 def gpu_names() -> list[str]:
