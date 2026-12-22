@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """NovaOS 3 boot animation "Supernova": the pictures for the Plymouth theme (novaos.script).
 
-Own design, generated: logo, light dots, sparkling stars, flash, wordmarks and the password
-field. Everything is drawn twice as large as on a Full HD screen, the theme scales it to the
+Own design, generated: logo, light dots, sparkling stars, flash, wordmarks (NovaOS, NovaOS 2, NovaOS 3) and the
+password field. Everything is drawn twice as large as on a Full HD screen, the theme scales it to the
 screen. Needs rsvg-convert (librsvg2-bin) and the Inter font (fonts-inter).
 Run from the repository root:  python3 artwork/generate_supernova.py
 """
@@ -15,6 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOGO = os.path.join(ROOT, "artwork", "svg", "logo", "novaos-logo.svg")
 ONE = os.path.join(ROOT, "packages", "novaos-desktop", "root", "usr", "share", "plymouth", "themes", "novaos")
 TWO = os.path.join(ROOT, "packages", "novaos-2", "root", "usr", "share", "plymouth", "themes", "novaos2")
+THREE = os.path.join(ROOT, "packages", "novaos-3", "root", "usr", "share", "plymouth", "themes", "novaos3")
 INTER = "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf"
 VIOLET, LILAC, CYAN = (124, 92, 255), (167, 139, 250), (103, 232, 249)
 RING = [(157, 107, 255), (124, 108, 255), (92, 124, 255), (70, 158, 255), (62, 205, 250)]
@@ -82,6 +83,17 @@ def wordmark(accent: str) -> Image.Image:
     return img.resize((w // AA, h // AA), Image.LANCZOS)
 
 
+def gas(size: int) -> Image.Image:
+    """The glow of NovaOS 3: violet in the middle, pink and blue at the sides."""
+    out = Image.new("RGBA", (size, size))
+    for colour, dx, dy, r, strength in (((70, 120, 255), .14, .10, .62, .42), ((236, 72, 180), -.13, -.08, .60, .40),
+                                        ((139, 92, 246), 0, 0, .74, .62)):
+        n = int(size * r)
+        out.alpha_composite(soft_light(n, 0.0, colour, strength, white=0.0),
+                            (int(size * (.5 + dx) - n / 2), int(size * (.5 + dy) - n / 2)))
+    return out
+
+
 def entry(w: int, h: int) -> Image.Image:
     """The password field: a glass pill."""
     m = Image.new("L", (w * AA, h * AA))
@@ -132,6 +144,9 @@ def main() -> None:
     save(caps(40), ONE, "caps.png")
     save(wordmark(""), ONE, "wordmark.png")
     save(wordmark("2"), TWO, "wordmark.png")
+    os.makedirs(THREE, exist_ok=True)
+    save(wordmark("3"), THREE, "wordmark.png")
+    save(gas(460), THREE, "glow.png")
 
 
 if __name__ == "__main__":
