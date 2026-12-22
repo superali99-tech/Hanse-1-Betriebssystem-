@@ -16,16 +16,18 @@ for (var i = 0; i < desktops.length; i++) {
     if (i === 0) {
         // At the right edge, on the grid of the desktop (16): the calendar, below it processor
         // and memory, the weather below them or - on a small screen - to the left. The block
-        // fits into 1024x768.
+        // fits into 1024x768. (nova-look-3 of novaos-3 uses the same places.)
         var geo = screenGeometry(d.screen);
         var x = 16 * Math.floor((geo.width - 480 - 32) / 16);
-        var spots = [
-            ["org.kde.plasma.calendar", x, 32, 480, 288],
+        var spots = [["org.kde.plasma.calendar", x, 32, 480, 288]].concat(nova3 ? [
+            ["org.novaos.system", x, 336, 480, 208]
+        ] : [
             ["org.kde.plasma.systemmonitor.cpu", x, 336, 240, 256],
-            ["org.kde.plasma.systemmonitor.memory", x + 240, 336, 240, 256],
-            geo.height >= 950 ? ["org.kde.plasma.weather", x, 608, 480, 240]
+            ["org.kde.plasma.systemmonitor.memory", x + 240, 336, 240, 256]
+        ]).concat([
+            geo.height >= 950 ? ["org.kde.plasma.weather", x, nova3 ? 560 : 608, 480, 240]
                               : ["org.kde.plasma.weather", x - 256, 32, 240, 240]
-        ];
+        ]);
         var places = "";
         for (var k = 0; k < spots.length; k++) {
             var s = spots[k];

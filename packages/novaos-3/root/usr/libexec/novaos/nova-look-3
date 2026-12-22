@@ -7,7 +7,8 @@ right away. Only NovaOS defaults are replaced; whatever the user chose stays:
 
 * the control center at the end of the taskbar, also with Windows key + A (it tidies up the
   status area itself)
-* widgets that Plasma put into the top left corner by itself go to their place on the right
+* widgets that Plasma put into the top left corner by itself go to their place on the right, with
+  one widget "Nova System" for processor, memory and disk
 * wallpaper and lock screen "Supernova", round popups (Plasma theme "novaos3")
 
 A copy of the old layout is kept in ~/.local/state/novaos/layout-before-novaos3.
@@ -21,6 +22,7 @@ import sys
 
 VERSION = "1"
 CONTROL_CENTER = "org.novaos.controlcenter"
+SYSTEM = "org.novaos.system"
 WALLPAPER = "file:///usr/share/wallpapers/NovaSupernova/"
 OLD_WALLPAPERS = ("NovaAurora", "NovaNebula", "/wallpapers/Next")
 THEME = "novaos3"
@@ -67,6 +69,10 @@ class Ini:
         if (len(self.groups) > 1 or last) and (not last or last[-1].strip()):
             last.append("")
         self.groups.append((group, [f"{key}={value}"]))
+
+    def remove(self, group: tuple[str, ...], itself: bool = True) -> None:
+        """The groups below a group, and the group itself."""
+        self.groups = [g for g in self.groups if g[0][:len(group)] != group or (g[0] == group and not itself)]
 
     def text(self) -> str:
         out = []
@@ -120,9 +126,10 @@ def new_wallpaper(ini: Ini, group: tuple[str, ...]) -> None:
 
 
 def place_widgets(ini: Ini, desktop: str) -> None:
-    """Plasma does not store the places of the NovaOS default layout and puts the widgets into the
+    """Plasma did not store the places of the NovaOS default layout and put the widgets into the
     top left corner at the second login, on top of the icons. Only that case is repaired: nothing
-    but the NovaOS widgets, and the calendar exactly in the corner."""
+    but the NovaOS widgets, and the calendar exactly in the corner. (Same places as in the
+    default layout of novaos-desktop.)"""
     group = ("Containments", desktop)
     plugins = applets(ini, desktop)
     ids = {plugin.removeprefix("org.kde.plasma."): i for i, plugin in plugins.items()}
@@ -131,17 +138,25 @@ def place_widgets(ini: Ini, desktop: str) -> None:
                                                                "systemmonitor.memory"}:
         return
     keys = [line.partition("=")[0] for name, lines in ini.groups if name == group for line in lines]
+    places = {}
     for key in keys:
         size = re.fullmatch(r"ItemGeometries-(\d+)x(\d+)", key)
         if not size or f"Applet-{calendar}:0,0," not in (ini.get(group, key) or ""):
             continue
         width, height = int(size[1]), int(size[2])
-        if width < 1000 or height < 700:
-            continue
-        x = (width - 480 - 32) // 16 * 16   # the desktop has a grid of 16
-        spots = {"calendar": (x, 32, 480, 288), "systemmonitor.cpu": (x, 336, 240, 256),
-                 "systemmonitor.memory": (x + 240, 336, 240, 256),
-                 "weather": (x, 608, 480, 240) if height >= 950 else (x - 256, 32, 240, 240)}
+        if width >= 1000 and height >= 700:
+            x = (width - 480 - 32) // 16 * 16   # the desktop has a grid of 16
+            places[key] = {"calendar": (x, 32, 480, 288), "systemmonitor.cpu": (x, 336, 480, 208),
+                           "weather": (x, 560, 480, 240) if height >= 950 else (x - 256, 32, 240, 240)}
+    if not places:
+        return
+    if "systemmonitor.cpu" in ids:   # becomes "Nova System", which shows the memory as well
+        cpu = group + ("Applets", ids["systemmonitor.cpu"])
+        ini.remove(cpu, itself=False)
+        ini.set(cpu, "plugin", SYSTEM)
+        if "systemmonitor.memory" in ids:
+            ini.remove(group + ("Applets", ids.pop("systemmonitor.memory")))
+    for key, spots in places.items():
         value = "".join("Applet-%s:%d,%d,%d,%d,0;" % (ids[k], *spots[k]) for k in spots if k in ids)
         ini.set(group, key, value)
         ini.set(group, "ItemGeometriesHorizontal", value)
@@ -156,6 +171,22 @@ def upgrade_layout(text: str) -> str:
                 new_wallpaper(ini, ("Containments", c) + IMAGE)
             place_widgets(ini, c)
     return ini.text()
+
+
+def free_shortcut(shortcuts: Ini, activities: Ini) -> bool:
+    """Plasma uses Windows key + A to change between activities. Whoever has only one of them has
+    no use for that, so the control center gets the key."""
+    key = shortcuts.get(("plasmashell",), "next activity")
+    if key is not None and key.partition(",")[0] != "Meta+A":
+        return False
+    count = sum(1 for name, lines in activities.groups if name == ("activities",) for line in lines if "=" in line)
+    if count > 1:
+        return False
+    if key is None:
+        shortcuts.set(("plasmashell",), "_k_friendly_name", "plasmashell")
+    text = key.split(",", 2)[2] if key and key.count(",") > 1 else "Walk through activities"
+    shortcuts.set(("plasmashell",), "next activity", "none,none," + text)
+    return True
 
 
 # ------------------------------------------------------------------ files
@@ -193,6 +224,12 @@ def main() -> int:
     if new != old:
         write(os.path.join(state, "layout-before-novaos3"), old)
         write(layout, new)
+
+    rc = os.path.join(conf, "kglobalshortcutsrc")
+    ini = Ini(read(rc))
+    if CONTROL_CENTER in new or not new:
+        if free_shortcut(ini, Ini(read(os.path.join(conf, "kactivitymanagerdrc")))):
+            write(rc, ini.text())
 
     rc = os.path.join(conf, "plasmarc")
     ini = Ini(read(rc))

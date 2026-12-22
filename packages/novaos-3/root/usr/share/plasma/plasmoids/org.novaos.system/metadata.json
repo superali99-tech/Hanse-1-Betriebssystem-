@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "NovaOS Project"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Processor, memory and disk at a glance",
+        "Description[de]": "Prozessor, Arbeitsspeicher und Festplatte auf einen Blick",
+        "Icon": "utilities-system-monitor",
+        "Id": "org.novaos.system",
+        "License": "GPL-3.0+",
+        "Name": "Nova System",
+        "Name[de]": "Nova System",
+        "Version": "3.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

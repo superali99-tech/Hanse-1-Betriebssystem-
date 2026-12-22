@@ -3,7 +3,7 @@
 #   nova-quick open                open the control center (also: Windows key + A)
 #   nova-quick dark on|off|toggle  Nova Dark or Nova Light, at once in all apps
 #   nova-quick nightlight on|off   warm colours all the time / off (KWin night light)
-#   nova-quick settings | screenshot | pair
+#   nova-quick settings | screenshot | pair | tasks | disk
 start() {   # as an app of its own, not as a part of plasmashell
 	if command -v kstart >/dev/null 2>&1; then
 		exec kstart -- "$@" >/dev/null 2>&1
@@ -35,5 +35,7 @@ case "$1 $2" in
 	"settings ")   start systemsettings ;;
 	"screenshot ") sleep 0.4; start spectacle --region ;;
 	"pair ")       start bluedevil-wizard ;;
-	*) echo "usage: nova-quick open, dark on|off|toggle, nightlight on|off, settings, screenshot, pair" >&2; exit 2 ;;
+	"tasks ")      start nova-taskmanager ;;
+	"disk ")       start nova-disk ;;
+	*) echo "usage: nova-quick open, dark on|off|toggle, nightlight on|off, settings, screenshot, pair, tasks, disk" >&2; exit 2 ;;
 esac
