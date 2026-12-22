@@ -1,3 +1,4 @@
+from novaos.updates import apt
 from novaos.updates.apt import parse_helper_line, parse_upgradable
 
 APT_OUT = """Listing...
@@ -28,3 +29,20 @@ def test_whatsnew_reads_german_or_english(tmp_path):
     assert whatsnew(str(f), german=True) == ["Glas-Design", "Nur Deutsch"]
     assert whatsnew(str(f), german=False) == ["Glass design", "Nur Deutsch"]
     assert whatsnew(str(tmp_path / "missing.txt"), german=True) == []
+
+
+def test_progress_text_in_german(monkeypatch):
+    from novaos.locale.de import MESSAGES
+
+    monkeypatch.setattr(apt, "_", lambda text: MESSAGES[text])
+    for english, german in (
+        ("Preparing NovaOS 3", "NovaOS 3 wird vorbereitet"),
+        ("NovaOS 3 is ready", "NovaOS 3 ist bereit"),
+        ("Download: Retrieving file 2 of 7 (3s remaining)", "Datei 2 von 7 wird heruntergeladen"),
+        ("Unpacking novaos-3 (all)", "novaos-3 wird entpackt"),
+        ("Preparing to configure novaos-3 (all)", "novaos-3 wird eingerichtet"),
+        ("Installed novaos-3 (all)", "Installiert: novaos-3"),
+        ("Running post-installation trigger libc-bin", "Wird abgeschlossen …"),
+        ("something new", "something new"),
+    ):
+        assert apt.progress_text(english) == german

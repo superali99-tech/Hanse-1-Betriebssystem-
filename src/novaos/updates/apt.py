@@ -7,6 +7,8 @@ import re
 import subprocess
 from dataclasses import dataclass
 
+from novaos.common.i18n import _
+
 HELPER = "/usr/libexec/novaos/nova-apt-helper"
 PERIODIC = "/etc/apt/apt.conf.d/20novaos-periodic"
 REBOOT_FLAG = "/run/reboot-required"
@@ -65,6 +67,33 @@ def auto_updates_enabled() -> bool:
 
 def reboot_required() -> bool:
     return os.path.exists(REBOOT_FLAG)
+
+
+def progress_text(text: str) -> str:
+    """The helper runs as root and reports in English: the same in the language of the window."""
+    text = text.removeprefix("Download: ")
+    m = re.match(r"Retrieving file (\d+) of (\d+)", text)
+    if m:
+        return _("Downloading file {n} of {total}").format(n=m[1], total=m[2])
+    if text.endswith(" is ready"):
+        return _("{name} is ready").format(name=text.removesuffix(" is ready"))
+    for start, shown in (
+        ("Refreshing package lists", _("Refreshing the package lists …")),
+        ("Removing packages that are no longer needed", _("Tidying up …")),
+        ("Preparing to configure ", _("Setting up {name}")),
+        ("Preparing for removal of ", _("Removing {name}")),
+        ("Preparing ", _("Preparing {name}")),
+        ("Unpacking ", _("Unpacking {name}")),
+        ("Installing ", _("Installing {name}")),
+        ("Configuring ", _("Setting up {name}")),
+        ("Installed ", _("Installed: {name}")),
+        ("Removing ", _("Removing {name}")),
+        ("Running ", _("Finishing …")),
+        ("Done", _("Done")),
+    ):
+        if text.startswith(start):
+            return shown.format(name=text[len(start):].split(" (")[0])   # "novaos-3 (amd64)"
+    return text
 
 
 def parse_helper_line(line: str) -> tuple[str, int, str]:

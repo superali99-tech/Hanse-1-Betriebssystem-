@@ -287,3 +287,22 @@ def test_card_comes_from_the_package(monkeypatch):
     monkeypatch.setattr(ed, "edition", lambda: 2)
     monkeypatch.setattr(ed, "policy", lambda name: ("", ""))   # named somewhere, but not in the channel
     assert ed.available() is None
+
+
+def test_card_is_free_after_a_cancelled_password_question(monkeypatch):
+    qt = pytest.importorskip("PyQt6.QtWidgets")
+    um = pytest.importorskip("novaos.updates.main")
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    app = qt.QApplication.instance() or qt.QApplication([])
+    monkeypatch.setattr(um.UpdatesWindow, "check_local", lambda self: None)
+    win = um.UpdatesWindow()
+    win._show_edition(um.editions.Edition(3, "", []))
+    button = win.edition_card.button
+    ready = button.text()
+    win._busy(True, "…")
+    win.edition_card.set_busy(True)
+    assert not button.isEnabled() and button.text() != ready
+    win._helper_done(126, None)   # pkexec: cancelled
+    assert button.isEnabled() and button.text() == ready
+    win.deleteLater()
+    app.processEvents()

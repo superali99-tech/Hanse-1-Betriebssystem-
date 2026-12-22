@@ -323,13 +323,12 @@ class UpdatesWindow(QMainWindow):
         if box.clickedButton() is not go:
             return
         self._errors = []
-        self.edition_card.set_busy(True)
         self._run_helper(["edition", str(self.edition_card.new.number)], then=self._edition_prepared)
+        self.edition_card.set_busy(self.proc is not None)
 
     def _edition_prepared(self) -> None:
         name = self.edition_card.new.name
         self._busy(False)
-        self.edition_card.set_busy(False)
         if self._errors:
             QMessageBox.warning(self, name, _("{name} could not be prepared:").format(name=name)
                                 + "\n\n" + "\n".join(self._errors[:5]))
@@ -518,7 +517,7 @@ class UpdatesWindow(QMainWindow):
             line = bytes(self.proc.readLine()).decode(errors="replace")
             kind, pct, text = apt.parse_helper_line(line)
             if kind == "progress":
-                self._progress(pct, text)
+                self._progress(pct, apt.progress_text(text))
             elif kind == "error":
                 self._errors.append(text)
                 self.log.appendPlainText("ERROR: " + text)
@@ -557,6 +556,10 @@ class UpdatesWindow(QMainWindow):
         self.btn_check.setEnabled(not on)
         self.btn_install.setEnabled(not on and bool(self.pkg_updates or self.app_updates))
         self.cb_auto.setEnabled(not on)
+        if self.edition_card:   # one job at a time - and free again after a cancelled password question
+            self.edition_card.button.setEnabled(not on)
+            if not on:
+                self.edition_card.set_busy(False)
         self.progress.setVisible(on)
         self.progress_label.setVisible(on)
         self.progress.setRange(0, 0 if indeterminate else 100)
