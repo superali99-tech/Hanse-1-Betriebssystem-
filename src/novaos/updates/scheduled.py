@@ -277,6 +277,7 @@ class Splash:
         self.ok = bool(shutil.which("plymouth")) and \
             subprocess.run(["plymouth", "--ping"], capture_output=True).returncode == 0
         self.last = -1
+        self.text = ""
         self.title = title
 
     def _cmd(self, *args: str) -> None:
@@ -284,20 +285,20 @@ class Splash:
             subprocess.run(["plymouth", *args], capture_output=True)
 
     def message(self, text: str) -> None:
-        print(text, flush=True)
-        self._cmd("display-message", "--text=" + text)
+        if text != self.text:
+            self.text = text
+            print(text.replace("\n", " - "), flush=True)
+            self._cmd("display-message", "--text=" + text)
 
-    def progress(self, pct: int) -> None:
+    def progress(self, pct: float) -> None:
+        """The boot screen shows the percentage itself (ring of lights, novaos.script)."""
         pct = max(0, min(100, int(pct)))
         if pct == self.last:
             return
         self.last = pct
         self._cmd("system-update", f"--progress={pct}")
-        if self.title:
-            self.message(_("{title} is being installed – {p} % – please do not turn off the computer").format(
-                title=self.title, p=pct))
-        else:
-            self.message(_("Installing updates – {p} % – please do not turn off the computer").format(p=pct))
+        doing = _("{title} is being installed").format(title=self.title) if self.title else _("Installing updates")
+        self.message(doing + "\n" + _("Please do not turn off the computer"))
 
 
 def _apt_with_progress(args: list[str], splash: Splash, lo: int, hi: int) -> int:

@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=NovaOS
-Description=NovaOS boot splash: logo with pulsing progress dots
+Description=NovaOS boot screen "Supernova": stars, flash, logo and a ring of lights with the progress
 ModuleName=script
 
 [script]

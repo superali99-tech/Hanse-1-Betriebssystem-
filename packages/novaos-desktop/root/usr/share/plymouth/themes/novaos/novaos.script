@@ -1,95 +1,365 @@
-# NovaOS Plymouth theme (script module)
-Window.SetBackgroundTopColor(0.043, 0.063, 0.125);
-Window.SetBackgroundBottomColor(0.090, 0.055, 0.220);
+# NovaOS boot screen "Supernova" (NovaOS 3), for Plymouth's script module.
+#
+#   Start      stars fly together - flash - the logo grows, the shock wave becomes a ring of
+#              48 lights that shows how far the start is
+#   Shut down  the ring goes out, light by light
+#   Updates    the ring shows the progress, the percentage is below it
+#   Password   a real field with dots (encrypted drives), an arrow shows Caps Lock
+#
+# Pictures: artwork/generate_supernova.py. The package novaos-2 uses the same script with its own
+# wordmark and glow.
+#
+# Attention: inside a function a name that does not exist outside is local - it vanishes when the
+# function ends, together with its picture. So everything visible is created outside of the
+# functions (checked by tests/unit/test_boot_theme.py).
 
-sw = Window.GetWidth();
-sh = Window.GetHeight();
+Window.SetBackgroundTopColor(0.030, 0.038, 0.092);
+Window.SetBackgroundBottomColor(0.088, 0.052, 0.212);
 
-logo.image = Image("logo.png");
+mode = Plymouth.GetMode();
+SW = Window.GetWidth();
+SH = Window.GetHeight();
+CX = SW / 2;
+CY = SH * 0.42;
+U = Math.Clamp(SH / 1080, 0.7, 2.2);     # everything grows with the screen, 1 = Full HD
 
-# glass design: soft violet light behind the logo (glow.png, artwork/generate_glass.py)
-glow.image = Image("glow.png");
+BOOM = 0.9;        # seconds: the stars meet
+INTRO = 1.75;      # seconds: the animation at the start is over
+now = 0;           # seconds since the start of the animation
+tick = 0;
+rate = 50;         # pictures per second, fewer after the animation (saves work while starting)
+
+# ------------------------------------------------------------------ helpers
+fun picture(name, height) {
+    local.img = Image(name + ".png");
+    height = Math.Int(height + 0.5);
+    if (height == img.GetHeight()) return img;
+    return img.Scale(Math.Int(img.GetWidth() * height / img.GetHeight() + 0.5), height);
+}
+
+fun write(text, size, opacity) {
+    return Image.Text(text, 1, 1, 1, opacity, "Inter,Noto Sans,DejaVu Sans " + Math.Int(size * U + 0.5), "center");
+}
+
+fun center(sprite, image, x, y) {        # the middle of the picture at x, y
+    sprite.SetImage(image);
+    sprite.SetX(Math.Int(x - image.GetWidth() / 2));
+    sprite.SetY(Math.Int(y - image.GetHeight() / 2));
+}
+
+fun part(from, to) {                     # how much of a section of the animation is over (0-1)
+    return Math.Clamp((now - from) / (to - from), 0, 1);
+}
+
+fun overshoot(p, strength) {             # quick start, a little too far, back
+    local.q = p - 1;
+    return 1 + (strength + 1) * q * q * q + strength * q * q;
+}
+
+# ------------------------------------------------------------------ what you see
+glow.image = picture("glow", 460 * U);
 glow.sprite = Sprite(glow.image);
-glow.sprite.SetX(sw / 2 - glow.image.GetWidth() / 2);
-glow.sprite.SetY(sh / 2 - 40 - glow.image.GetHeight() / 2);
-glow.sprite.SetZ(-1);
+glow.sprite.SetZ(1);
+glow.sprite.SetOpacity(0);
 
+flash.image = picture("flash", 420 * U);
+flash.sprite = Sprite(flash.image);
+flash.sprite.SetZ(8);
+flash.sprite.SetOpacity(0);
+
+logo.size = 132 * U;
+logo.source = Image("logo.png");
+logo.image = picture("logo", logo.size);
 logo.sprite = Sprite(logo.image);
-logo.sprite.SetX(sw / 2 - logo.image.GetWidth() / 2);
-logo.sprite.SetY(sh / 2 - logo.image.GetHeight() / 2 - 40);
-logo.sprite.SetZ(1);
+logo.sprite.SetZ(5);
+logo.sprite.SetOpacity(0);
 
-word.image = Image("wordmark.png");
+word.image = picture("wordmark", 48 * U);
 word.sprite = Sprite(word.image);
-word.sprite.SetX(sw / 2 - word.image.GetWidth() / 2);
-word.sprite.SetY(sh / 2 + logo.image.GetHeight() / 2 - 10);
+word.sprite.SetZ(5);
+word.sprite.SetOpacity(0);
 
-dot_image = Image("dot.png");
-for (i = 0; i < 5; i++) {
-    dots[i] = Sprite(dot_image);
-    dots[i].SetX(sw / 2 - 2.5 * 22 + i * 22);
-    dots[i].SetY(sh / 2 + logo.image.GetHeight() / 2 + 80);
-    dots[i].SetOpacity(0.25);
+LIGHTS = 48;
+ring.radius = 124 * U;
+ring.target = 0;     # how many lights are on (0-1): start, update
+ring.shown = 0;
+ring.on = 0;
+ring.hidden = 1;
+for (i = 0; i < 5; i++) colours[i] = picture("ring" + i, 25 * U);     # violet - blue - cyan
+ring.half = colours[0].GetWidth() / 2;
+for (i = 0; i < LIGHTS; i++) {
+    ring[i].x = Math.Sin(2 * Math.Pi * i / LIGHTS);
+    ring[i].y = 0 - Math.Cos(2 * Math.Pi * i / LIGHTS);
+    ring[i].sprite = Sprite(colours[4 - Math.Min(4, Math.Int(Math.Abs(i * 10 / LIGHTS - 5)))]);
+    ring[i].sprite.SetZ(4);
+    ring[i].sprite.SetOpacity(0);
 }
 
-t = 0;
-fun refresh_callback() {
-    t++;
-    glow.sprite.SetOpacity(0.75 + 0.25 * Math.Sin(t / 25));
-    for (i = 0; i < 5; i++) {
-        phase = (t / 6 - i) % 5;
-        if (phase < 0) phase += 5;
-        if (phase < 1) dots[i].SetOpacity(1); else dots[i].SetOpacity(0.25);
+STARS = 34;
+SKY = 14;            # so many of them twinkle in the background afterwards
+kinds[0] = picture("star", 30 * U);
+kinds[1] = picture("star", 19 * U);
+kinds[2] = picture("light", 13 * U);
+for (i = 0; i < STARS; i++) {
+    stars[i].angle = i * 2.39996;                                    # golden angle: evenly spread
+    stars[i].far = (250 + 470 * ((i * 0.754878 + 0.2) % 1)) * U;
+    stars[i].late = 0.25 * ((i * 0.569840 + 0.5) % 1);               # not all at the same moment
+    stars[i].half = kinds[i % 3].GetWidth() / 2;
+    stars[i].sprite = Sprite(kinds[i % 3]);
+    stars[i].sprite.SetZ(6);
+    stars[i].sprite.SetOpacity(0);
+}
+
+percent.sprite = Sprite();
+percent.sprite.SetZ(9);
+percent.value = -1;
+
+message.sprite = Sprite();
+message.sprite.SetZ(9);
+message.text = "";
+
+DOTS = 17;
+ask.on = 0;
+ask.field = Sprite(picture("entry", 48 * U));
+ask.lock = Sprite(picture("lock", 20 * U));
+ask.caps = Sprite(picture("caps", 20 * U));
+ask.label = Sprite();
+ask.value = Sprite();
+ask.dot = picture("light", 17 * U);
+ask.field.SetZ(9);
+ask.lock.SetZ(10);
+ask.caps.SetZ(10);
+ask.label.SetZ(10);
+ask.value.SetZ(10);
+for (i = 0; i < DOTS; i++) {
+    ask[i].sprite = Sprite(ask.dot);
+    ask[i].sprite.SetZ(10);
+    ask[i].sprite.SetOpacity(0);
+}
+
+# ------------------------------------------------------------------ placing
+fun place_ring(radius) {
+    for (local.i = 0; i < LIGHTS; i++) {
+        ring[i].sprite.SetX(CX + ring[i].x * radius - ring.half);
+        ring[i].sprite.SetY(CY + ring[i].y * radius - ring.half);
     }
 }
-Plymouth.SetRefreshFunction(refresh_callback);
 
-# Password prompt (encrypted disks)
-fun display_password_callback(prompt, bullets) {
-    msg.image = Image.Text(prompt + "  " + bullets, 1, 1, 1);
-    msg.sprite = Sprite(msg.image);
-    msg.sprite.SetX(sw / 2 - msg.image.GetWidth() / 2);
-    msg.sprite.SetY(sh * 0.78);
+fun place_star(i, radius, angle, opacity) {
+    stars[i].sprite.SetX(CX + Math.Cos(angle) * radius - stars[i].half);
+    stars[i].sprite.SetY(CY + Math.Sin(angle) * radius - stars[i].half);
+    stars[i].sprite.SetOpacity(opacity);
 }
-Plymouth.SetDisplayPasswordFunction(display_password_callback);
 
-fun display_normal_callback() {
-    msg.sprite = Sprite();
-}
-Plymouth.SetDisplayNormalFunction(display_normal_callback);
-
-# Messages ("plymouth display-message"), e.g. while updates are installed.
-# (The function is called SetDisplayMessageFunction - checked against
-# script.so of Debian 13; an older version of this theme used a wrong name.)
-fun message_callback(text) {
-    m.image = Image.Text(text, 0.85, 0.85, 0.95);
-    m.sprite = Sprite(m.image);
-    m.sprite.SetX(sw / 2 - m.image.GetWidth() / 2);
-    m.sprite.SetY(sh * 0.80);
-}
-Plymouth.SetDisplayMessageFunction(message_callback);
-
-fun hide_message_callback(text) {
-    m.sprite = Sprite();
-}
-Plymouth.SetHideMessageFunction(hide_message_callback);
-
-# Offline updates ("plymouth system-update --progress=N"): progress bar
-bar.w = 420;
-bar.h = 6;
-bar.x = sw / 2 - bar.w / 2;
-bar.y = sh * 0.80 + 36;
-fun system_update_callback(progress) {
-    if (!bar.bg) {
-        bar.bg_image = Image("dot.png").Scale(bar.w, bar.h);
-        bar.bg = Sprite(bar.bg_image);
-        bar.bg.SetPosition(bar.x, bar.y, 1);
-        bar.bg.SetOpacity(0.25);
+fun place_sky() {                        # quiet stars in the background, not behind the logo
+    for (local.i = 0; i < SKY; i++) {
+        local.x = (i * 0.618034 + 0.07) % 1;
+        if (Math.Abs(x - 0.5) < 0.17) x = (x + 0.35) % 1;
+        stars[i].sprite.SetZ(0);
+        stars[i].sprite.SetX(SW * x - stars[i].half);
+        stars[i].sprite.SetY(SH * ((i * 0.754878 + 0.11) % 1) - stars[i].half);
     }
-    fill = Math.Int(bar.w * progress / 100);
-    if (fill < 1) fill = 1;
-    bar.fg_image = Image("dot.png").Scale(fill, bar.h);
-    bar.fg = Sprite(bar.fg_image);
-    bar.fg.SetPosition(bar.x, bar.y, 2);
 }
-Plymouth.SetSystemUpdateFunction(system_update_callback);
+
+fun place_message() {
+    if (message.text == "") return;
+    local.y = CY + 300 * U;
+    if (ask.on) y = CY + 392 * U;
+    center(message.sprite, write(message.text, 13, 0.78), CX, y);
+}
+
+fun place_all() {
+    center(glow.sprite, glow.image, CX, CY);
+    center(flash.sprite, flash.image, CX, CY);
+    center(logo.sprite, logo.image, CX, CY);
+    center(word.sprite, word.image, CX, CY + 182 * U);
+    place_ring(ring.radius);
+    place_message();
+}
+place_all();
+
+# ------------------------------------------------------------------ the animation
+fun collapse() {                         # the stars fly together, faster and faster
+    for (local.i = 0; i < STARS; i++) {
+        local.p = Math.Clamp((now - stars[i].late) / (BOOM - stars[i].late), 0, 1);
+        local.k = p * p * p;
+        place_star(i, stars[i].far * (1 - k), stars[i].angle + 2.6 * k, Math.Clamp(p * 4, 0, 1));
+    }
+    local.heat = part(0.35, BOOM);
+    glow.sprite.SetOpacity(0.8 * heat * heat);
+    flash.sprite.SetOpacity(heat * heat * heat);
+}
+
+fun explode() {                          # flash, shock wave, logo
+    if (ring.hidden) for (local.i = 0; i < LIGHTS; i++) light(i, 0);
+    ring.hidden = 0;
+    local.p = part(BOOM, BOOM + 0.8);
+    local.k = 1 - (1 - p) * (1 - p) * (1 - p);
+    for (local.i = 0; i < STARS; i++)
+        place_star(i, stars[i].far * 1.3 * k, stars[i].angle + 2.6 + 0.4 * k, 1 - p);
+    flash.sprite.SetOpacity(1 - part(BOOM, BOOM + 0.55));
+    glow.sprite.SetOpacity(1);
+
+    p = part(BOOM, BOOM + 0.5);
+    if (p < 1) {
+        local.size = Math.Int(logo.size * Math.Max(0.12, overshoot(p, 2.2)));
+        center(logo.sprite, logo.source.Scale(size, size), CX, CY);
+    } else center(logo.sprite, logo.image, CX, CY);
+    logo.sprite.SetOpacity(Math.Clamp(p * 5, 0, 1));
+
+    place_ring(ring.radius * overshoot(part(BOOM, BOOM + 0.6), 2.6));
+
+    p = part(BOOM + 0.3, BOOM + 0.75);
+    word.sprite.SetOpacity(p);
+    word.sprite.SetY(Math.Int(CY + 182 * U - word.image.GetHeight() / 2 + 16 * U * (1 - p) * (1 - p)));
+}
+
+fun light(i, tail) {                     # one light: base, progress, comet
+    ring[i].sprite.SetOpacity(Math.Min(1, 0.2 + 0.5 * Math.Clamp(ring.on - i, 0, 1) + 0.9 * tail * tail));
+}
+
+fun lights() {                           # progress and a comet that runs along the ring
+    local.before = Math.Int(ring.on);
+    ring.shown += (ring.target - ring.shown) * Math.Min(1, 4 / rate);
+    ring.on = ring.shown * LIGHTS;
+    local.after = Math.Int(ring.on);
+    for (local.i = Math.Min(before, after); i <= Math.Max(before, after) && i < LIGHTS; i++) light(i, 0);
+    # only the lights that change: the comet and the one it has just left
+    local.head = (now * 0.6 % 1) * LIGHTS;
+    local.first = Math.Int(head);
+    for (local.k = 0; k < 17; k++) light((first - k + LIGHTS) % LIGHTS, Math.Max(0, 1 - (head - first + k) / 15));
+}
+
+fun refresh() {
+    tick++;
+    now += 1 / rate;
+    if (now < BOOM) collapse();
+    else {
+        if (now < INTRO) explode();
+        else if (rate == 50) {           # everything is in its place
+            rate = 30;
+            if (ring.hidden) for (local.i = 0; i < LIGHTS; i++) light(i, 0);
+            Plymouth.SetRefreshRate(rate);
+            for (local.i = 0; i < STARS; i++) stars[i].sprite.SetOpacity(0);
+            flash.sprite.SetOpacity(0);
+            logo.sprite.SetOpacity(1);
+            word.sprite.SetOpacity(1);
+            place_all();
+            place_sky();
+        }
+        lights();
+        if (rate == 30 && tick % 3 == 0) {   # breathing light and twinkling stars, a few times a second
+            if (tick % 6 == 0) glow.sprite.SetOpacity(0.8 + 0.2 * Math.Cos((now - INTRO) * 1.3));
+            for (local.i = tick / 3 % 2; i < SKY; i += 2)
+                stars[i].sprite.SetOpacity(part(INTRO, INTRO + 1.5) * (0.24 + 0.22 * Math.Sin(now * 0.9 + i * 1.7)));
+        }
+    }
+    if (ask.on && tick % 6 == 0) {
+        if (Plymouth.GetCapslockState()) ask.caps.SetOpacity(1); else ask.caps.SetOpacity(0);
+    }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+if (mode != "boot") {                    # shutting down, restarting: no fireworks, everything is there
+    now = INTRO;
+    if (mode == "shutdown" || mode == "reboot") ring.shown = 1;
+    ring.on = ring.shown * LIGHTS;
+}
+
+fun boot_progress(duration, progress) {
+    if (percent.value < 0 && mode == "boot") ring.target = Math.Clamp(progress, 0, 1);
+}
+Plymouth.SetBootProgressFunction(boot_progress);
+
+fun quit() {                             # the last picture stays until the login screen is there
+    if (mode == "boot") for (local.i = 0; i < LIGHTS; i++) ring[i].sprite.SetOpacity(0.9);
+}
+Plymouth.SetQuitFunction(quit);
+
+# ------------------------------------------------------------------ password (encrypted drives)
+fun show_field(prompt) {
+    ask.on = 1;
+    local.y = CY + 318 * U;
+    center(ask.label, write(prompt, 13, 0.9), CX, y - 48 * U);
+    ask.field.SetX(Math.Int(CX - ask.field.GetImage().GetWidth() / 2));
+    ask.field.SetY(Math.Int(y - 24 * U));
+    ask.lock.SetX(Math.Int(CX - 164 * U));
+    ask.lock.SetY(Math.Int(y - 10 * U));
+    ask.caps.SetX(Math.Int(CX + 142 * U));
+    ask.caps.SetY(Math.Int(y - 10 * U));
+    ask.field.SetOpacity(1);
+    ask.lock.SetOpacity(0.85);
+    ask.label.SetOpacity(1);
+    place_message();
+    return y;
+}
+
+fun display_password(prompt, bullets) {
+    local.y = show_field(prompt);
+    local.count = Math.Min(bullets, DOTS);
+    ask.value.SetOpacity(0);
+    for (local.i = 0; i < DOTS; i++) {
+        ask[i].sprite.SetX(CX + (i - (count - 1) / 2) * 15 * U - ask.dot.GetWidth() / 2);
+        ask[i].sprite.SetY(y - ask.dot.GetHeight() / 2);
+        if (i < count) ask[i].sprite.SetOpacity(1); else ask[i].sprite.SetOpacity(0);
+    }
+}
+Plymouth.SetDisplayPasswordFunction(display_password);
+
+fun display_question(prompt, entry) {
+    local.y = show_field(prompt);
+    center(ask.value, write(entry, 13, 1), CX, y);
+    ask.value.SetOpacity(1);
+    for (local.i = 0; i < DOTS; i++) ask[i].sprite.SetOpacity(0);
+}
+Plymouth.SetDisplayQuestionFunction(display_question);
+
+fun display_normal() {
+    ask.on = 0;
+    ask.field.SetOpacity(0);
+    ask.lock.SetOpacity(0);
+    ask.caps.SetOpacity(0);
+    ask.label.SetOpacity(0);
+    ask.value.SetOpacity(0);
+    for (local.i = 0; i < DOTS; i++) ask[i].sprite.SetOpacity(0);
+    place_message();
+}
+display_normal();
+Plymouth.SetDisplayNormalFunction(display_normal);
+
+# ------------------------------------------------------------------ messages and updates
+fun display_message(text) {              # "plymouth display-message --text=..."
+    message.text = text;
+    place_message();
+    message.sprite.SetOpacity(1);
+}
+Plymouth.SetDisplayMessageFunction(display_message);
+
+fun hide_message(text) {
+    if (text == message.text) {
+        message.text = "";
+        message.sprite.SetOpacity(0);
+    }
+}
+Plymouth.SetHideMessageFunction(hide_message);
+
+fun system_update(progress) {            # "plymouth system-update --progress=0-100"
+    progress = Math.Int(Math.Clamp(progress, 0, 100));
+    if (progress == percent.value) return;
+    percent.value = progress;
+    ring.target = progress / 100;
+    center(percent.sprite, write(progress + " %", 24, 1), CX, CY + 246 * U);
+}
+Plymouth.SetSystemUpdateFunction(system_update);
+
+fun displays_changed() {                 # a monitor was switched on or off
+    SW = Window.GetWidth();
+    SH = Window.GetHeight();
+    CX = SW / 2;
+    CY = SH * 0.42;
+    if (now >= INTRO) {
+        place_all();
+        place_sky();
+    }
+}
+Plymouth.SetDisplayHotplugFunction(displays_changed);

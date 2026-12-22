@@ -1,6 +1,6 @@
 #!/bin/bash
-# NovaOS 2: os-release of NovaOS 2 and the boot screen theme (script and logo from NovaOS 1,
-# wordmark "NovaOS 2" and glow of NovaOS 2 - see artwork/generate_nova2.py).
+# NovaOS 2: os-release of NovaOS 2 and the boot screen theme (animation and pictures of
+# novaos-desktop, with the wordmark "NovaOS 2" and the glow of NovaOS 2 - artwork/generate_supernova.py).
 set -euo pipefail
 STAGE="$1"
 . "$NOVAOS_ROOT/VERSION.sh"
@@ -23,12 +23,14 @@ EOT
 P1="$NOVAOS_ROOT/packages/novaos-desktop/root/usr/share/plymouth/themes/novaos"
 P2="$STAGE/usr/share/plymouth/themes/novaos2"
 mkdir -p "$P2"
-cp "$P1/logo.png" "$P1/dot.png" "$P2/"
+for f in "$P1"/*.png; do   # everything that NovaOS 2 does not have itself
+	[ -e "$P2/$(basename "$f")" ] || cp "$f" "$P2/"
+done
 cp "$P1/novaos.script" "$P2/novaos2.script"
 cat > "$P2/novaos2.plymouth" <<EOT
 [Plymouth Theme]
 Name=NovaOS 2
-Description=NovaOS 2 boot splash: logo, glow and "NovaOS 2"
+Description=NovaOS 2 boot screen "Supernova": stars, flash, logo and a ring of lights with the progress
 ModuleName=script
 
 [script]
