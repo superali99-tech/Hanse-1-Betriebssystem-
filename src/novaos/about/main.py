@@ -2,12 +2,22 @@
 
 from __future__ import annotations
 
+import html
 import subprocess
 import sys
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QGuiApplication
-from PyQt6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import (
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from novaos import __version__
 from novaos.common.app import create_app, nova_icon, themed_icon
@@ -89,7 +99,9 @@ class AboutWindow(QWidget):
         upd.clicked.connect(lambda: subprocess.Popen(["nova-updates"], start_new_session=True))
         details = QPushButton(themed_icon("hwinfo", "computer"), _("More details"))
         details.clicked.connect(lambda: subprocess.Popen(["kinfocenter"], start_new_session=True))
-        for b in (copy, upd, details):
+        start = QPushButton(themed_icon("speedometer", "chronometer", "clock"), _("Start details"))
+        start.clicked.connect(self.show_start)
+        for b in (copy, upd, start, details):
             row.addWidget(b)
         lay.addLayout(row)
         legal = QLabel(_("NovaOS is free software. It consists of Debian, KDE and many other open source projects, "
@@ -101,6 +113,21 @@ class AboutWindow(QWidget):
         self.status = QLabel()
         self.status.setObjectName("NovaMuted")
         lay.addWidget(self.status)
+
+    def show_start(self) -> None:
+        """What took longest at the last start (helps to make the start faster)."""
+        rows = sysinfo.boot_blame()
+        text = "\n".join(f"{seconds(s):>7} s   {unit}" for s, unit in rows) or _("still starting – look again in a moment")
+        box = QMessageBox(self)
+        box.setWindowTitle(_("Start details"))
+        box.setText("<b>" + _("Last start") + ": " + boot_text(sysinfo.boot_time()) + "</b><br>"
+                    + _("These services took the longest (several run at the same time):"))
+        box.setInformativeText(f"<pre>{html.escape(text)}</pre>")
+        copy = box.addButton(_("Copy"), QMessageBox.ButtonRole.ActionRole)
+        box.addButton(QMessageBox.StandardButton.Close)
+        box.exec()
+        if box.clickedButton() is copy:
+            QGuiApplication.clipboard().setText(self.report + "\n\n" + text)
 
     def copy_report(self) -> None:
         QGuiApplication.clipboard().setText(self.report)

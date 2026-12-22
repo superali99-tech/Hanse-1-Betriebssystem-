@@ -33,3 +33,13 @@ def test_boot_text():
     # login screen: firmware + loader + kernel + graphical = 22.489 s
     assert "22" in text and ("22.5" in text or "22,5" in text)
     assert about.boot_text({}) != ""
+
+
+def test_parse_blame():
+    text = ("     8.512s NetworkManager-wait-online.service\n"
+            "1min 2.012s fwupd-refresh.service\n"
+            "      945ms ufw.service\n"
+            "       12ms sys-kernel-config.mount\n")
+    rows = sysinfo.parse_blame(text, limit=3)
+    assert [u for _, u in rows] == ["fwupd-refresh.service", "NetworkManager-wait-online.service", "ufw.service"]
+    assert rows[0][0] == 62.012

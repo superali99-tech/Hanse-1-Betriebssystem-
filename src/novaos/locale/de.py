@@ -551,4 +551,7 @@ MESSAGES = {
     'still starting – look again in a moment': 'Start läuft noch – gleich noch einmal schauen',
     '{total} s – login screen after {login} s': '{total} s – Anmeldebildschirm nach {login} s',
     '{total} s': '{total} s',
+    'Start details': 'Start-Details',
+    'These services took the longest (several run at the same time):': 'Diese Dienste haben am längsten gebraucht (viele laufen gleichzeitig):',
+    'Copy': 'Kopieren',
 }

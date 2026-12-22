@@ -119,6 +119,28 @@ def boot_time() -> dict[str, float]:
     return parse_boot_time(res.stdout) if res.returncode == 0 else {}
 
 
+def parse_blame(text: str, limit: int = 12) -> list[tuple[float, str]]:
+    """"systemd-analyze blame": (seconds, unit) - the slowest first."""
+    out = []
+    for line in text.splitlines():
+        m = re.match(r"\s*(.+?)\s+(\S+\.\w+)\s*$", line)
+        secs = parse_seconds(m.group(1)) if m else None
+        if m and secs is not None:
+            out.append((secs, m.group(2)))
+    out.sort(key=lambda x: -x[0])
+    return out[:limit]
+
+
+def boot_blame(limit: int = 12) -> list[tuple[float, str]]:
+    """Which services took longest at the last start."""
+    try:
+        res = subprocess.run(["systemd-analyze", "blame", "--no-pager"], capture_output=True, text=True, timeout=20,
+                             env=dict(os.environ, LC_ALL="C"))
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return parse_blame(res.stdout, limit) if res.returncode == 0 else []
+
+
 def gpu_names() -> list[str]:
     if not shutil.which("lspci"):
         return []
