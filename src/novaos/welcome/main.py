@@ -23,7 +23,7 @@ from PyQt6.QtCore import (
     Qt,
     QTimer,
 )
-from PyQt6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
+from PyQt6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QRegion
 from PyQt6.QtWidgets import (
     QCheckBox,
     QFrame,
@@ -377,14 +377,18 @@ class FadeIn:
 
 
 def white_symbol(names: tuple[str, ...], size: int) -> QPixmap:
-    """A theme icon as a white symbol, for the coloured badges."""
-    pix = themed_icon(*names).pixmap(size, size)
-    if not pix.isNull():
-        p = QPainter(pix)
-        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-        p.fillRect(pix.rect(), QColor("white"))
-        p.end()
-    return pix
+    """A theme icon as a white symbol, for the coloured badges. The icons have different margins:
+    without them all symbols are equally large."""
+    pix = themed_icon(*names).pixmap(128, 128)
+    if pix.isNull():
+        return pix
+    p = QPainter(pix)
+    p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+    p.fillRect(pix.rect(), QColor("white"))
+    p.end()
+    pix.setDevicePixelRatio(1)
+    pix = pix.copy(QRegion(pix.mask()).boundingRect()) if pix.hasAlphaChannel() else pix
+    return pix.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
 
 
 class FeatureTile(QFrame):
@@ -410,7 +414,7 @@ class FeatureTile(QFrame):
         badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
         badge.setStyleSheet("background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 %s, stop:1 %s);"
                             " border-radius: 26px;" % colors)
-        badge.setPixmap(white_symbol(icons, 26))
+        badge.setPixmap(white_symbol(icons, 24))
         lay.addWidget(badge)
         lay.addSpacing(4)
         t = QLabel(title)
@@ -475,8 +479,8 @@ class NovaTour(QWidget):
             (("weather-clear-night-symbolic", "weather-clear-night"), ("#312E81", "#7C3AED"), _("Day and night"),
              _("One click makes everything dark, wallpaper included. The night light is easy on your eyes."),
              _("Try it"), "/usr/libexec/novaos/nova-quick dark toggle"),
-            (("preferences-desktop-wallpaper",), ("#EC4899", "#8B5CF6"), _("Design “Supernova”"),
-             _("Round glass popups and widgets, new wallpaper, new start screen and login screen."),
+            (("preferences-desktop-wallpaper",), ("#EC4899", "#8B5CF6"), _("New design"),
+             _("Round glass everywhere, a new wallpaper, a new start screen and login screen."),
              _("Wallpapers"), "systemsettings kcm_wallpaper"),
             (("speedometer-symbolic", "speedometer"), ("#06B6D4", "#3B82F6"), _("Faster"),
              _("Quicker login, and NovaOS stays smooth when the memory is getting full."),
@@ -523,15 +527,15 @@ class NovaTour(QWidget):
         if not self.hero.isNull():
             pix = self.hero.scaled(self.width(), self.height(), Qt.AspectRatioMode.KeepAspectRatioByExpanding,
                                    Qt.TransformationMode.SmoothTransformation)
-            p.drawPixmap(self.width() - pix.width(), 0, pix)
+            p.drawPixmap(self.width() - pix.width() + 40, -80, pix)   # the star shines above the tiles
         left = QLinearGradient(0, 0, self.width(), 0)      # calm behind the text ...
         left.setColorAt(0.0, QColor(13, 10, 38, 215))
-        left.setColorAt(0.62, QColor(13, 10, 38, 0))
+        left.setColorAt(0.55, QColor(13, 10, 38, 0))
         p.fillRect(self.rect(), left)
         down = QLinearGradient(0, 0, 0, self.height())     # ... and behind the tiles
-        down.setColorAt(0.30, QColor(13, 10, 38, 0))
-        down.setColorAt(self.HERO / self.height(), QColor(13, 10, 38, 185))
-        down.setColorAt(1.0, QColor(10, 8, 30, 240))
+        down.setColorAt(0.36, QColor(13, 10, 38, 0))
+        down.setColorAt(self.HERO / self.height() + 0.06, QColor(13, 10, 38, 190))
+        down.setColorAt(0.87, QColor(10, 8, 30, 255))
         p.fillRect(self.rect(), down)
         p.setClipping(False)
         p.setPen(QPen(QColor(255, 255, 255, 40), 1))

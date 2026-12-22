@@ -148,7 +148,7 @@ def stylesheet() -> str:
         border-radius: 4px;
         background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {ACCENT}, stop:1 {ACCENT_2});
     }}
-    QScrollArea {{ background: transparent; border: none; }}
+    QScrollArea {{ border: none; }}   /* no "background: transparent": the strip beside the scroll bar gets black */
     QScrollArea > QWidget#qt_scrollarea_viewport > QWidget {{ background: transparent; }}
     """
 

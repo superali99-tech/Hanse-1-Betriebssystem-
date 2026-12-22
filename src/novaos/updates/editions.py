@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 
 from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPixmap
-from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
+from PyQt6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
 
 from novaos.common.i18n import _
 from novaos.common.sysinfo import edition
@@ -97,11 +97,18 @@ class EditionCard(QFrame):
             sub.setStyleSheet("font-size: 13pt; font-weight: 600;")
             text.addWidget(sub)
             text.addSpacing(8)
-        for point in new.points:
-            line = QLabel("✦  " + point)
+        points = QGridLayout()
+        points.setHorizontalSpacing(10)
+        points.setVerticalSpacing(6)
+        points.setColumnStretch(1, 1)
+        for i, point in enumerate(new.points):
+            star, line = QLabel("✦"), QLabel(point)
             line.setWordWrap(True)
+            star.setStyleSheet("font-size: 11pt; color: #C4B5FD;")
             line.setStyleSheet("font-size: 11pt; color: rgba(255,255,255,0.92);")
-            text.addWidget(line)
+            points.addWidget(star, i, 0, Qt.AlignmentFlag.AlignTop)
+            points.addWidget(line, i, 1)
+        text.addLayout(points)
         text.addStretch(1)
         row.addLayout(text, 3)
 
@@ -143,6 +150,6 @@ class EditionCard(QFrame):
             p.drawPixmap(self.width() - pix.width(), (self.height() - pix.height()) // 2, pix)   # the star is on the right
         shade = QLinearGradient(0, 0, self.width(), 0)   # calm behind the text
         shade.setColorAt(0.0, QColor(10, 8, 34, 235))
-        shade.setColorAt(0.5, QColor(10, 8, 34, 165))
-        shade.setColorAt(0.85, QColor(10, 8, 34, 25))
+        shade.setColorAt(0.45, QColor(10, 8, 34, 160))
+        shade.setColorAt(0.68, QColor(10, 8, 34, 0))
         p.fillRect(self.rect(), shade)
