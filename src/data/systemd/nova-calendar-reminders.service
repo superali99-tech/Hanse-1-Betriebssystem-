@@ -3,10 +3,8 @@ Description=Nova Calendar appointment reminders
 PartOf=graphical-session.target
 After=graphical-session.target
 
+# started by nova-calendar-reminders.path once there is a calendar (NovaOS 3)
 [Service]
-ExecStart=/usr/bin/nova-calendar --reminders
+ExecStart=/usr/libexec/novaos/nova-calendar-reminders
 Restart=on-failure
 Nice=10
-
-[Install]
-WantedBy=graphical-session.target

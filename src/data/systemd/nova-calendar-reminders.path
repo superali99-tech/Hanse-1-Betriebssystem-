@@ -1,0 +1,12 @@
+[Unit]
+Description=Nova Calendar: remind of appointments once there is a calendar
+PartOf=graphical-session.target
+After=graphical-session.target
+
+# without appointments nothing runs; the first one starts the reminders right away
+[Path]
+PathExists=%h/.local/share/nova-calendar/calendar.ics
+Unit=nova-calendar-reminders.service
+
+[Install]
+WantedBy=graphical-session.target

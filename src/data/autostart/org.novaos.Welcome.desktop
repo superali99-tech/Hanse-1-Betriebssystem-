@@ -2,7 +2,7 @@
 Type=Application
 Name=Welcome to NovaOS
 Name[de]=Willkommen bei NovaOS
-Exec=nova-welcome --autostart
+Exec=/usr/libexec/novaos/nova-welcome-autostart
 Icon=nova-welcome
 NoDisplay=true
 X-KDE-autostart-phase=2

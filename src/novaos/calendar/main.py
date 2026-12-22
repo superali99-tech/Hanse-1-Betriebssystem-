@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
-import subprocess
 import sys
-import time
 
 from PyQt6.QtCore import QDate, QDateTime, QLocale, QTime, Qt
 from PyQt6.QtGui import QAction, QColor, QKeySequence, QTextCharFormat
@@ -257,36 +255,11 @@ class CalendarWindow(QMainWindow):
             self.store.export_file(path)
 
 
-def reminder_daemon() -> int:
-    """Background reminder loop (started by a systemd user service)."""
-    window = dt.timedelta(seconds=75)
-    last_mtime = 0.0
-    notified: set[tuple[str, str]] = set()
-    store = CalendarStore()
-    while True:
-        try:
-            import os
-
-            mtime = os.path.getmtime(store.path) if os.path.exists(store.path) else 0
-            if mtime != last_mtime:
-                store.load()
-                last_mtime = mtime
-            for e in store.due_reminders(dt.datetime.now(), window):
-                key = (e.uid, str(e.start))
-                if key in notified:
-                    continue
-                notified.add(key)
-                body = f"{e.start:%H:%M}" + (f" · {e.location}" if e.location else "")
-                subprocess.run(["notify-send", "-a", _("Nova Calendar"), "-i", "nova-calendar", e.title, body],
-                               check=False)
-        except Exception as exc:  # noqa: BLE001
-            print("nova-calendar reminders:", exc, file=sys.stderr)
-        time.sleep(60)
-
-
 def main() -> int:
-    if "--reminders" in sys.argv:
-        return reminder_daemon()
+    if "--reminders" in sys.argv:  # the background service uses nova-calendar-reminders (without Qt)
+        from novaos.calendar.reminders import main as reminders
+
+        return reminders()
     app = create_app("org.novaos.Calendar", _("Nova Calendar"), "nova-calendar")
     win = CalendarWindow(CalendarStore())
     win.show()

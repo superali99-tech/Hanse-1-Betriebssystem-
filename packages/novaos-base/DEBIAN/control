@@ -4,7 +4,7 @@ Section: misc
 Priority: optional
 Architecture: all
 Maintainer: NovaOS Project <novaos@localhost>
-Depends: base-files, flatpak, ufw, unattended-upgrades, systemd-zram-generator
+Depends: base-files, flatpak, ufw, unattended-upgrades, systemd-zram-generator, earlyoom
 Recommends: grub-common, novaos-archive-keyring
 Description: NovaOS base system configuration
  Identity (os-release), security defaults and system configuration of
@@ -13,5 +13,6 @@ Description: NovaOS base system configuration
   * Flathub as system-wide Flatpak remote
   * automatic security updates (unattended-upgrades)
   * firewall enabled by default (ufw: deny incoming, allow outgoing)
-  * persistent system journal, compressed RAM swap (zram)
+  * persistent system journal, compressed RAM swap (zram) and matching memory settings
+  * protection against freezing when the memory is full (earlyoom)
   * GRUB theme for the installed system

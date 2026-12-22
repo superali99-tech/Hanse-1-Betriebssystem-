@@ -1,0 +1,29 @@
+#!/bin/sh
+# NovaOS 3: at every login - start Nova Welcome only when there is something to show (first
+# login, live system, the NovaOS 2 card after an update). Otherwise nothing is started, so the
+# desktop comes up without an extra program. The same rules as novaos/welcome/main.py
+# (show_nova2_tour, tested in tests/unit/test_login.py).
+TOUR_VERSION=2
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/NovaOS/nova-welcome.conf"
+EDITION_FILE="${NOVA_EDITION_FILE:-/usr/share/novaos/edition}"
+CMDLINE="${NOVA_CMDLINE:-/proc/cmdline}"
+LIVE_DIR="${NOVA_LIVE_DIR:-/run/live/medium}"
+
+value() {
+	[ -f "$CONF" ] && sed -n "s/^$1=//p" "$CONF" | head -n 1
+}
+
+live=0
+grep -qw "boot=live" "$CMDLINE" 2>/dev/null && live=1
+[ -d "$LIVE_DIR" ] && live=1
+
+if [ $live = 0 ] && [ "$(value done)" = true ]; then
+	edition=$(head -n 1 "$EDITION_FILE" 2>/dev/null | cut -d. -f1)
+	tour=$(value nova2_tour)
+	case "$edition" in ''|*[!0-9]*) edition=1 ;; esac
+	case "$tour" in ''|*[!0-9]*) tour=0 ;; esac
+	if [ "$edition" -lt 2 ] || [ "$tour" -ge "$TOUR_VERSION" ]; then
+		exit 0
+	fi
+fi
+exec "${NOVA_WELCOME:-nova-welcome}" --autostart

@@ -1,0 +1,7 @@
+#!/usr/bin/python3 -I
+"""Nova Calendar reminders (user unit nova-calendar-reminders.service), without the user interface."""
+import sys
+
+from novaos.calendar.reminders import main
+
+sys.exit(main())

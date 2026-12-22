@@ -28,6 +28,13 @@ if [ "$1" = configure ]; then
 
 	mkdir -p /var/log/journal
 
+	# NovaOS 3: use the new memory settings and the freeze protection right away
+	if [ -d /run/systemd/system ]; then
+		sysctl -q -p /usr/lib/sysctl.d/90-novaos-memory.conf 2>/dev/null || true
+		systemctl daemon-reload 2>/dev/null || true
+		systemctl try-restart earlyoom.service 2>/dev/null || true
+	fi
+
 	# Upgrade from NovaOS 0.1.0: it installed security updates every day. Since 0.1.1
 	# the default is the update every 14 days (at restart); keep the daily security
 	# updates on for these PCs (the same switch as in Nova Updates). A setting the
