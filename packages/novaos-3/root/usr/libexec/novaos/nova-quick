@@ -1,0 +1,25 @@
+#!/bin/sh
+# Small jobs of the NovaOS 3 "Kontrollzentrum" (plasmoid org.novaos.controlcenter).
+#   nova-quick dark on|off         Nova Dark or Nova Light, at once in all apps
+#   nova-quick nightlight on|off   warm colours all the time / off (KWin night light)
+#   nova-quick settings | screenshot | pair
+start() {   # as an app of its own, not as a part of plasmashell
+	if command -v kstart >/dev/null 2>&1; then
+		exec kstart -- "$@" >/dev/null 2>&1
+	fi
+	exec setsid -f "$@" >/dev/null 2>&1
+}
+
+case "$1 $2" in
+	"dark on")  exec plasma-apply-colorscheme NovaDark ;;
+	"dark off") exec plasma-apply-colorscheme NovaLight ;;
+	"nightlight on"|"nightlight off")
+		on=false; [ "$2" = on ] && on=true
+		kwriteconfig6 --file kwinrc --group NightColor --key Mode Constant
+		kwriteconfig6 --notify --file kwinrc --group NightColor --key Active --type bool $on
+		busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true ;;
+	"settings ")   start systemsettings ;;
+	"screenshot ") sleep 0.4; start spectacle --region ;;
+	"pair ")       start bluedevil-wizard ;;
+	*) echo "usage: nova-quick dark|nightlight on|off, settings, screenshot, pair" >&2; exit 2 ;;
+esac

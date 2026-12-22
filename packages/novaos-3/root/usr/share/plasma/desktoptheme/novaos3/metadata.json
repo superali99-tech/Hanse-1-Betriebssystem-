@@ -1,0 +1,19 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "NovaOS Project"
+            }
+        ],
+        "Category": "",
+        "Description": "Round glass design for NovaOS 3 (based on Breeze)",
+        "Description[de]": "Rundes Glas-Design für NovaOS 3 (auf Basis von Breeze)",
+        "EnabledByDefault": true,
+        "Id": "novaos3",
+        "License": "LGPL",
+        "Name": "NovaOS 3",
+        "Version": "3.0",
+        "Website": "https://github.com/superali99-tech/Hanse-1-Betriebssystem-"
+    },
+    "X-Plasma-API": "5.0"
+}

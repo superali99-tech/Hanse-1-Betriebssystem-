@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "NovaOS Project"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "WLAN, Bluetooth, sound, brightness and more in one place",
+        "Description[de]": "WLAN, Bluetooth, Lautstärke, Helligkeit und mehr an einem Ort",
+        "Icon": "configure",
+        "Id": "org.novaos.controlcenter",
+        "License": "GPL-3.0+",
+        "Name": "Control Center",
+        "Name[de]": "Kontrollzentrum",
+        "Version": "3.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

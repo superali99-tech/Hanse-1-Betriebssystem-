@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""NovaOS Plasma desktop theme "novaos": a round, glassy dock.
+"""NovaOS Plasma desktop themes "novaos" (NovaOS 1 and 2) and "novaos3" (NovaOS 3).
+
+"novaos": a round, glassy dock.
 
 Only two images differ from Breeze (everything else falls back to Breeze, the theme
 "default"):
@@ -16,6 +18,16 @@ tasks.svg), plasma-desktop 6.3 (Panel.qml, taskmanager Task.qml/tools.js) and
 plasma-workspace 6.3 (panelshadows.cpp: the padding of the shadow is the size of
 shadow-hint-*-margin, each tile is an element shadow-*).
 
+"novaos3" adds round, glassy popups (start menu, control center, calendar, notifications),
+desktop widgets, tooltips, input fields and list highlights:
+
+* dialogs/background - popups; translucent/ is used while KWin blurs what is behind,
+  solid/ for the opaque variant, opaque/ (square) without a compositor
+* widgets/background - widgets on the desktop, menus of widgets; "blurred" is the glass
+  variant, "blurred-mask" the shape of the blurred wallpaper behind it
+* widgets/plasmoidheading - only a fine line instead of the grey bars in popups
+* widgets/tooltip, widgets/viewitem, widgets/lineedit
+
 Colours come from the colour scheme (classes ColorScheme-*), so light and dark
 mode work like Breeze. Run: python3 artwork/generate_plasma_theme.py
 """
@@ -27,7 +39,9 @@ import math
 import os
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-OUT = os.path.join(ROOT, "packages", "novaos-desktop", "root", "usr", "share", "plasma", "desktoptheme", "novaos")
+THEMES = os.path.join("root", "usr", "share", "plasma", "desktoptheme")
+OUT = os.path.join(ROOT, "packages", "novaos-desktop", THEMES, "novaos")
+OUT3 = os.path.join(ROOT, "packages", "novaos-3", THEMES, "novaos3")
 
 STYLE = """<style type="text/css" id="current-color-scheme">
   .ColorScheme-Text { color:#232629; stop-color:#232629; }
@@ -164,17 +178,17 @@ SHADOW = 16           # how far the soft shadow reaches
 SHADOW_STOPS = ((0.0, 0.30), (0.2, 0.19), (0.45, 0.09), (0.7, 0.03), (1.0, 0.0))
 
 
-def shadow(sheet: Sheet) -> None:
-    r, s = PANEL_R, SHADOW
+def shadow(sheet: Sheet, r: float = PANEL_R, s: float = SHADOW, strength: float = 1.0) -> None:
     t = r + s
-    stops = "".join(f'<stop offset="{fmt(o)}" stop-color="#000000" stop-opacity="{fmt(a)}"/>' for o, a in SHADOW_STOPS)
+    levels = [(o, a * strength) for o, a in SHADOW_STOPS]
+    stops = "".join(f'<stop offset="{fmt(o)}" stop-color="#000000" stop-opacity="{fmt(a)}"/>' for o, a in levels)
     # corners: radial gradient from the arc of the panel outwards
     for c in CORNERS:
         cx = t if "left" in c else 0.0
         cy = t if "top" in c else 0.0
         gid = "sg-" + c
         rstops = "".join(f'<stop offset="{fmt((r + o * s) / t)}" stop-color="#000000" stop-opacity="{fmt(a)}"/>'
-                         for o, a in SHADOW_STOPS)
+                         for o, a in levels)
         sheet.defs.append(f'<radialGradient id="{gid}" gradientUnits="userSpaceOnUse" cx="{fmt(cx)}" cy="{fmt(cy)}" '
                           f'r="{fmt(t)}"><stop offset="0" stop-color="#000000" stop-opacity="0"/>'
                           f'<stop offset="{fmt(r / t - 0.0001)}" stop-color="#000000" stop-opacity="0"/>{rstops}'
@@ -203,18 +217,18 @@ def shadow(sheet: Sheet) -> None:
         sheet.rect(f"shadow-hint-{side}-margin", 2 if horiz else s, s if horiz else 2)
 
 
-def panel(opaque: bool) -> str:
+def panel(opaque: bool, r: float = PANEL_R, strength: float = 1.0) -> str:
     sh = Sheet()
     fill = 'class="ColorScheme-Background" fill="currentColor" ' + ('' if opaque else 'fill-opacity="0.78"')
     edge = 'class="ColorScheme-Text" fill="currentColor" fill-opacity="0.12"'
-    frame(sh, "", PANEL_R, 0, fill, edge)
+    frame(sh, "", r, 0, fill, edge)
     margins(sh, "", 4, 4, 12, 12)
     for side in SIDES:   # no inset (like Breeze)
         horiz = side in ("top", "bottom")
         sh.rect(f"hint-{side}-inset", 4 if horiz else 1e-8, 1e-8 if horiz else 4, 'fill="#00ff00"')
     # blur / contrast region: the same rounded shape
-    frame(sh, "mask", PANEL_R, 0, 'fill="#000000"', None)
-    shadow(sh)
+    frame(sh, "mask", r, 0, 'fill="#000000"', None)
+    shadow(sh, r, strength=strength)
     # thick panels (Panel.qml asks for "thick" margins), as Breeze
     sh.group("thick-center", 32, 32, '<rect width="32" height="32" class="ColorScheme-Background" fill="currentColor"/>')
     margins(sh, "thick", 8, 8, 8, 8)
@@ -254,6 +268,124 @@ def tasks() -> str:
     return sh.svg()
 
 
+# ------------------------------------------------------------------ NovaOS 3: popups, widgets
+DOCK3_R = 25          # half of the dock (50 px are visible of 58): a complete pill
+POPUP_R = 24
+WIDGET_R = 22
+WIDGET_GAP = 8        # room for the shadow around a desktop widget (as Breeze: inset 8, margin 14)
+
+
+def paint(cls: str, alpha: float) -> str:
+    return f'class="ColorScheme-{cls}" fill="currentColor" fill-opacity="{fmt(alpha)}"'
+
+
+def popup(r: float, alpha: float, margin: float, spread: float, strength: float = 1.0) -> str:
+    """Popups and tooltips: glass, a fine edge, a soft shadow, the blur mask."""
+    sh = Sheet()
+    frame(sh, "", r, 0, paint("Background", alpha), paint("Text", 0.13))
+    margins(sh, "", margin, margin, margin, margin)
+    for side in SIDES:
+        horiz = side in ("top", "bottom")
+        sh.rect(f"hint-{side}-inset", 4 if horiz else 1e-8, 1e-8 if horiz else 4, 'fill="#00ff00"')
+    frame(sh, "mask", r, 0, 'fill="#000000"', None)
+    shadow(sh, r, spread, strength)
+    sh.rect("hint-tile-center", 5, 5, 'fill="#ff6600"')
+    return sh.svg()
+
+
+def soft_edge(sheet: Sheet, prefix: str, r: float, gap: float, fill: str, edge: str) -> None:
+    """A rounded frame with its own soft shadow in the gap around it (desktop widgets)."""
+    p = prefix + "-" if prefix else ""
+    t = gap + r
+    levels = [(o, a * 0.55) for o, a in SHADOW_STOPS]
+    for c in CORNERS:
+        cx, cy, _ = quarter(c, r, t, gap, gap)
+        gid = f"wg-{p}{c}"
+        stops = "".join(f'<stop offset="{fmt((r + o * gap) / t)}" stop-color="#000000" stop-opacity="{fmt(a)}"/>'
+                        for o, a in levels)
+        sheet.defs.append(f'<radialGradient id="{gid}" gradientUnits="userSpaceOnUse" cx="{fmt(cx)}" cy="{fmt(cy)}" '
+                          f'r="{fmt(t)}">{stops}</radialGradient>')
+        sheet.group(p + c, t, t, f'<path d="{ring_path(cx, cy, t, r, c)}" fill="url(#{gid})"/>'
+                                 f'<path d="{disk_path(cx, cy, r, c)}" {fill}/>'
+                                 f'<path d="{ring_path(cx, cy, r, r - 1, c)}" {edge}/>')
+    for s in SIDES:
+        horiz = s in ("top", "bottom")
+        w, h = (24, t) if horiz else (t, 24)
+        gid = f"wg-{p}{s}"
+        x1, y1, x2, y2, out, area, line = {
+            "top": (0, gap, 0, 0, (0, 0, w, gap), (0, gap, w, r), (0, gap, w, 1)),
+            "bottom": (0, r, 0, t, (0, r, w, gap), (0, 0, w, r), (0, r - 1, w, 1)),
+            "left": (gap, 0, 0, 0, (0, 0, gap, h), (gap, 0, r, h), (gap, 0, 1, h)),
+            "right": (r, 0, t, 0, (r, 0, gap, h), (0, 0, r, h), (r - 1, 0, 1, h)),
+        }[s]
+        stops = "".join(f'<stop offset="{fmt(o)}" stop-color="#000000" stop-opacity="{fmt(a)}"/>' for o, a in levels)
+        sheet.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="{x1}" y1="{y1}" '
+                          f'x2="{x2}" y2="{y2}">{stops}</linearGradient>')
+        boxes = ((out, f'fill="url(#{gid})"'), (area, fill), (line, edge))
+        sheet.group(p + s, w, h, "".join(f'<rect x="{fmt(b[0])}" y="{fmt(b[1])}" width="{fmt(b[2])}" '
+                                         f'height="{fmt(b[3])}" {style}/>' for b, style in boxes))
+    sheet.group(p + "center", 24, 24, f'<rect width="24" height="24" {fill}/>')
+
+
+def widget(alpha: float, glass: float | None) -> str:
+    """Widgets on the desktop and the menus of widgets."""
+    sh = Sheet()
+    edge = paint("Text", 0.12)
+    kinds = [("", alpha)] + ([("blurred", glass)] if glass is not None else [])
+    for prefix, a in kinds:
+        p = prefix + "-" if prefix else ""
+        soft_edge(sh, prefix, WIDGET_R, WIDGET_GAP, paint("Background", a), edge)
+        margins(sh, prefix, 16, 16, 16, 16)
+        for side in SIDES:
+            horiz = side in ("top", "bottom")
+            sh.rect(f"{p}hint-{side}-inset", 4 if horiz else WIDGET_GAP, WIDGET_GAP if horiz else 4)
+    if glass is not None:
+        frame(sh, "blurred-mask", WIDGET_R, WIDGET_GAP, 'fill="#ffffff"', None)
+    return sh.svg()
+
+
+def heading() -> str:
+    """Header and footer of popups: see-through, only a fine line to the content."""
+    sh = Sheet()
+    line = paint("Text", 0.10)
+    for kind in ("header", "footer"):
+        for c in CORNERS + SIDES + ("center",):
+            w = 6 if "left" in c or "right" in c else 32
+            h = 6 if "top" in c or "bottom" in c else 32
+            body = ""
+            if c == ("bottom" if kind == "header" else "top"):
+                body = f'<rect y="{5 if kind == "header" else 0}" width="32" height="1" {line}/>'
+            sh.group(f"{kind}-{c}", w, h, body)
+    margins(sh, "", 6, 6, 6, 6)
+    sh.rect("hint-stretch-borders", 5, 5)
+    return sh.svg()
+
+
+def highlights() -> str:
+    """Behind list entries (start menu, calendar, status icons)."""
+    sh = Sheet()
+    looks = {"normal": ("Text", 0.004, None), "hover": ("Highlight", 0.20, None),
+             "selected": ("Highlight", 0.30, None), "selected+hover": ("Highlight", 0.38, None)}
+    for name, (cls, alpha, _) in looks.items():
+        frame(sh, name, 11, 0, paint(cls, alpha), None, side_len=20)
+        margins(sh, name, 5, 5, 5, 5)
+    sh.rect("hint-tile-center", 5, 5)
+    return sh.svg()
+
+
+def fields() -> str:
+    """Text fields, for example the search in the start menu."""
+    sh = Sheet()
+    looks = {"base": ("Text", 0.06, ("Text", 0.14)), "hover": ("Text", 0.0, ("Highlight", 0.55)),
+             "focus": ("Text", 0.0, ("Highlight", 0.95)), "focusframe": ("Highlight", 0.0, ("Highlight", 0.95))}
+    for name, (cls, alpha, edge) in looks.items():
+        frame(sh, name, 11, 0, paint(cls, alpha), paint(*edge), 1.0 if name == "base" else 1.5, side_len=20)
+        margins(sh, name, 6, 6, 8, 8)
+    sh.rect("hint-tile-center", 5, 5)
+    sh.rect("hint-focus-over-base", 5, 5)
+    return sh.svg()
+
+
 # ------------------------------------------------------------------ files
 METADATA = {
     "KPlugin": {
@@ -285,8 +417,8 @@ enabled=true
 """
 
 
-def write(rel: str, text: str) -> None:
-    path = os.path.join(OUT, rel)
+def write(rel: str, text: str, out: str = OUT) -> None:
+    path = os.path.join(out, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(text)
@@ -299,6 +431,33 @@ def main() -> None:
     write("widgets/panel-background.svg", panel(opaque=False))
     write("solid/widgets/panel-background.svg", panel(opaque=True))
     write("widgets/tasks.svg", tasks())
+
+    plugin = dict(METADATA["KPlugin"], Id="novaos3", Name="NovaOS 3", Version="3.0")
+    plugin["Description"] = "Round glass design for NovaOS 3 (based on Breeze)"
+    plugin["Description[de]"] = "Rundes Glas-Design für NovaOS 3 (auf Basis von Breeze)"
+    files = {
+        "metadata.json": json.dumps(dict(METADATA, KPlugin=plugin), indent=4, ensure_ascii=False) + "\n",
+        "plasmarc": PLASMARC,
+        "widgets/panel-background.svg": panel(opaque=False, r=DOCK3_R, strength=0.7),
+        "solid/widgets/panel-background.svg": panel(opaque=True, r=DOCK3_R, strength=0.7),
+        "widgets/tasks.svg": tasks(),
+        "dialogs/background.svg": popup(POPUP_R, 0.97, 8, 28, 0.6),
+        "translucent/dialogs/background.svg": popup(POPUP_R, 0.80, 8, 28, 0.6),
+        "solid/dialogs/background.svg": popup(POPUP_R, 1.0, 8, 28, 0.6),
+        "opaque/dialogs/background.svg": popup(1.5, 1.0, 8, 2, 0.0),
+        "widgets/tooltip.svg": popup(12, 0.97, 6, 14, 0.55),
+        "translucent/widgets/tooltip.svg": popup(12, 0.86, 6, 14, 0.55),
+        "solid/widgets/tooltip.svg": popup(12, 1.0, 6, 14, 0.55),
+        "opaque/widgets/tooltip.svg": popup(1.5, 1.0, 6, 2, 0.0),
+        "widgets/background.svg": widget(0.92, None),
+        "translucent/widgets/background.svg": widget(0.92, 0.62),
+        "solid/widgets/background.svg": widget(1.0, None),
+        "widgets/plasmoidheading.svg": heading(),
+        "widgets/viewitem.svg": highlights(),
+        "widgets/lineedit.svg": fields(),
+    }
+    for rel, text in files.items():
+        write(rel, text, OUT3)
 
 
 if __name__ == "__main__":
