@@ -203,7 +203,7 @@ def _system_flatpak_updates() -> list[str]:
 
 def check(force: bool = False, install: list[str] | None = None, title: str = "") -> int:
     """Search, download, prepare for the next restart. install: extra packages to put on the
-    system at that restart (e.g. ["novaos-2"] for "NovaOS 2 holen"); title for the boot screen."""
+    system at that restart (e.g. ["novaos-3"] for "NovaOS 3 holen"); title for the boot screen."""
     install = list(install or [])
     cfg = read_config()
     if not is_yes(cfg["ENABLED"]) and not force and not install:
@@ -330,7 +330,7 @@ def install_offline() -> int:
     errors: list[str] = []
     end = 90 if info.get("apps") else 100
     mid = 0
-    if info.get("install"):   # e.g. NovaOS 2: the new packages first, then the other updates
+    if info.get("install"):   # e.g. NovaOS 3: the new packages first, then the other updates
         mid = 70 if end == 100 else 60
         rc = _apt_with_progress(["--no-download", "install", *info["install"]], splash, 0, mid)
         if rc != 0:
@@ -388,10 +388,10 @@ def main(argv: list[str] | None = None) -> int:
         return check(force="--force" in args)
     if cmd == "offline":
         return install_offline()
-    if cmd == "novaos2":
-        # "NovaOS 2 holen": download NovaOS 2 and everything else, install it at the next restart
-        return check(force=True, install=["novaos-2"], title="NovaOS 2")
-    print("usage: nova-scheduled-update [status|check [--force]|offline|novaos2]", file=sys.stderr)
+    if cmd == "edition" and len(args) == 2 and re.fullmatch(r"[1-9][0-9]?", args[1]):
+        # "NovaOS 3 holen": download it and everything else, install it at the next restart
+        return check(force=True, install=["novaos-" + args[1]], title="NovaOS " + args[1])
+    print("usage: nova-scheduled-update [status|check [--force]|offline|edition NUMBER]", file=sys.stderr)
     return 2
 
 

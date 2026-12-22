@@ -100,7 +100,7 @@ def test_units_reference_existing_paths():
 
 
 def test_check_with_extra_install(state, monkeypatch):
-    """"NovaOS 2 holen": the extra package is downloaded and noted for the restart, even when
+    """"NovaOS 3 holen": the extra package is downloaded and noted for the restart, even when
     the automatic search is off and nothing else is to update."""
     (state / "updates.conf").write_text("ENABLED=no\nFLATPAK=no\n")
     ran = []
@@ -115,16 +115,32 @@ def test_check_with_extra_install(state, monkeypatch):
 
     def fake_run(cmd, **kw):
         if "install" in cmd:
-            return Res("Inst novaos-2 (0.1.1.98 NovaOS [all])\nInst testdisk (7.2-1 Debian:13.3/stable [amd64])\n")
+            return Res("Inst novaos-3 (0.1.1.120 NovaOS [all])\nInst testdisk (7.2-1 Debian:13.3/stable [amd64])\n")
         return Res("0 upgraded, 0 newly installed")
 
     monkeypatch.setattr(scheduled.subprocess, "run", fake_run)
-    assert scheduled.check(install=["novaos-2"], title="NovaOS 2") == 0
+    assert scheduled.check(install=["novaos-3"], title="NovaOS 3") == 0
     info = scheduled.pending()
-    assert info["install"] == ["novaos-2"] and info["title"] == "NovaOS 2"
-    assert [p["name"] for p in info["packages"]] == ["novaos-2", "testdisk"]
-    assert any("--download-only" in c and "novaos-2" in c for c in ran)
+    assert info["install"] == ["novaos-3"] and info["title"] == "NovaOS 3"
+    assert [p["name"] for p in info["packages"]] == ["novaos-3", "testdisk"]
+    assert any("--download-only" in c and "novaos-3" in c for c in ran)
     assert os.readlink(scheduled.SYSTEM_UPDATE) == scheduled.PREPARED
     # without the extra package a disabled search does nothing
     scheduled.clear_prepared()
     assert scheduled.check() == 0 and scheduled.pending() is None
+
+
+@pytest.mark.parametrize("args,expected", [
+    (["edition", "3"], ["novaos-3"]),
+    (["edition", "12"], ["novaos-12"]),
+    (["edition"], None),
+    (["edition", "0"], None),
+    (["edition", "3;reboot"], None),
+    (["edition", "../x"], None),
+])
+def test_edition_command(state, monkeypatch, args, expected):
+    called = []
+    monkeypatch.setattr(scheduled.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(scheduled, "check", lambda **kw: called.append(kw) or 0)
+    assert scheduled.main(args) == (0 if expected else 2)
+    assert [c["install"] for c in called] == ([expected] if expected else [])

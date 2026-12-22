@@ -32,6 +32,8 @@ install -Dm0755 "$SRC/data/libexec/nova-welcome-autostart" "$STAGE/usr/libexec/n
 install -Dm0644 -t "$STAGE/usr/share/icons/hicolor/scalable/apps" "$SRC"/data/icons/novaos-webapp-*.svg
 install -Dm0644 "$SRC/data/etc/novaos/updates.conf" "$STAGE/etc/novaos/updates.conf"
 install -Dm0644 "$SRC/data/whatsnew-pc.txt" "$STAGE/usr/share/novaos/whatsnew-pc.txt"
+# picture on the card of a new NovaOS generation in Nova Updates ("NovaOS 3 holen")
+install -Dm0644 -t "$STAGE/usr/share/novaos/artwork" "$SRC"/data/artwork/edition-*.jpg
 install -Dm0644 -t "$STAGE/usr/share/applications" "$SRC"/data/applications/*.desktop
 # "Software-Update" in the KDE System Settings (category System), opens Nova Updates
 install -Dm0644 -t "$STAGE/usr/share/plasma/systemsettings/externalmodules" "$SRC"/data/systemsettings/*.desktop

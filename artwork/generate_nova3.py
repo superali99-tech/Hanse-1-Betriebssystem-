@@ -137,7 +137,19 @@ def supernova(w: int, h: int, cx: float, cy: float, size: float = 1.0, dark: boo
     return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 
 
+def card() -> None:
+    """The picture on "NovaOS 3 holen" in Nova Updates: it is on the computer before NovaOS 3 is."""
+    out = os.path.join(ROOT, "src", "data", "artwork", "edition-3.jpg")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    supernova(3200, 1280, 0.76, 0.42, size=0.95).resize((1600, 640), Image.LANCZOS).save(
+        out, quality=86, optimize=True, progressive=True)
+    print(out, os.path.getsize(out) // 1024, "KiB")
+
+
 def main() -> None:
+    if "--card" in sys.argv:
+        card()
+        return
     if "--preview" in sys.argv:
         out = sys.argv[sys.argv.index("--preview") + 1]
         sheet = Image.new("RGB", (1920, 540))
@@ -159,6 +171,7 @@ def main() -> None:
             login.save(lp, quality=88, optimize=True, progressive=True)
             print(lp, os.path.getsize(lp) // 1024, "KiB")
             img.resize((960, 540), Image.LANCZOS).save(os.path.join(wall, "screenshot.jpg"), quality=85)
+    card()
 
 
 if __name__ == "__main__":

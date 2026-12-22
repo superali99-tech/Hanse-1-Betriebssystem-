@@ -1,0 +1,23 @@
+Package: novaos-3
+Version: @VERSION@
+Section: misc
+Priority: optional
+Architecture: all
+Maintainer: NovaOS Project <novaos@localhost>
+Depends: novaos-2 (>= @VERSION@), novaos-base (>= @VERSION@), novaos-desktop (>= @VERSION@), novaos-apps (>= @VERSION@), python3, plasma-desktop, plasma-workspace, plasma-nm, plasma-pa, powerdevil, bluedevil, qml6-module-org-kde-bluezqt, kde-cli-tools, libkf6config-bin, kde-spectacle, systemsettings
+Nova-Card: „Supernova“ – das bisher größte Update für NovaOS
+ Kontrollzentrum: WLAN, Bluetooth, Lautstärke, Helligkeit und mehr mit einem Klick
+ Design „Supernova“ mit runden Glas-Fenstern – ein Bild für den Tag, eins für die Nacht
+ Neuer Startbildschirm, schnelleres Anmelden, flüssiger bei wenig Arbeitsspeicher
+Nova-Card-En: “Supernova” – the biggest NovaOS update so far
+ Control center: WLAN, Bluetooth, volume, brightness and more with one click
+ “Supernova” design with round glass popups – one picture for the day, one for the night
+ New start screen, faster login, smoother with little memory
+Description: NovaOS 3 "Supernova"
+ Turns NovaOS 2 into NovaOS 3. Installed with "NovaOS 3 holen" in
+ Software-Update (at the next restart).
+  * control center in the taskbar: WLAN, Bluetooth, dark design, night light,
+    do not disturb, power saving, brightness, volume, music, battery
+  * wallpaper "Supernova" (day and night), round glass popups and widgets
+  * boot screen, login screen and lock screen of NovaOS 3
+ Removing this package goes back to NovaOS 2; files, apps and settings stay.

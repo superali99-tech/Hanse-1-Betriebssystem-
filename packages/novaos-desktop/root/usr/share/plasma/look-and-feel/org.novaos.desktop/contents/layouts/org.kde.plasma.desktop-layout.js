@@ -1,34 +1,46 @@
 // NovaOS default desktop layout (Plasma scripting API).
 // Runs once when a user logs in for the first time.
 
+// NovaOS 3 brings the control center and the design "Supernova" (package novaos-3)
+var nova3 = knownWidgetTypes.indexOf("org.novaos.controlcenter") >= 0;
+
 // ---- Desktop: wallpaper + widgets (calendar, system monitor, weather) ----
 var desktops = desktopsForActivity(currentActivity());
 for (var i = 0; i < desktops.length; i++) {
     var d = desktops[i];
     d.wallpaperPlugin = "org.kde.image";
     d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-    d.writeConfig("Image", "file:///usr/share/wallpapers/NovaAurora/");
+    d.writeConfig("Image", "file:///usr/share/wallpapers/" + (nova3 ? "NovaSupernova" : "NovaAurora") + "/");
     d.writeConfig("FillMode", "2");
 
     if (i === 0) {
-        // Two compact columns at the right edge. The whole block fits into
-        // 1024x768, so Plasma does not have to move the widgets when the
-        // resolution changes (e.g. in virtual machines during login).
+        // At the right edge, on the grid of the desktop (16): the calendar, below it processor
+        // and memory, the weather below them or - on a small screen - to the left. The block
+        // fits into 1024x768.
         var geo = screenGeometry(d.screen);
-        var g = gridUnit;
-        var colA = 17 * g, colB = 11 * g, gap = g;
-        var right = geo.width - 2 * g;
-        var xA = right - colB - gap - colA;
-        var xB = right - colB;
-        var y = 2 * g;
-        try {
-            d.addWidget("org.kde.plasma.calendar", xA, y, colA, 16 * g);
-            d.addWidget("org.kde.plasma.weather", xA, y + 17 * g, colA, 8 * g);
-            d.addWidget("org.kde.plasma.systemmonitor.cpu", xB, y, colB, 12 * g);
-            d.addWidget("org.kde.plasma.systemmonitor.memory", xB, y + 13 * g, colB, 12 * g);
-        } catch (e) {
-            print("NovaOS layout: could not add desktop widgets: " + e);
+        var x = 16 * Math.floor((geo.width - 480 - 32) / 16);
+        var spots = [
+            ["org.kde.plasma.calendar", x, 32, 480, 288],
+            ["org.kde.plasma.systemmonitor.cpu", x, 336, 240, 256],
+            ["org.kde.plasma.systemmonitor.memory", x + 240, 336, 240, 256],
+            geo.height >= 950 ? ["org.kde.plasma.weather", x, 608, 480, 240]
+                              : ["org.kde.plasma.weather", x - 256, 32, 240, 240]
+        ];
+        var places = "";
+        for (var k = 0; k < spots.length; k++) {
+            var s = spots[k];
+            try {
+                var w = d.addWidget(s[0], s[1], s[2], s[3], s[4]);
+                places += "Applet-" + w.id + ":" + s.slice(1).join(",") + ",0;";
+            } catch (e) {
+                print("NovaOS layout: could not add " + s[0] + ": " + e);
+            }
         }
+        // Plasma does not store the places itself: without this all widgets would be in the
+        // top left corner after the next login
+        d.currentConfigGroup = [];
+        d.writeConfig("ItemGeometries-" + geo.width + "x" + geo.height, places);
+        d.writeConfig("ItemGeometriesHorizontal", places);
     }
 }
 
@@ -78,3 +90,7 @@ var clock = panel.addWidget("org.kde.plasma.digitalclock");
 clock.currentConfigGroup = ["Appearance"];
 clock.writeConfig("showDate", "true");
 clock.writeConfig("dateFormat", "shortDate");
+
+if (nova3) {
+    panel.addWidget("org.novaos.controlcenter").globalShortcut = "Meta+A";
+}

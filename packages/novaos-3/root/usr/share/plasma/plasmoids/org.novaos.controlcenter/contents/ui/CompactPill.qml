@@ -55,11 +55,12 @@ MouseArea {
     }
 
     // Plasma draws a line above the open item; here the pill itself gets darker
+    readonly property var openLine: parent?.parent?.expandedFeedback ?? null
     Binding {
-        target: pill.parent?.parent?.expandedFeedback ?? null
+        target: pill.openLine
         property: "imagePath"
         value: ""
-        when: target !== null
+        when: pill.openLine !== null
     }
 
     Rectangle {

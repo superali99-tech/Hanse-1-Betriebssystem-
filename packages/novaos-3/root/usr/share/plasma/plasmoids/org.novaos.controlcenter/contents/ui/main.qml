@@ -49,6 +49,10 @@ PlasmoidItem {
     Loader { id: mediaLoader; source: "services/Media.qml" }
     Loader { id: sessionLoader; source: "services/Session.qml" }
     Loader { id: runnerLoader; source: "services/Runner.qml" }
+    Loader {
+        source: "services/StatusArea.qml"
+        onLoaded: item.plasmoid = Plasmoid
+    }
 
     Plasmoid.icon: "configure"
     Plasmoid.status: PlasmaCore.Types.ActiveStatus

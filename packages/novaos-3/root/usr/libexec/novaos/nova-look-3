@@ -5,8 +5,8 @@ Started by /etc/xdg/plasma-workspace/env/novaos-3.sh at the beginning of the ses
 not running yet, so its files can be changed safely and the desktop appears in the new design
 right away. Only NovaOS defaults are replaced; whatever the user chose stays:
 
-* layout: the control center at the end of the taskbar; the icons that are in it now (WLAN,
-  Bluetooth, sound, battery, brightness, music) move behind the arrow of the status area
+* the control center at the end of the taskbar, also with Windows key + A (it tidies up the
+  status area itself)
 * widgets that Plasma put into the top left corner by itself go to their place on the right
 * wallpaper and lock screen "Supernova", round popups (Plasma theme "novaos3")
 
@@ -21,8 +21,6 @@ import sys
 
 VERSION = "1"
 CONTROL_CENTER = "org.novaos.controlcenter"
-IN_CONTROL_CENTER = ["org.kde.plasma.networkmanagement", "org.kde.plasma.volume", "org.kde.plasma.bluetooth",
-                     "org.kde.plasma.battery", "org.kde.plasma.brightness", "org.kde.plasma.mediacontroller"]
 WALLPAPER = "file:///usr/share/wallpapers/NovaSupernova/"
 OLD_WALLPAPERS = ("NovaAurora", "NovaNebula", "/wallpapers/Next")
 THEME = "novaos3"
@@ -109,25 +107,10 @@ def add_control_center(ini: Ini) -> bool:
                 group = ("Containments", panel, "Applets", new)
                 ini.set(group, "immutability", "1")
                 ini.set(group, "plugin", CONTROL_CENTER)
+                ini.set(group + ("Shortcuts",), "global", "Meta+A")
                 ini.set(("Containments", panel, "General"), "AppletOrder", f"{order};{new}")
                 return True
     return False
-
-
-def tidy_status_area(ini: Ini) -> bool:
-    """No icons twice. An icon that the user always wants to see stays."""
-    changed = False
-    for c in containments(ini):
-        if ini.get(("Containments", c), "plugin") != "org.kde.plasma.private.systemtray":
-            continue
-        group = ("Containments", c, "General")
-        shown = (ini.get(group, "shownItems") or "").split(",")
-        hidden = [x for x in (ini.get(group, "hiddenItems") or "").split(",") if x]
-        new = [x for x in IN_CONTROL_CENTER if x not in hidden and x not in shown]
-        if new:
-            ini.set(group, "hiddenItems", ",".join(hidden + new))
-        changed = True
-    return changed
 
 
 def new_wallpaper(ini: Ini, group: tuple[str, ...]) -> None:
@@ -155,27 +138,24 @@ def place_widgets(ini: Ini, desktop: str) -> None:
         width, height = int(size[1]), int(size[2])
         if width < 1000 or height < 700:
             continue
-        x = (width - 448 - 32) // 16 * 16   # the desktop has a grid of 16
-        spots = {"calendar": (x, 32, 448, 288), "systemmonitor.cpu": (x, 336, 224, 256),
-                 "systemmonitor.memory": (x + 224, 336, 224, 256),
-                 "weather": (x, 608, 448, 240) if height >= 950 else (x - 256, 32, 240, 240)}
+        x = (width - 480 - 32) // 16 * 16   # the desktop has a grid of 16
+        spots = {"calendar": (x, 32, 480, 288), "systemmonitor.cpu": (x, 336, 240, 256),
+                 "systemmonitor.memory": (x + 240, 336, 240, 256),
+                 "weather": (x, 608, 480, 240) if height >= 950 else (x - 256, 32, 240, 240)}
         value = "".join("Applet-%s:%d,%d,%d,%d,0;" % (ids[k], *spots[k]) for k in spots if k in ids)
         ini.set(group, key, value)
         ini.set(group, "ItemGeometriesHorizontal", value)
 
 
-def upgrade_layout(text: str, first: bool = True) -> tuple[str, bool]:
-    """The new layout file, and whether the status area could be tidied up already.
-    first: False for a new user at the second login (the wallpaper is a choice of the user then)."""
+def upgrade_layout(text: str) -> str:
     ini = Ini(text)
     add_control_center(ini)
-    tidy = tidy_status_area(ini)
     for c in containments(ini):
         if ini.get(("Containments", c), "plugin") in ("org.kde.plasma.folder", "org.kde.desktopcontainment"):
-            if first and (ini.get(("Containments", c), "wallpaperplugin") or "org.kde.image") == "org.kde.image":
+            if (ini.get(("Containments", c), "wallpaperplugin") or "org.kde.image") == "org.kde.image":
                 new_wallpaper(ini, ("Containments", c) + IMAGE)
             place_widgets(ini, c)
-    return ini.text(), tidy
+    return ini.text()
 
 
 # ------------------------------------------------------------------ files
@@ -204,36 +184,32 @@ def main() -> int:
     conf = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
     state = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.join(home, ".local", "state"), "novaos")
     marker = os.path.join(state, "look-3")
-    done = read(marker).strip()
-    if done == VERSION:
+    if read(marker).strip() == VERSION:
         return 0
 
     layout = os.path.join(conf, LAYOUT)
-    old = read(layout)
-    finished = False
-    if old:
-        new, finished = upgrade_layout(old, first=not done)
-        if new != old:
-            backup = os.path.join(state, "layout-before-novaos3")
-            if not os.path.exists(backup):
-                write(backup, old)
-            write(layout, new)
-    if not done:   # once: from now on the choice of the user counts
-        rc = os.path.join(conf, "plasmarc")
-        ini = Ini(read(rc))
-        if (ini.get(("Theme",), "name") or "") in OLD_THEMES:
-            ini.set(("Theme",), "name", THEME)
-            write(rc, ini.text())
-        rc = os.path.join(conf, "kscreenlockerrc")
-        ini = Ini(read(rc))
-        group = ("Greeter",) + IMAGE
-        before = ini.get(group, "Image")
-        new_wallpaper(ini, group)
-        if ini.get(group, "Image") != before:
-            ini.set(group, "PreviewImage", WALLPAPER)
-            write(rc, ini.text())
-    # a new user gets the layout only after this script: the status area is tidied up next time
-    write(marker, (VERSION if finished else "0") + "\n")
+    old = read(layout)   # empty: a new user, the NovaOS default layout has everything
+    new = upgrade_layout(old) if old else old
+    if new != old:
+        write(os.path.join(state, "layout-before-novaos3"), old)
+        write(layout, new)
+
+    rc = os.path.join(conf, "plasmarc")
+    ini = Ini(read(rc))
+    if (ini.get(("Theme",), "name") or "") in OLD_THEMES:
+        ini.set(("Theme",), "name", THEME)
+        write(rc, ini.text())
+
+    rc = os.path.join(conf, "kscreenlockerrc")
+    ini = Ini(read(rc))
+    group = ("Greeter",) + IMAGE
+    before = ini.get(group, "Image")
+    new_wallpaper(ini, group)
+    if ini.get(group, "Image") != before:
+        ini.set(group, "PreviewImage", WALLPAPER)
+        write(rc, ini.text())
+
+    write(marker, VERSION + "\n")
     return 0
 
 

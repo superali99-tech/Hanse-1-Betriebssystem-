@@ -19,8 +19,10 @@ def starts(tmp_path, conf: str | None, edition: str | None, live: bool = False) 
     if conf is not None:
         (cfg / "nova-welcome.conf").write_text("[General]\n" + conf)
     (tmp_path / "cmdline").write_text("BOOT_IMAGE=/vmlinuz root=UUID=x quiet splash" + (" boot=live" if live else ""))
-    if edition is not None:
-        (tmp_path / "edition").write_text(edition)
+    if edition is not None:   # NovaOS 3 has a file of its own next to the one of NovaOS 2
+        (tmp_path / "edition").write_text("2\n" if edition == "3\n" else edition)
+        if edition == "3\n":
+            (tmp_path / "edition-3").write_text(edition)
     started = tmp_path / "started"
     fake = tmp_path / "nova-welcome"
     fake.write_text(f"#!/bin/sh\necho \"$@\" > {started}\n")
@@ -35,22 +37,22 @@ def starts(tmp_path, conf: str | None, edition: str | None, live: bool = False) 
 @pytest.mark.parametrize("conf,edition,live,expected", [
     (None, None, False, True),                                    # first login: the assistant
     ("done=true\nseen_edition=1\n", None, False, False),          # NovaOS 1, assistant done: nothing
-    ("done=true\nseen_edition=1\n", "2\n", False, True),          # after the upgrade: the NovaOS 2 card
-    ("done=true\nnova2_tour=1\n", "2\n", False, True),            # only the older card seen: once more
-    ("done=true\nnova2_tour=2\n", "2\n", False, False),           # seen: nothing
-    ("done=false\nnova2_tour=2\n", "2\n", False, True),           # "Show this assistant at the next login"
-    ("done=true\nnova2_tour=2\n", "2\n", True, True),             # live system: always
-    ("done=true\nnova2_tour=x\n", "broken", False, False),        # damaged values: like NovaOS 1
+    ("done=true\nnova2_tour=2\n", "2\n", False, False),           # NovaOS 2: nothing
+    ("done=true\nnova2_tour=2\n", "3\n", False, True),            # after "NovaOS 3 holen": the card
+    ("done=true\ntour_edition=3\n", "3\n", False, False),         # seen: nothing
+    ("done=false\ntour_edition=3\n", "3\n", False, True),         # "Show this assistant at the next login"
+    ("done=true\ntour_edition=3\n", "3\n", True, True),           # live system: always
+    ("done=true\ntour_edition=x\n", "broken", False, False),      # damaged values: like NovaOS 1
 ])
 def test_welcome_only_when_needed(tmp_path, conf, edition, live, expected):
     assert starts(tmp_path, conf, edition, live) is expected
 
 
-def test_tour_version_matches_the_app():
+def test_tour_edition_matches_the_app():
     with open(WRAPPER, encoding="utf-8") as fh:
-        shell = int(re.search(r"^TOUR_VERSION=(\d+)", fh.read(), re.M).group(1))
+        shell = int(re.search(r"^TOUR_EDITION=(\d+)", fh.read(), re.M).group(1))
     with open(os.path.join(ROOT, "src", "novaos", "welcome", "main.py"), encoding="utf-8") as fh:
-        app = int(re.search(r"^TOUR_VERSION = (\d+)", fh.read(), re.M).group(1))
+        app = int(re.search(r"^TOUR_EDITION = (\d+)", fh.read(), re.M).group(1))
     assert shell == app
 
 

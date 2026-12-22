@@ -1,4 +1,4 @@
-"""When the big NovaOS 2 card appears."""
+"""When the big card of a new NovaOS appears."""
 
 import pytest
 
@@ -14,16 +14,16 @@ class FakeSettings:
 
 
 @pytest.mark.parametrize("edition,values,shown", [
-    (1, {"done": True}, False),                                      # NovaOS 1: no card
-    (2, {"done": False}, False),                                     # assistant not done yet
-    (2, {"done": True, "seen_edition": 2}, True),                    # saw the first card: once more
-    (2, {"done": True, "nova2_tour": wm.TOUR_VERSION}, False),       # saw the new card
+    (2, {"done": True, "nova2_tour": 2}, False),             # NovaOS 2: no card
+    (3, {"done": False}, False),                             # assistant not done yet
+    (3, {"done": True, "nova2_tour": 2}, True),              # after "NovaOS 3 holen"
+    (3, {"done": True, "tour_edition": 3}, False),           # seen
 ])
-def test_card_shown_once_per_version(monkeypatch, edition, values, shown):
+def test_card_shown_once(monkeypatch, edition, values, shown):
     monkeypatch.setattr(wm, "edition", lambda: edition)
     monkeypatch.setattr(wm, "SETTINGS", FakeSettings(**values))
     monkeypatch.setattr(wm.sys, "argv", ["nova-welcome", "--autostart"])
-    assert wm.show_nova2_tour(live=False) is shown
+    assert wm.show_tour(live=False) is shown
 
 
 def test_no_old_wording():

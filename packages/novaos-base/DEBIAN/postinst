@@ -2,12 +2,10 @@
 set -e
 
 if [ "$1" = configure ]; then
-	# NovaOS 2 (package novaos-2) brings its own os-release
-	if [ -e /usr/lib/novaos/os-release-2 ]; then
-		ln -sf /usr/lib/novaos/os-release-2 /usr/lib/os-release
-	else
-		ln -sf /usr/lib/novaos/os-release /usr/lib/os-release
-	fi
+	# NovaOS 2 and 3 (packages novaos-2, novaos-3) bring their own os-release: the newest counts
+	for f in /usr/lib/novaos/os-release-3 /usr/lib/novaos/os-release-2 /usr/lib/novaos/os-release; do
+		[ -e "$f" ] && { ln -sf "$f" /usr/lib/os-release; break; }
+	done
 	# /etc/os-release must point to /usr/lib/os-release (it can be a plain
 	# copy after debootstrap).
 	if [ ! -L /etc/os-release ]; then

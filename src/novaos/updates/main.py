@@ -33,8 +33,8 @@ from PyQt6.QtWidgets import (
 from novaos.common.app import create_app, nova_icon, themed_icon
 from novaos.common.i18n import _
 from novaos.store import worker
-from novaos.common.sysinfo import edition
-from novaos.updates import apt, scheduled
+from novaos.common.sysinfo import edition, is_live_session, os_release
+from novaos.updates import apt, editions, scheduled
 
 PKEXEC = "/usr/bin/pkexec"
 
@@ -141,6 +141,8 @@ class UpdatesWindow(QMainWindow):
         lay = QVBoxLayout(host)
         lay.setContentsMargins(28, 22, 28, 22)
         lay.setSpacing(14)
+        self.main_layout = lay
+        self.edition_card: editions.EditionCard | None = None
 
         # Status hero
         hero = QFrame()
@@ -164,9 +166,6 @@ class UpdatesWindow(QMainWindow):
         tl.addWidget(self.subline)
         hl.addLayout(tl, 1)
         lay.addWidget(hero)
-        self.nova2_card = self._nova2_card()
-        self.nova2_card.hide()
-        lay.addWidget(self.nova2_card)
 
         # Actions
         row = QHBoxLayout()
@@ -294,96 +293,54 @@ class UpdatesWindow(QMainWindow):
         QTimer.singleShot(50, self.check_local)
 
     def _version_text(self) -> str:
-        if edition() >= 2:
-            return _("NovaOS 2 “Nebula” · build {v} · based on Debian 13").format(v=self.build)
+        code = os_release().get("NOVAOS_CODENAME", "")
+        if edition() >= 2 and code:
+            return _("NovaOS {n} “{code}” · build {v} · based on Debian 13").format(n=edition(), code=code, v=self.build)
         return _("NovaOS {v} · based on Debian 13").format(v=self.build)
 
-    # ------------------------------------------------------------- NovaOS 2
-    def _nova2_card(self) -> QFrame:
-        card = QFrame()
-        card.setObjectName("Nova2Card")
-        card.setStyleSheet("QFrame#Nova2Card { border-radius: 24px; background: qlineargradient(x1:0, y1:0, x2:1, y2:1,"
-                           " stop:0 #0F0C29, stop:0.45 #4C1D95, stop:1 #0891B2); }"
-                           "QFrame#Nova2Card QLabel { color: white; background: transparent; }")
-        cl = QHBoxLayout(card)
-        cl.setContentsMargins(30, 24, 30, 24)
-        cl.setSpacing(24)
-        text = QVBoxLayout()
-        tag = QLabel(_("NEW"))
-        tag.setStyleSheet("font-size: 9pt; font-weight: 800; letter-spacing: 3px; color: #A5F3FC;")
-        title = QLabel("NovaOS <span style='color:#67E8F9'>2</span>")
-        title.setStyleSheet("font-size: 34pt; font-weight: 900;")
-        sub = QLabel(_("“Nebula” – the biggest NovaOS update so far."))
-        sub.setStyleSheet("font-size: 12pt; color: rgba(255,255,255,0.9);")
-        feats = QLabel("<br>".join("✦ " + f for f in (
-            _("Nova Disk: see what fills your disk and rescue deleted files"),
-            _("The new Nova Store with the app of the day and colourful categories"),
-            _("“Nebula” design: new wallpaper, start and login screen"))))
-        feats.setStyleSheet("font-size: 11pt; color: rgba(255,255,255,0.92);")
-        feats.setWordWrap(True)
-        sub.setWordWrap(True)
-        text.addWidget(tag)
-        text.addWidget(title)
-        text.addWidget(sub)
-        text.addSpacing(6)
-        text.addWidget(feats)
-        cl.addLayout(text, 1)
-        right = QVBoxLayout()
-        right.addStretch(1)
-        self.btn_nova2 = QPushButton(_("Get NovaOS 2"))
-        self.btn_nova2.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_nova2.setStyleSheet("QPushButton { background: white; color: #4C1D95; border: none; border-radius: 18px;"
-                                     " padding: 12px 30px; font-weight: 800; font-size: 12pt; }"
-                                     "QPushButton:hover { background: #EDE9FE; } QPushButton:disabled { color: #8B8B9E; }")
-        self.btn_nova2.clicked.connect(self.get_nova2)
-        right.addWidget(self.btn_nova2)
-        note = QLabel(_("Free · your files and apps stay"))
-        note.setStyleSheet("font-size: 9pt; color: rgba(255,255,255,0.75);")
-        note.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        right.addWidget(note)
-        right.addStretch(1)
-        cl.addLayout(right)
-        return card
+    # ------------------------------------------------- the next NovaOS generation
+    def _show_edition(self, new: editions.Edition | None) -> None:
+        if self.edition_card:
+            self.edition_card.deleteLater()
+            self.edition_card = None
+        if new:
+            self.edition_card = editions.EditionCard(new, self.get_edition)
+            self.edition_card.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
+            self.main_layout.insertWidget(1, self.edition_card)   # right below the status
 
-    def _nova2_available(self) -> bool:
-        if edition() >= 2:
-            return False
-        from novaos.store.system_apps import policy
-        installed, candidate = policy("novaos-2")
-        return bool(candidate) and not installed
-
-    def get_nova2(self) -> None:
+    def get_edition(self) -> None:
+        name = self.edition_card.new.name
         box = QMessageBox(self)
-        box.setWindowTitle("NovaOS 2")
+        box.setWindowTitle(name)
         box.setIcon(QMessageBox.Icon.Information)
-        box.setText("<b>" + _("Get NovaOS 2 now?") + "</b>")
-        box.setInformativeText(_("NovaOS now downloads NovaOS 2 in the background – this can take a few minutes. "
-                                 "At the next restart NovaOS 2 is installed, with progress on the start screen; "
-                                 "that takes a while, like installing NovaOS. Your files, settings and apps stay."))
-        go = box.addButton(_("Get NovaOS 2"), QMessageBox.ButtonRole.AcceptRole)
+        box.setText("<b>" + _("Get {name} now?").format(name=name) + "</b>")
+        box.setInformativeText(_("{name} is now downloaded in the background – this can take a few minutes. "
+                                 "It is installed at the next restart, with the progress on the start screen. "
+                                 "Your files, settings and apps stay.").format(name=name))
+        go = box.addButton(_("Get {name}").format(name=name), QMessageBox.ButtonRole.AcceptRole)
         box.addButton(_("Not now"), QMessageBox.ButtonRole.RejectRole)
         box.exec()
         if box.clickedButton() is not go:
             return
         self._errors = []
-        self.btn_nova2.setEnabled(False)
-        self.btn_nova2.setText(_("Downloading…"))
-        self._run_helper(["novaos2"], then=self._nova2_prepared)
+        self.edition_card.set_busy(True)
+        self._run_helper(["edition", str(self.edition_card.new.number)], then=self._edition_prepared)
 
-    def _nova2_prepared(self) -> None:
+    def _edition_prepared(self) -> None:
+        name = self.edition_card.new.name
         self._busy(False)
-        self.btn_nova2.setEnabled(True)
-        self.btn_nova2.setText(_("Get NovaOS 2"))
+        self.edition_card.set_busy(False)
         if self._errors:
-            QMessageBox.warning(self, "NovaOS 2", _("NovaOS 2 could not be prepared:") + "\n\n" + "\n".join(self._errors[:5]))
+            QMessageBox.warning(self, name, _("{name} could not be prepared:").format(name=name)
+                                + "\n\n" + "\n".join(self._errors[:5]))
             return
         self.check_local()
         box = QMessageBox(self)
-        box.setWindowTitle("NovaOS 2")
+        box.setWindowTitle(name)
         box.setIcon(QMessageBox.Icon.Information)
-        box.setText("<b>" + _("NovaOS 2 is ready") + "</b>")
-        box.setInformativeText(_("Restart now to install NovaOS 2. Please do not turn off the computer while it is "
-                                 "being installed. Save your work first."))
+        box.setText("<b>" + _("{name} is ready").format(name=name) + "</b>")
+        box.setInformativeText(_("Restart now to install {name}. Please do not turn off the computer while it is "
+                                 "being installed. Save your work first.").format(name=name))
         now = box.addButton(_("Restart and install"), QMessageBox.ButtonRole.AcceptRole)
         box.addButton(_("Later"), QMessageBox.ButtonRole.RejectRole)
         box.exec()
@@ -395,8 +352,8 @@ class UpdatesWindow(QMainWindow):
         """List updates from the current package lists (no password needed)."""
         self.headline.setText(_("Checking for updates…"))
         self._busy(True, _("Reading package lists…"), indeterminate=True)
-        worker.run(lambda: (apt.list_upgradable(), flatpak_updates(), self._nova2_available()), on_done=self._loaded,
-                   on_error=lambda e: self._loaded(([], [], False)))
+        worker.run(lambda: (apt.list_upgradable(), flatpak_updates(), editions.available()), on_done=self._loaded,
+                   on_error=lambda e: self._loaded(([], [], None)))
 
     def check_online(self) -> None:
         """Refresh the Debian package lists (needs administrator rights)."""
@@ -404,7 +361,7 @@ class UpdatesWindow(QMainWindow):
 
     def _loaded(self, result) -> None:
         self.pkg_updates, self.app_updates = result[0], result[1]
-        nova2 = len(result) > 2 and result[2]
+        new_edition = result[2]
         self._busy(False)
         self.tree.clear()
         sec = sum(1 for p in self.pkg_updates if p.security)
@@ -461,7 +418,7 @@ class UpdatesWindow(QMainWindow):
                 self.subline.setText(_("Package lists from {when}.").format(when=checked))
                 self.uptodate_text.setText(_("The updates are installed. Restart the computer so that everything new is used."))
         prepared = scheduled.pending()
-        self.nova2_card.setVisible(bool(nova2) and not (prepared and prepared.get("title")))
+        self._show_edition(None if prepared and prepared.get("title") else new_edition)
         if prepared and prepared.get("title"):
             self.headline.setText(_("{title} is ready – please restart").format(title=prepared["title"]))
             self.subline.setText(_("{title} has been downloaded and will be installed when you restart the computer.")
@@ -621,12 +578,30 @@ def _restart_prompt() -> None:
         subprocess.Popen(["nova-updates"], start_new_session=True)
 
 
+def _offer_edition(settings) -> None:
+    new = None if is_live_session() else editions.available()
+    if not new or settings.value("edition_offered", 0, type=int) >= new.number:
+        return
+    settings.setValue("edition_offered", new.number)
+    settings.sync()
+    try:
+        res = subprocess.run(["notify-send", "-a", _("Nova Updates"), "-i", "nova-updates", "-u", "critical",
+                              "-A", "open=" + _("Take a look"), "-w", _("{name} is here").format(name=new.name),
+                              _("The new version of NovaOS is ready for you – free, and your files and apps stay.")],
+                             capture_output=True, text=True, timeout=3600)
+        if res.stdout.strip() == "open":
+            subprocess.Popen(["nova-updates"], start_new_session=True)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
 def notifier() -> int:
     """Run in every user session (systemd user timer + path unit).
 
     * updates downloaded by the 14-day check → "Update available, please
       restart" (repeated at login and every 4 hours until the restart)
     * after the restart → one-time "Updates installed" (or an error)
+    * a new NovaOS generation in the update channel → once "NovaOS 3 is here"
     """
     from PyQt6.QtCore import QSettings
 
@@ -648,6 +623,7 @@ def notifier() -> int:
                            capture_output=True, timeout=30)
     prepared = scheduled.pending()
     if not prepared:
+        _offer_edition(settings)
         return 0
     body = _("{n} updates are ready and will be installed when you restart. Please restart your PC so that "
              "NovaOS stays up to date.").format(n=prepared.get("count", 0))

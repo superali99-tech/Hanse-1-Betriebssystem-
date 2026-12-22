@@ -1,6 +1,7 @@
 #!/bin/sh
 # Small jobs of the NovaOS 3 "Kontrollzentrum" (plasmoid org.novaos.controlcenter).
-#   nova-quick dark on|off         Nova Dark or Nova Light, at once in all apps
+#   nova-quick open                open the control center (also: Windows key + A)
+#   nova-quick dark on|off|toggle  Nova Dark or Nova Light, at once in all apps
 #   nova-quick nightlight on|off   warm colours all the time / off (KWin night light)
 #   nova-quick settings | screenshot | pair
 start() {   # as an app of its own, not as a part of plasmashell
@@ -11,6 +12,19 @@ start() {   # as an app of its own, not as a part of plasmashell
 }
 
 case "$1 $2" in
+	"open ")
+		id=$(busctl --user --json=short call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s '
+			panels().forEach(function (p) {
+				p.widgets("org.novaos.controlcenter").forEach(function (w) { print("id=" + w.id + " "); });
+			});' 2>/dev/null | sed -n 's/.*id=\([0-9]*\) .*/\1/p')
+		[ -n "$id" ] || exit 1
+		exec busctl --user call org.kde.kglobalaccel /component/plasmashell org.kde.kglobalaccel.Component \
+			invokeShortcut s "activate widget $id" >/dev/null ;;
+	"dark toggle")
+		case "$(kreadconfig6 --file kdeglobals --group General --key ColorScheme)" in
+			*Dark*) exec "$0" dark off ;;
+			*)      exec "$0" dark on ;;
+		esac ;;
 	"dark on")  exec plasma-apply-colorscheme NovaDark ;;
 	"dark off") exec plasma-apply-colorscheme NovaLight ;;
 	"nightlight on"|"nightlight off")
@@ -21,5 +35,5 @@ case "$1 $2" in
 	"settings ")   start systemsettings ;;
 	"screenshot ") sleep 0.4; start spectacle --region ;;
 	"pair ")       start bluedevil-wizard ;;
-	*) echo "usage: nova-quick dark|nightlight on|off, settings, screenshot, pair" >&2; exit 2 ;;
+	*) echo "usage: nova-quick open, dark on|off|toggle, nightlight on|off, settings, screenshot, pair" >&2; exit 2 ;;
 esac

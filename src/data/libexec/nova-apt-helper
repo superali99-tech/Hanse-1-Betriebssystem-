@@ -13,7 +13,7 @@ Usage:
     nova-apt-helper install PKG...
     nova-apt-helper remove PKG...
     nova-apt-helper auto-updates on|off
-    nova-apt-helper novaos2          (download NovaOS 2, install it at the next restart)
+    nova-apt-helper edition NUMBER   (download NovaOS 3 ..., install it at the next restart)
 """
 
 import os
@@ -88,17 +88,21 @@ def main() -> int:
         out("ERROR missing command")
         return 2
     cmd, args = sys.argv[1], sys.argv[2:]
-    if cmd == "novaos2":
-        # "NovaOS 2 holen": download everything now, install it at the next restart
-        out("PROGRESS 3 Preparing NovaOS 2")
-        rc = subprocess.run(["/usr/libexec/novaos/nova-scheduled-update", "novaos2"], env=ENV,
+    if cmd == "edition":
+        # "NovaOS 3 holen": download everything now, install it at the next restart
+        if len(args) != 1 or not re.fullmatch(r"[1-9][0-9]?", args[0]):
+            out("ERROR invalid edition")
+            return 2
+        name = "NovaOS " + args[0]
+        out("PROGRESS 3 Preparing " + name)
+        rc = subprocess.run(["/usr/libexec/novaos/nova-scheduled-update", "edition", args[0]], env=ENV,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         for line in rc.stdout.splitlines():
             out("LOG " + line)
         if rc.returncode != 0:
-            out("ERROR NovaOS 2 could not be prepared (exit code %d)" % rc.returncode)
+            out("ERROR %s could not be prepared (exit code %d)" % (name, rc.returncode))
             return rc.returncode
-        out("PROGRESS 100 NovaOS 2 is ready")
+        out("PROGRESS 100 %s is ready" % name)
         out("DONE")
         return 0
     if cmd == "refresh":

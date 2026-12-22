@@ -1,9 +1,9 @@
 #!/bin/sh
 # NovaOS 3: at every login - start Nova Welcome only when there is something to show (first
-# login, live system, the NovaOS 2 card after an update). Otherwise nothing is started, so the
+# login, live system, the card after "NovaOS 3 holen"). Otherwise nothing is started, so the
 # desktop comes up without an extra program. The same rules as novaos/welcome/main.py
-# (show_nova2_tour, tested in tests/unit/test_login.py).
-TOUR_VERSION=2
+# (show_tour, tested in tests/unit/test_login.py).
+TOUR_EDITION=3
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/NovaOS/nova-welcome.conf"
 EDITION_FILE="${NOVA_EDITION_FILE:-/usr/share/novaos/edition}"
 CMDLINE="${NOVA_CMDLINE:-/proc/cmdline}"
@@ -18,11 +18,11 @@ grep -qw "boot=live" "$CMDLINE" 2>/dev/null && live=1
 [ -d "$LIVE_DIR" ] && live=1
 
 if [ $live = 0 ] && [ "$(value done)" = true ]; then
-	edition=$(head -n 1 "$EDITION_FILE" 2>/dev/null | cut -d. -f1)
-	tour=$(value nova2_tour)
+	edition=$(head -n 1 "$EDITION_FILE-3" 2>/dev/null || head -n 1 "$EDITION_FILE" 2>/dev/null)
+	tour=$(value tour_edition)
 	case "$edition" in ''|*[!0-9]*) edition=1 ;; esac
 	case "$tour" in ''|*[!0-9]*) tour=0 ;; esac
-	if [ "$edition" -lt 2 ] || [ "$tour" -ge "$TOUR_VERSION" ]; then
+	if [ "$edition" -lt "$TOUR_EDITION" ] || [ "$tour" -ge "$TOUR_EDITION" ]; then
 		exit 0
 	fi
 fi

@@ -94,6 +94,9 @@ def test_edition(tmp_path, monkeypatch):
     assert sysinfo.edition() == 2
     f.write_text("nonsense")
     assert sysinfo.edition() == 1
+    f.write_text("2\n")
+    (tmp_path / "edition-3").write_text("3\n")   # novaos-3 on top of novaos-2
+    assert sysinfo.edition() == 3
 
 
 def test_novaos2_package():

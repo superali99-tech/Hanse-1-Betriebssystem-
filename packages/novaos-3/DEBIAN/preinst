@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+# The global themes "NovaOS" and "NovaOS Dark" look like NovaOS 3: these files of novaos-desktop
+# are put aside (postrm brings them back)
+if [ "$1" = install ] || [ "$1" = upgrade ]; then
+	for d in org.novaos.desktop org.novaos.desktop.dark; do
+		for f in defaults splash/Splash.qml; do
+			f="/usr/share/plasma/look-and-feel/$d/contents/$f"
+			dpkg-divert --package novaos-3 --add --rename --divert "$f.novaos2" "$f" >/dev/null
+		done
+	done
+fi
+exit 0

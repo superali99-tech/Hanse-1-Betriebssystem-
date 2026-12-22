@@ -10,8 +10,10 @@ esac
 if [ "$1" = configure ]; then
 	# Boot splash
 	if command -v plymouth-set-default-theme >/dev/null 2>&1; then
-		# NovaOS 2 (package novaos-2) has its own boot screen
-		if [ -d /usr/share/plymouth/themes/novaos2 ] && [ "$(cat /usr/share/novaos/edition 2>/dev/null)" = 2 ]; then
+		# NovaOS 2 and 3 (packages novaos-2, novaos-3) have their own boot screen
+		if [ -d /usr/share/plymouth/themes/novaos3 ] && [ -e /usr/share/novaos/edition-3 ]; then
+			plymouth-set-default-theme novaos3 || true
+		elif [ -d /usr/share/plymouth/themes/novaos2 ] && [ "$(cat /usr/share/novaos/edition 2>/dev/null)" = 2 ]; then
 			plymouth-set-default-theme novaos2 || true
 		else
 			plymouth-set-default-theme novaos || true
@@ -21,7 +23,7 @@ if [ "$1" = configure ]; then
 		fi
 	fi
 	command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -f /usr/share/icons/hicolor || true
-	# login screen background (NovaOS 2 adds its own with a higher priority)
+	# login screen background (NovaOS 2 and 3 add their own with a higher priority)
 	update-alternatives --install /usr/share/novaos/artwork/login-background-current.jpg \
 		novaos-login-background /usr/share/novaos/artwork/login-background.jpg 10 >/dev/null 2>&1 || true
 	# Desktop shortcuts must be executable to be trusted by Plasma

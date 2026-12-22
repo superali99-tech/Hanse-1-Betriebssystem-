@@ -9,7 +9,7 @@
         "Category": "System Information",
         "Description": "WLAN, Bluetooth, sound, brightness and more in one place",
         "Description[de]": "WLAN, Bluetooth, Lautstärke, Helligkeit und mehr an einem Ort",
-        "Icon": "configure",
+        "Icon": "nova-control-center",
         "Id": "org.novaos.controlcenter",
         "License": "GPL-3.0+",
         "Name": "Control Center",
