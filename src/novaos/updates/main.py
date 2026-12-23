@@ -31,7 +31,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from novaos.common.app import create_app, nova_icon, themed_icon
+from novaos.common.app import create_app, nova_icon, themed_icon, white_icon
 from novaos.common.i18n import _
 from novaos.store import worker
 from novaos.common.sysinfo import edition, is_live_session, os_release
@@ -170,13 +170,16 @@ class UpdatesWindow(QMainWindow):
 
         # Actions
         row = QHBoxLayout()
-        self.btn_check = QPushButton(themed_icon("view-refresh"), _("Check for updates"))
+        self.btn_check = QPushButton(_("Check for updates"))
         self.btn_check.clicked.connect(self.check_online)
-        self.btn_install = QPushButton(themed_icon("system-software-update"), _("Install all updates"))
-        self.btn_install.setObjectName("NovaPrimary")
+        self.btn_install = QPushButton(_("Install all updates"))
         self.btn_install.clicked.connect(self.install_all)
-        self.btn_reboot = QPushButton(themed_icon("system-reboot"), _("Restart now"))
+        self.btn_reboot = QPushButton(_("Restart now"))
         self.btn_reboot.clicked.connect(self.reboot)
+        self.button_icons = {b: (themed_icon(name), white_icon(name)) for b, name in (
+            (self.btn_check, "view-refresh"), (self.btn_install, "system-software-update"),
+            (self.btn_reboot, "system-reboot"))}
+        self._main_action(self.btn_install)
         self.btn_reboot.hide()
         row.addWidget(self.btn_check)
         row.addStretch(1)
@@ -389,13 +392,14 @@ class UpdatesWindow(QMainWindow):
         total = len(self.pkg_updates) + len(self.app_updates)
         age = apt.lists_age_seconds()
         checked = (datetime.datetime.now() - datetime.timedelta(seconds=age)).strftime("%d.%m.%Y %H:%M") if age is not None else _("never")
+        lists = _("Package lists from {when}.").format(when=checked) if age is not None else _("Not searched for updates yet.")
         if total:
             self.headline.setText(_("{n} updates available").format(n=total))
             txt = _("{s} security updates.").format(s=sec) + " " if sec else ""
-            self.subline.setText(txt + _("Package lists from {when}.").format(when=checked))
+            self.subline.setText(txt + lists)
         else:
             self.headline.setText(_("Your system is up to date"))
-            self.subline.setText(_("Package lists from {when}.").format(when=checked))
+            self.subline.setText(lists)
         self.tree.setVisible(total > 0)
         self.uptodate.setVisible(total == 0)
         self.filler.setVisible(total == 0)
@@ -403,19 +407,14 @@ class UpdatesWindow(QMainWindow):
         self.btn_install.setVisible(total > 0)
         self.btn_install.setEnabled(total > 0)
         # with nothing to install, searching is the main action
-        self.btn_check.setObjectName("" if total or apt.reboot_required() else "NovaPrimary")
-        self.btn_check.style().unpolish(self.btn_check)
-        self.btn_check.style().polish(self.btn_check)
+        self._main_action(self.btn_install if total else self.btn_reboot if apt.reboot_required() else self.btn_check)
         self.btn_reboot.setText(_("Restart now"))
         self.btn_reboot.setVisible(apt.reboot_required())
-        self.btn_reboot.setObjectName("NovaPrimary" if apt.reboot_required() and not total else "")
-        self.btn_reboot.style().unpolish(self.btn_reboot)
-        self.btn_reboot.style().polish(self.btn_reboot)
         if apt.reboot_required():
             self.subline.setText(self.subline.text() + " " + _("A restart is required to finish previous updates."))
             if not total:
                 self.headline.setText(_("Done – please restart"))
-                self.subline.setText(_("Package lists from {when}.").format(when=checked))
+                self.subline.setText(lists)
                 self.uptodate_text.setText(_("The updates are installed. Restart the computer so that everything new is used."))
         prepared = scheduled.pending()
         self._show_edition(None if prepared and prepared.get("title") else new_edition)
@@ -425,17 +424,27 @@ class UpdatesWindow(QMainWindow):
                                  .format(title=prepared["title"]))
             self.btn_reboot.setText(_("Restart and install"))
             self.btn_reboot.show()
+            self._main_action(self.btn_reboot)
         elif prepared:
             self.headline.setText(_("Update available – please restart"))
             self.subline.setText(_("{n} updates have been downloaded and will be installed when you restart the "
                                    "computer.").format(n=prepared.get("count", 0)))
             self.btn_reboot.setText(_("Restart and install"))
             self.btn_reboot.show()
+            self._main_action(self.btn_reboot)
         result = scheduled.last_result()
         if result and not result.get("ok", True) and not prepared:
             self.subline.setText(self.subline.text() + " " + _("The last automatic installation reported errors: "
                                                                "{e}").format(e="; ".join(result.get("errors", []))))
         self._show_schedule()
+
+    def _main_action(self, main: QPushButton) -> None:
+        """One button has the colour gradient, with a white symbol."""
+        for button, (icon, white) in self.button_icons.items():
+            button.setObjectName("NovaPrimary" if button is main else "")
+            button.setIcon(white if button is main else icon)
+            button.style().unpolish(button)
+            button.style().polish(button)
 
     def _show_schedule(self) -> None:
         cfg = scheduled.read_config()
@@ -621,6 +630,21 @@ def _notify(title: str, body: str, actions: dict[str, str] | None = None, shown=
     return ""
 
 
+def _window_open() -> bool:
+    """Nova Updates is open for this user."""
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            if os.stat(f"/proc/{pid}").st_uid != os.getuid():
+                continue
+            with open(f"/proc/{pid}/cmdline", "rb") as fh:
+                args = fh.read().split(b"\0")
+        except OSError:
+            continue          # has just ended
+        if b"--notify" not in args and any(os.path.basename(a) == b"nova-updates" for a in args[:2]):
+            return True
+    return False
+
+
 def _offer_edition(settings) -> None:
     new = None if is_live_session() else editions.available()
     if not new or settings.value("edition_offered", 0, type=int) >= new.number:
@@ -666,9 +690,17 @@ def notifier() -> int:
     if not prepared:
         _offer_edition(settings)
         return 0
-    body = _("{n} updates are ready and will be installed when you restart. Please restart your PC so that "
-             "NovaOS stays up to date.").format(n=prepared.get("count", 0))
-    action = _notify(_("Update available"), body, {"restart": _("Restart now"), "open": _("Details")})
+    if _window_open():
+        return 0          # it shows the same; reminded again in 4 hours
+    if prepared.get("title"):
+        title = _("{title} is ready").format(title=prepared["title"])
+        body = _("{title} has been downloaded and will be installed when you restart the computer.").format(
+            title=prepared["title"])
+    else:
+        title, n = _("Update available"), prepared.get("count", 0)
+        body = (_("An update is ready") if n == 1 else _("{n} updates are ready").format(n=n)) + " " + _(
+            "and will be installed when you restart. Please restart your PC so that NovaOS stays up to date.")
+    action = _notify(title, body, {"restart": _("Restart now"), "open": _("Details")})
     if action == "restart":
         _restart_prompt()
     elif action == "open":

@@ -6,7 +6,7 @@ import os
 import sys
 
 from PyQt6.QtCore import QLibraryInfo, QLocale, QTranslator
-from PyQt6.QtGui import QIcon
+from PyQt6.QtGui import QColor, QIcon, QPainter
 from PyQt6.QtWidgets import QApplication
 
 from novaos import __version__
@@ -37,6 +37,21 @@ def themed_icon(*names: str) -> QIcon:
         if not icon.isNull():
             return icon
     return QIcon()
+
+
+def white_icon(*names: str) -> QIcon:
+    """The same symbol in white, for buttons with a colour gradient (NovaPrimary)."""
+    source, icon = themed_icon(*names), QIcon()
+    if source.isNull():
+        return icon
+    for size in (16, 22, 32, 44, 64):
+        pixmap = source.pixmap(size, size)
+        painter = QPainter(pixmap)
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+        painter.fillRect(pixmap.rect(), QColor("white"))
+        painter.end()
+        icon.addPixmap(pixmap)
+    return icon
 
 
 def create_app(app_id: str, display_name: str, icon_name: str) -> QApplication:

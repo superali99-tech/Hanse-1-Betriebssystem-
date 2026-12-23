@@ -438,3 +438,78 @@ def test_no_notifier_on_the_login_screen():
     for unit in ("service", "timer", "path"):
         with open(os.path.join(ROOT, "src", "data", "systemd", f"nova-update-notifier.{unit}"), encoding="utf-8") as fh:
             assert "\nConditionUser=!@system\n" in fh.read()
+
+
+def test_main_button_of_nova_updates(monkeypatch):
+    """The button with the colour gradient is the next step, and its symbol is white."""
+    qt = pytest.importorskip("PyQt6.QtWidgets")
+    um = pytest.importorskip("novaos.updates.main")
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    app = qt.QApplication.instance() or qt.QApplication([])
+    monkeypatch.setattr(um.UpdatesWindow, "check_local", lambda self: None)
+    win = um.UpdatesWindow()
+    buttons = {"check": win.btn_check, "install": win.btn_install, "restart": win.btn_reboot}
+
+    def main_button() -> str:
+        names = [name for name, b in buttons.items() if b.objectName() == "NovaPrimary"]
+        assert len(names) == 1
+        return names[0]
+
+    monkeypatch.setattr(um.scheduled, "last_result", lambda: None)
+    monkeypatch.setattr(um.apt, "lists_age_seconds", lambda: None)
+    monkeypatch.setattr(um.apt, "reboot_required", lambda: False)
+    monkeypatch.setattr(um.scheduled, "pending", lambda: None)
+    for pending, restart, expected in ((None, False, "check"), (None, True, "restart"),
+                                       ({"title": "NovaOS 3", "count": 1}, False, "restart"),
+                                       ({"count": 4}, False, "restart")):
+        monkeypatch.setattr(um.apt, "reboot_required", lambda restart=restart: restart)
+        monkeypatch.setattr(um.scheduled, "pending", lambda pending=pending: pending)
+        win._loaded(([], [], None))
+        assert main_button() == expected, (pending, restart)
+        assert "nie" not in win.subline.text().split() and "never" not in win.subline.text().split()
+    icon = um.white_icon("view-refresh")
+    if not icon.isNull():
+        image = icon.pixmap(22, 22).toImage()
+        colours = {image.pixelColor(x, y).name() for x in range(image.width()) for y in range(image.height())
+                   if image.pixelColor(x, y).alpha() > 200}
+        assert colours == {"#ffffff"}
+    win.deleteLater()
+    app.processEvents()
+
+
+def test_reminder_to_restart(fake_notify, monkeypatch, tmp_path):
+    um, folder, _pauses = fake_notify
+    from PyQt6.QtCore import QSettings
+    QSettings.setPath(QSettings.Format.NativeFormat, QSettings.Scope.UserScope, str(tmp_path / "conf"))
+    monkeypatch.setattr(um.scheduled, "last_result", lambda: None)
+    monkeypatch.setattr(um, "_window_open", lambda: False)
+    monkeypatch.setattr(um, "_", lambda text: um_german.get(text, text))
+    from novaos.locale.de import MESSAGES as um_german
+    texts = []
+    for prepared in ({"title": "NovaOS 3", "count": 1}, {"count": 1}, {"count": 12}):
+        monkeypatch.setattr(um.scheduled, "pending", lambda prepared=prepared: prepared)
+        assert um.notifier() == 0
+        texts.append((folder / "calls").read_text().splitlines()[-1])
+    assert "NovaOS 3 ist bereit NovaOS 3 wurde heruntergeladen" in texts[0]
+    assert "Update verfügbar Ein Update ist bereit. Installiert wird beim Neustart." in texts[1]
+    assert "Update verfügbar 12 Updates sind bereit. Installiert" in texts[2]
+    # Nova Updates is open and shows the same
+    monkeypatch.setattr(um, "_window_open", lambda: True)
+    um.notifier()
+    assert len((folder / "calls").read_text().splitlines()) == 3
+
+
+def test_window_open(tmp_path):
+    um = pytest.importorskip("novaos.updates.main")
+    if um._window_open():
+        pytest.skip("Nova Updates is running here")
+    tool = tmp_path / "nova-updates"
+    tool.write_text("import time\ntime.sleep(20)\n")
+    for args, expected in (([], True), (["--notify"], False)):
+        proc = subprocess.Popen(["python3", str(tool), *args])
+        try:
+            time.sleep(0.2)
+            assert um._window_open() is expected
+        finally:
+            proc.kill()
+            proc.wait()
