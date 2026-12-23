@@ -12,6 +12,8 @@ if [ "$1" = configure ]; then
 		rm -f /etc/systemd/user/graphical-session.target.wants/nova-calendar-reminders.service
 		# Search for updates every 14 days, install them at the next restart
 		systemctl enable novaos-update-check.timer >/dev/null 2>&1 || true
+		# Complete an installation that a power failure has cut off
+		systemctl enable novaos-repair.service >/dev/null 2>&1 || true
 		if [ -d /run/systemd/system ]; then
 			systemctl daemon-reload >/dev/null 2>&1 || true
 			systemctl start novaos-update-check.timer >/dev/null 2>&1 || true

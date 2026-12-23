@@ -31,13 +31,13 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from novaos.common.app import already_open, create_app, nova_icon, only_window, themed_icon, white_icon
+from novaos.common.app import (already_open, back_again, create_app, goes_on, nova_icon, notify, only_window, run,
+                               themed_icon, white_icon)
 from novaos.common.i18n import _, amount
 from novaos.store import worker
 from novaos.common.sysinfo import edition, is_live_session, os_release
 from novaos.updates import apt, editions, scheduled
 
-PKEXEC = "/usr/bin/pkexec"
 
 
 def flatpak_updates():
@@ -136,6 +136,7 @@ class UpdatesWindow(QMainWindow):
         self.proc: QProcess | None = None
         self._queue: list[str] = []
         self._errors: list[str] = []
+        self.installing = False   # with the password: from now on it is not cut off any more
 
         self.area = area = QScrollArea()
         area.setWidgetResizable(True)
@@ -335,7 +336,9 @@ class UpdatesWindow(QMainWindow):
 
     def _edition_prepared(self) -> None:
         name = self.edition_card.new.name
+        self.installing = False
         self._busy(False)
+        back_again(self)
         if self._errors:
             QMessageBox.warning(self, name, _("{name} could not be prepared:").format(name=name)
                                 + "\n\n" + "\n".join(self._errors[:5]))
@@ -484,6 +487,7 @@ class UpdatesWindow(QMainWindow):
         if step == "system":
             self._run_helper(["upgrade"], then=self._next_step)
         else:
+            self.installing = True
             self._busy(True, _("Updating apps…"))
             worker.run(flatpak_update_all, with_progress=True,
                        on_progress=lambda p, t: self._progress(p, t),
@@ -491,16 +495,18 @@ class UpdatesWindow(QMainWindow):
                        on_error=lambda e: (self._errors.append(str(e)), self._next_step()))
 
     def _finished(self) -> None:
+        self.installing = False
         self._busy(False)
         self.build = novaos_build()  # a NovaOS update changes the version shown at the top
         self.version_label.setText(self._version_text())
+        restart = apt.reboot_required()
+        back_again(self, show=bool(self._errors or restart))
         if self._errors:
             QMessageBox.warning(self, _("Nova Updates"), _("Some updates failed:") + "\n\n" + "\n".join(self._errors[:5]))
         else:
-            subprocess.Popen(["notify-send", "-a", _("Nova Updates"), "-i", "nova-updates",
-                              _("Updates installed"), _("Your system is up to date.")])
+            notify(_("Updates installed"), _("Your system is up to date."), "nova-updates")
         self.check_local()
-        if not self._errors and apt.reboot_required():
+        if restart and not self._errors:
             self.ask_restart()
 
     def ask_restart(self) -> None:
@@ -527,10 +533,11 @@ class UpdatesWindow(QMainWindow):
         self.proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
         self.proc.readyReadStandardOutput.connect(self._read_helper)
         self.proc.finished.connect(lambda code, _status: self._helper_done(code, then))
-        self.proc.start(PKEXEC, [apt.HELPER, *args])
+        self.proc.start(apt.PKEXEC, [apt.HELPER, *args])
 
     def _read_helper(self) -> None:
         while self.proc and self.proc.canReadLine():
+            self.installing = self.proc.arguments()[1] in ("upgrade", "edition")
             line = bytes(self.proc.readLine()).decode(errors="replace")
             kind, pct, text = apt.parse_helper_line(line)
             if kind == "progress":
@@ -567,6 +574,12 @@ class UpdatesWindow(QMainWindow):
         if QMessageBox.question(self, _("Restart"), _("Restart the computer now? Save your work first.")) \
                 == QMessageBox.StandardButton.Yes:
             subprocess.Popen(["systemctl", "reboot"])
+
+    def closeEvent(self, event) -> None:
+        if not goes_on(self, event, self.installing, _("The installation goes on"),
+                       _("Just carry on with what you are doing. The window comes back as soon as everything is ready.")) \
+                and self.proc:
+            self.proc.kill()   # the password question; the helper itself is not ours and finishes its work
 
     # ---------------------------------------------------------------- helpers
     def _busy(self, on: bool, text: str = "", indeterminate: bool = False) -> None:
@@ -744,7 +757,7 @@ def main() -> int:
     win = UpdatesWindow()
     only_window("org.novaos.Updates", win)
     win.show()
-    return app.exec()
+    return run(app)
 
 
 if __name__ == "__main__":

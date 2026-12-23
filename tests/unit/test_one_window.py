@@ -17,7 +17,7 @@ app = QApplication([])
 assert not nova.already_open("org.novaos.Test")
 {start}
 win = QWidget()
-nova.only_window("org.novaos.Test", win)
+nova.only_window("org.novaos.Test", win, lambda wish: print("wish:", ascii(wish), flush=True))
 win.showMinimized()
 {setup}
 print("ready", flush=True)
@@ -29,7 +29,7 @@ from PyQt6.QtWidgets import QApplication
 from novaos.common import app as nova
 app = QApplication([])
 nova.ANSWER_MS = {answer_ms}
-print(nova.already_open("org.novaos.Test"))
+print(nova.already_open("org.novaos.Test", {wish!r}))
 """
 AT_ONCE = """
 import time
@@ -52,8 +52,8 @@ def first_code(start="", setup=""):
     return FIRST.format(start=start, setup=setup)
 
 
-def second_code(answer_ms="nova.ANSWER_MS"):
-    return SECOND.format(answer_ms=answer_ms)
+def second_code(answer_ms="nova.ANSWER_MS", wish=""):
+    return SECOND.format(answer_ms=answer_ms, wish=wish)
 
 
 @pytest.fixture
@@ -89,6 +89,18 @@ def test_second_start_shows_the_open_window(python):
     assert python(second_code()).communicate(timeout=20)[0] == "True\n"
 
 
+def test_wish_of_the_second_start(python):
+    """Nova Store is open and "nova-store --details org.gimp.GIMP" starts: the open window shows the page."""
+    first = python(first_code(start="import time; print('starting', flush=True); time.sleep(2)"))
+    assert first.stdout.readline() == "starting\n"
+    second = python(second_code(wish="search Fußball"))      # the first window is not there yet
+    assert second.communicate(timeout=20)[0] == "True\n"
+    assert [first.stdout.readline() for _ in range(2)] == ["ready\n", "wish: 'search Fu\\xdfball'\n"]
+    assert python(second_code()).communicate(timeout=20)[0] == "True\n"      # without a wish it just comes to the front
+    assert python(second_code(wish="details org.gimp.GIMP")).communicate(timeout=20)[0] == "True\n"
+    assert first.stdout.readline() == "wish: 'details org.gimp.GIMP'\n"
+
+
 def test_slow_computer(python):
     """In the virtual computer the window answered after more than two seconds and three were open."""
     first = python(first_code(start="import time; print('starting', flush=True); time.sleep(3)",
@@ -114,10 +126,10 @@ def test_window_that_hangs_does_not_block_the_app(python):
     assert time.monotonic() - start < 6
 
 
-@pytest.mark.parametrize("app", ["taskmanager", "updates"])
+@pytest.mark.parametrize("app", ["taskmanager", "updates", "store", "disk"])
 def test_apps_with_one_window(app):
     with open(os.path.join(SRC, "novaos", app, "main.py"), encoding="utf-8") as fh:
         code = fh.read()
     main = code[code.index("\ndef main("):]
     app_id = main.split('create_app("')[1].split('"')[0]
-    assert main.index(f'already_open("{app_id}")') < main.index(f'only_window("{app_id}", win)') < main.index("win.show()")
+    assert main.index(f'already_open("{app_id}"') < main.index(f'only_window("{app_id}", win') < main.index("win.show()")

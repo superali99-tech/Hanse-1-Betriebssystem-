@@ -32,7 +32,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from novaos.common.app import create_app, themed_icon
+from novaos.common.app import create_app, run, themed_icon
 from novaos.common.i18n import _, amount
 
 
@@ -323,7 +323,7 @@ def main() -> int:
     app = create_app("org.novaos.Notes", _("Nova Notes"), "nova-notes")
     win = NotesWindow(NoteStore(notes_dir()))
     win.show()
-    return app.exec()
+    return run(app)
 
 
 if __name__ == "__main__":

@@ -24,29 +24,36 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{u.scope}\t{u.ref}")
         return 0
 
-    from novaos.common.app import create_app
+    from novaos.common.app import already_open, create_app, only_window, run
     from novaos.store.controller import StoreController
     from novaos.store.main_window import StoreWindow
-
-    app = create_app("org.novaos.Store", "Nova Store", "nova-store")
-    signal.signal(signal.SIGINT, signal.SIG_DFL)
-    controller = StoreController()
-    win = StoreWindow(controller)
-    win.show()
-    controller.start()
 
     target = args.details
     if args.url and args.url.startswith("appstream:"):
         target = args.url.split(":", 1)[1].lstrip("/")
-    if target:
-        win.when_ready(lambda: win.open_app(target))
-    elif args.search:
-        win.when_ready(lambda: win.search.setText(args.search))
-    elif args.updates:
-        win.when_ready(lambda: win.nav.setCurrentRow(win.nav.row(win.updates_item)))
-    elif args.installed:
-        win.when_ready(lambda: win.nav.setCurrentRow(win.nav.row(win.updates_item) - 1))
-    return app.exec()
+    wish = f"details {target}" if target else f"search {args.search}" if args.search else \
+        "updates" if args.updates else "installed" if args.installed else ""
+
+    app = create_app("org.novaos.Store", "Nova Store", "nova-store")
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    if already_open("org.novaos.Store", wish):
+        return 0
+    controller = StoreController()
+    win = StoreWindow(controller)
+
+    def show_page(wish: str) -> None:
+        what, _sep, value = wish.partition(" ")
+        row = win.nav.row(win.updates_item)
+        win.when_ready({"details": lambda: win.open_app(value), "search": lambda: win.search.setText(value),
+                        "updates": lambda: win.nav.setCurrentRow(row),
+                        "installed": lambda: win.nav.setCurrentRow(row - 1)}.get(what, lambda: None))
+
+    only_window("org.novaos.Store", win, show_page)
+    win.show()
+    controller.start()
+    if wish:
+        show_page(wish)
+    return run(app)
 
 
 if __name__ == "__main__":

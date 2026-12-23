@@ -25,7 +25,7 @@ from PyQt6.QtWidgets import (
 )
 
 from novaos.account import verify
-from novaos.common.app import create_app
+from novaos.common.app import create_app, run
 from novaos.common.i18n import _
 
 
@@ -356,7 +356,7 @@ def main() -> int:
     win.show()
     if "--add-email" in sys.argv:
         win.show_email_page("")
-    return app.exec()
+    return run(app)
 
 
 if __name__ == "__main__":

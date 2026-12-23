@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from novaos.common.i18n import _
 
 HELPER = "/usr/libexec/novaos/nova-apt-helper"
+PKEXEC = "/usr/bin/pkexec"
 PERIODIC = "/etc/apt/apt.conf.d/20novaos-periodic"
 REBOOT_FLAG = "/run/reboot-required"
 
@@ -84,6 +85,8 @@ def progress_text(text: str) -> str:
         return _("{name} is ready").format(name=text.removesuffix(" is ready"))
     for start, shown in (
         ("Refreshing package lists", _("Refreshing the package lists …")),
+        ("Waiting for another installation", _("Another installation is still running – it goes on right after that …")),
+        ("Completing an interrupted installation", _("An installation that was cut off is being completed …")),
         ("Removing packages that are no longer needed", _("Tidying up …")),
         ("Preparing to configure ", _("Setting up {name}")),
         ("Preparing for removal of ", _("Removing {name}")),

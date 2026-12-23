@@ -447,11 +447,14 @@ class DetailsPage(QWidget):
             self.status.setText(f"{text} – {pct} %")
             self._refresh_actions()
 
+    def shows(self, key: str) -> bool:
+        return bool(self.app) and key == self.app.flatpak_name
+
     def _on_finished(self, key: str, ok: bool, message: str) -> None:
-        if not self.app or key != self.app.flatpak_name:
+        if not self.shows(key):
             return
         self._refresh_actions()
-        if not ok:
+        if not ok and message != _("The operation was cancelled."):
             QMessageBox.warning(self, _("Operation failed"), message)
 
 

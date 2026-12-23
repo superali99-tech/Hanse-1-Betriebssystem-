@@ -404,6 +404,17 @@ MESSAGES = {
     "The developer has been verified by Flathub": "Der Entwickler wurde von Flathub verifiziert",
     "The end must be after the start.": "Das Ende muss nach dem Beginn liegen.",
     "The operation was cancelled.": "Der Vorgang wurde abgebrochen.",
+    "The installation goes on": "Die Installation läuft weiter",
+    "Just carry on with what you are doing. The window comes back as soon as everything is ready.":
+        "Mach einfach in Ruhe weiter. Das Fenster kommt zurück, sobald alles fertig ist.",
+    "Just carry on with what you are doing. You get a message as soon as everything is ready.":
+        "Mach einfach in Ruhe weiter. Du bekommst eine Nachricht, sobald alles fertig ist.",
+    "The search goes on": "Die Suche läuft weiter",
+    "The window comes back with the rescued files. To stop the search, open Nova Disk.":
+        "Das Fenster kommt mit den geretteten Dateien zurück. Zum Anhalten einfach Nova Disk öffnen.",
+    "Another installation is still running – it goes on right after that …":
+        "Eine andere Installation läuft noch – danach geht es sofort weiter …",
+    "An installation that was cut off is being completed …": "Eine unterbrochene Installation wird zu Ende gebracht …",
     "The update helper exited with code {c}.": "Der Update-Helfer wurde mit Code {c} beendet.",
     "The update helper is not installed.": "Der Update-Helfer ist nicht installiert.",
     "Theme switching needs KDE Plasma.": "Der Designwechsel benötigt KDE Plasma.",

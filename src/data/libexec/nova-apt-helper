@@ -14,13 +14,18 @@ Usage:
     nova-apt-helper remove PKG...
     nova-apt-helper auto-updates on|off
     nova-apt-helper edition NUMBER   (download NovaOS 3 ..., install it at the next restart)
+
+An installation must never be cut off: it goes on when the window is closed or the user logs out, the
+computer waits for it when it is shut down, and what a power failure has cut off is repaired first.
 """
 
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
+import time
 
 PKG_RE = re.compile(r"^[a-z0-9][a-z0-9+.\-]*(:[a-z0-9]+)?$")
 PERIODIC = "/etc/apt/apt.conf.d/20novaos-periodic"
@@ -30,14 +35,53 @@ APT_OPTS = [
     "-o", "Dpkg::Options::=--force-confdef",
     "-o", "Dpkg::Options::=--force-confold",
     "-o", "Dpkg::Use-Pty=0",
+    "-o", "DPkg::Lock::Timeout=600",        # e.g. the daily security updates are being installed
 ]
 OUT = threading.Lock()   # the log and the progress are read at the same time
 
 
 def out(line: str) -> None:
     with OUT:
-        sys.stdout.write(line.rstrip("\n") + "\n")
-        sys.stdout.flush()
+        try:
+            sys.stdout.write(line.rstrip("\n") + "\n")
+            sys.stdout.flush()
+        except OSError:
+            # nobody listens any more (the window was closed): finish the work all the same
+            null = os.open(os.devnull, os.O_WRONLY)
+            os.dup2(null, 1)
+            os.dup2(null, 2)
+
+
+def leave_session() -> None:
+    """Belong to the system from now on, not to the session of the user who may log out. When the computer
+    is shut down, systemd waits up to 10 minutes for the end (SIGCONT does not disturb the installation)."""
+    unit = f"nova-apt-{os.getpid()}.scope"
+    if not os.path.isdir("/run/systemd/system"):
+        return
+    subprocess.run(["busctl", "call", "org.freedesktop.systemd1", "/org/freedesktop/systemd1",
+                    "org.freedesktop.systemd1.Manager", "StartTransientUnit", "ssa(sv)a(sa(sv))", unit, "fail", "6",
+                    "PIDs", "au", "1", str(os.getpid()),
+                    "Description", "s", "NovaOS: updates and apps are being installed",
+                    "After", "as", "1", "basic.target",      # the disks are there until the end
+                    "CollectMode", "s", "inactive-or-failed",
+                    "TimeoutStopUSec", "t", "600000000",
+                    "KillSignal", "i", str(int(signal.SIGCONT)),
+                    "0"], env=ENV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(40):
+        with open("/proc/self/cgroup", encoding="ascii") as fh:
+            if unit in fh.read():
+                return
+        time.sleep(0.05)
+
+
+def repair() -> None:
+    """Complete an installation that was cut off, apt refuses to work until then. Quick if there is none."""
+    with subprocess.Popen(["dpkg", "--configure", "-a", "--force-confdef", "--force-confold"], env=ENV, text=True,
+                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, errors="replace") as proc:
+        for line in proc.stdout:
+            out("LOG " + line.rstrip())
+            if line.startswith("Setting up "):
+                out("PROGRESS 2 Completing an interrupted installation")
 
 
 def run_apt(args: list[str], phase_weight: tuple[int, int] = (0, 100)) -> int:
@@ -52,6 +96,8 @@ def run_apt(args: list[str], phase_weight: tuple[int, int] = (0, 100)) -> int:
     def read_log() -> None:
         for line in proc.stdout:
             out("LOG " + line.rstrip())
+            if line.startswith("Waiting for cache lock"):
+                out(f"PROGRESS {now:.0f} Waiting for another installation")
             if line.startswith("update-initramfs: Generating"):
                 # takes a while (minutes on slow computers), and apt says nothing in the meantime
                 out(f"PROGRESS {now:.0f} Creating the start files")
@@ -88,6 +134,8 @@ def main() -> int:
         out("ERROR missing command")
         return 2
     cmd, args = sys.argv[1], sys.argv[2:]
+    if cmd in ("upgrade", "install", "remove", "edition"):
+        leave_session()
     if cmd == "edition":
         # "NovaOS 3 holen": download everything now, install it at the next restart
         if len(args) != 1 or not re.fullmatch(r"[1-9][0-9]?", args[0]):
@@ -95,6 +143,7 @@ def main() -> int:
             return 2
         name = "NovaOS " + args[0]
         out("PROGRESS 3 Preparing " + name)
+        repair()
         rc = subprocess.run(["/usr/libexec/novaos/nova-scheduled-update", "edition", args[0]], env=ENV,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         for line in rc.stdout.splitlines():
@@ -117,7 +166,8 @@ def main() -> int:
     elif cmd == "upgrade":
         out("PROGRESS 1 Refreshing package lists")
         subprocess.run(["apt-get", "-q", "update"], env=ENV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        rc = run_apt(["full-upgrade"], (2, 95))
+        repair()
+        rc = run_apt(["--fix-broken", "full-upgrade"], (2, 95))
         if rc != 0:
             out("ERROR apt-get full-upgrade failed (exit code %d)" % rc)
             return rc
@@ -134,7 +184,9 @@ def main() -> int:
         if not args or not all(PKG_RE.match(a) for a in args):
             out("ERROR invalid package name")
             return 2
-        rc = run_apt([cmd, *args] if cmd == "install" else ["remove", *args], (0, 99))
+        out("PROGRESS 1 Preparing " + args[0])
+        repair()
+        rc = run_apt([cmd, *args], (0, 99))
         if rc != 0:
             out(f"ERROR apt-get {cmd} failed (exit code {rc})")
             return rc

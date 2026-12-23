@@ -27,6 +27,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from novaos.common.app import back_again, goes_on, notify
 from novaos.common.i18n import _, amount
 from novaos.store.appstream import AppInfo
 from novaos.store.details import DetailsPage
@@ -156,6 +157,7 @@ class StoreWindow(QMainWindow):
         QShortcut(QKeySequence("Ctrl+F"), self, activated=self.search.setFocus)
         QShortcut(QKeySequence("Escape"), self, activated=self._go_back)
 
+        self.c.op_finished.connect(self._done_while_closed)   # before the pages show their messages
         self._build_pages()
 
         c = self.c
@@ -173,6 +175,7 @@ class StoreWindow(QMainWindow):
         self.sys_versions: dict = {}
         self.sys_busy: str | None = None
         self.sys_proc: QProcess | None = None
+        self.sys_installing = False   # with the password: from now on it is not cut off any more
         QTimer.singleShot(1500, self._load_system_updates)
 
     # ------------------------------------------------------------------ pages
@@ -589,7 +592,7 @@ class StoreWindow(QMainWindow):
         if os.path.exists(sysapt.HELPER) and self.sys_proc is None:
             self.sys_proc = QProcess(self)
             self.sys_proc.finished.connect(lambda *_a: self._check_done())
-            self.sys_proc.start("/usr/bin/pkexec", [sysapt.HELPER, "refresh"])
+            self.sys_proc.start(sysapt.PKEXEC, [sysapt.HELPER, "refresh"])
         self.c.check_updates()
 
     def _check_done(self) -> None:
@@ -604,16 +607,18 @@ class StoreWindow(QMainWindow):
         if self.stack.currentWidget() is self.home_page:
             self._refresh_home()
         self.sys_proc = QProcess(self)
+        self.sys_proc.readyReadStandardOutput.connect(lambda: setattr(self, "sys_installing", True))
         self.sys_proc.finished.connect(lambda code, _st, p=pending: self._system_updated(p, code))
-        self.sys_proc.start("/usr/bin/pkexec", [sysapt.HELPER, "install", *pending.packages])
+        self.sys_proc.start(sysapt.PKEXEC, [sysapt.HELPER, "install", *pending.packages])
 
     def _system_updated(self, pending, code: int) -> None:
         self.sys_proc = None
         self.sys_busy = None
+        self.sys_installing = False
+        if code != 0 or not self.c.busy:
+            back_again(self, show=code != 0)
         if code == 0:
-            import subprocess
-            subprocess.Popen(["notify-send", "-a", "Nova Store", "-i", pending.app.icon,
-                              _("{app} is up to date").format(app=pending.app.name)])
+            notify(_("{app} is up to date").format(app=pending.app.name), "", pending.app.icon)
         elif code not in (126, 127):  # 126/127: the password question was cancelled
             QMessageBox.warning(self, "Nova Store", _("{app} could not be updated (code {c}).").format(
                 app=pending.app.name, c=code))
@@ -725,8 +730,9 @@ class StoreWindow(QMainWindow):
     def _op_finished(self, key: str, ok: bool, message: str) -> None:
         self.queue_label.hide()
         self.queue_progress.hide()
-        if not ok and key in ("__all__", "__unused__"):
-            QMessageBox.warning(self, _("Operation failed"), message)
+        if not ok and not self.details_page.shows(key) and message != _("The operation was cancelled."):
+            app = self.c.app_for(key)     # the page of another app is open: say which one failed
+            QMessageBox.warning(self, _("Operation failed"), (app.name + ": " if app else "") + message)
         if ok and key == "__unused__":
             self.statusBar().showMessage(_("Unused runtimes removed."), 5000)
         if self.stack.currentWidget() is self.updates_page:
@@ -735,6 +741,25 @@ class StoreWindow(QMainWindow):
             app = self.c.app_for(key)
             if app:
                 self.statusBar().showMessage(_("“{name}” finished.").format(name=app.name), 5000)
+
+    # ------------------------------------------------- closed while installing
+    def closeEvent(self, event) -> None:
+        if not goes_on(self, event, self.c.busy or self.sys_installing, _("The installation goes on"),
+                       _("Just carry on with what you are doing. You get a message as soon as everything is ready.")) \
+                and self.sys_proc:
+            self.sys_proc.kill()   # the password question; the helper itself is not ours and finishes its work
+
+    def _done_while_closed(self, key: str, ok: bool, message: str) -> None:
+        if self.isVisible():
+            return
+        if not ok:
+            back_again(self)      # with the reason
+            return
+        app = self.c.app_for(key)
+        notify(_("“{name}” finished.").format(name=app.name) if app else
+               _("Unused runtimes removed.") if key == "__unused__" else _("Updates installed"), "")
+        if not self.c.busy and not self.sys_installing:
+            back_again(self, show=False)
 
     def when_ready(self, fn) -> None:
         """Run ``fn`` once the catalog is loaded (used for --details etc.)."""

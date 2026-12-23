@@ -1,0 +1,18 @@
+# An installation was cut off by a power failure: complete it at the next boot, without questions.
+# Normally there is nothing to do and this service does not start at all.
+[Unit]
+Description=NovaOS: complete an interrupted installation
+ConditionDirectoryNotEmpty=|/var/lib/dpkg/updates
+ConditionPathExists=|/var/lib/novaos/updates/prepared
+ConditionKernelCommandLine=!boot=live
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/novaos/nova-scheduled-update repair
+TimeoutStartSec=infinity
+# not cut off again: a restart waits for the end (SIGCONT does not disturb it)
+KillSignal=SIGCONT
+TimeoutStopSec=10min
+
+[Install]
+WantedBy=multi-user.target

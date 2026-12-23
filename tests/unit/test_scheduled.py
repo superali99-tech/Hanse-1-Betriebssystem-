@@ -99,6 +99,47 @@ def test_units_reference_existing_paths():
     assert scheduled.PREPARED == "/var/lib/novaos/updates/prepared"
 
 
+def test_repair_after_a_power_failure(state, monkeypatch):
+    """dpkg completes what was cut off. If it was the installation at a restart, the next one does the rest."""
+    ran = []
+    monkeypatch.setattr(scheduled, "_run", lambda cmd: ran.append(cmd) or 0)
+    assert scheduled.repair() == 0
+    assert not os.path.lexists(scheduled.SYSTEM_UPDATE)      # nothing was waiting for a restart
+    scheduled.write_json(scheduled.PREPARED, {"count": 1, "install": ["novaos-3"], "title": "NovaOS 3"})
+    assert scheduled.repair() == 0
+    assert os.readlink(scheduled.SYSTEM_UPDATE) == scheduled.PREPARED
+    assert [c[:3] for c in ran] == [["dpkg", "--configure", "-a"]] * 2
+
+    root = os.path.join(os.path.dirname(__file__), "..", "..")
+    with open(os.path.join(root, "src", "data", "systemd-system", "novaos-repair.service"), encoding="utf-8") as fh:
+        unit = fh.read()
+    for line in ("ConditionDirectoryNotEmpty=|/var/lib/dpkg/updates", "ConditionPathExists=|" + "/var/lib/novaos/updates/prepared",
+                 "ExecStart=/usr/libexec/novaos/nova-scheduled-update repair", "WantedBy=multi-user.target"):
+        assert line in unit.splitlines()
+    with open(os.path.join(root, "packages", "novaos-apps", "DEBIAN", "postinst"), encoding="utf-8") as fh:
+        assert "systemctl enable novaos-repair.service" in fh.read()
+
+
+@pytest.mark.parametrize("failing", [False, True])
+def test_installation_at_the_restart(state, monkeypatch, failing):
+    """First what a power failure has cut off - apt refuses to work until then -, NovaOS 3, then the rest."""
+    steps = []
+    monkeypatch.setattr(scheduled, "_run", lambda cmd: steps.append(cmd[0] + " " + cmd[1]) or 0)
+    monkeypatch.setattr(scheduled, "_apt_with_progress", lambda args, *_a: steps.append("apt " + " ".join(args)) or int(failing))
+    monkeypatch.setattr(scheduled.subprocess, "run", lambda cmd, **_kw: steps.append(" ".join(cmd)))
+    monkeypatch.setattr(scheduled.time, "sleep", lambda s: None)
+    monkeypatch.setattr(scheduled.shutil, "which", lambda name: None)
+    scheduled.write_json(scheduled.PREPARED, {"count": 1, "install": ["novaos-3"], "title": "NovaOS 3"})
+    scheduled.link_system_update()
+    assert scheduled.install_offline() == int(failing)
+    repaired = ["dpkg --configure"]
+    assert steps == [*repaired, "apt --no-download --fix-broken install novaos-3", *repaired * failing,
+                     "apt --no-download --ignore-missing --fix-broken full-upgrade", *repaired * failing,
+                     "systemctl reboot --no-block"]
+    assert scheduled.last_result()["ok"] is not failing and scheduled.last_result()["title"] == "NovaOS 3"
+    assert not os.path.lexists(scheduled.SYSTEM_UPDATE) and scheduled.pending() is None
+
+
 def test_check_with_extra_install(state, monkeypatch):
     """"NovaOS 3 holen": the extra package is downloaded and noted for the restart, even when
     the automatic search is off and nothing else is to update."""

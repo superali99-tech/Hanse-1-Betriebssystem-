@@ -37,7 +37,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from novaos.common.app import create_app, nova_icon, themed_icon
+from novaos.common.app import create_app, nova_icon, run, themed_icon
 from novaos.common.i18n import _
 from novaos.common.sysinfo import edition, is_live_session, os_release
 from novaos.common.widgets import Card
@@ -574,13 +574,13 @@ def main() -> int:
         app = create_app("org.novaos.Welcome", _("Welcome to NovaOS {n}").format(n=TOUR_EDITION), "nova-welcome")
         tour = NovaTour()
         tour.show()
-        return app.exec()
+        return run(app)
     if "--autostart" in sys.argv and not live and SETTINGS.value("done", False, type=bool):
         return 0
     app = create_app("org.novaos.Welcome", _("Welcome to NovaOS"), "nova-welcome")
     win = WelcomeWindow(live)
     win.show()
-    return app.exec()
+    return run(app)
 
 
 if __name__ == "__main__":

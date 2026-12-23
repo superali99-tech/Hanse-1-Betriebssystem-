@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 
-from PyQt6.QtCore import QLibraryInfo, QLocale, QLockFile, QStandardPaths, Qt, QTranslator
+from PyQt6.QtCore import QEvent, QLibraryInfo, QLocale, QLockFile, QStandardPaths, Qt, QThreadPool, QTranslator
 from PyQt6.QtGui import QColor, QGuiApplication, QIcon, QPainter
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWidgets import QApplication, QWidget
@@ -80,6 +81,59 @@ def create_app(app_id: str, display_name: str, icon_name: str) -> QApplication:
     return app
 
 
+def run(app: QApplication) -> int:
+    """The event loop, and then a clean end.
+
+    Python takes a program apart in any order: the application before its windows, while threads still
+    report to objects that are gone. Some apps crashed that way after their window was closed. Here the
+    settings are written and the threads finish what they are writing, then the process just ends."""
+    code = app.exec()
+    for server in app.findChildren(QLocalServer):
+        server.close()                # started again from now on: a new window
+    app.sendPostedEvents(None, QEvent.Type.UpdateRequest.value)   # QSettings write changes with this event
+    pool = QThreadPool.globalInstance()
+    pool.clear()
+    pool.waitForDone(5000)
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.flush()
+        except (AttributeError, OSError, ValueError):
+            pass
+    os._exit(code)
+
+
+def notify(title: str, text: str, icon: str = "") -> None:
+    """A message of the desktop, with the name of the app."""
+    try:
+        subprocess.Popen(["notify-send", "-a", QApplication.applicationDisplayName(),
+                          "-i", icon or QApplication.windowIcon().name() or "novaos", title, text])
+    except OSError:
+        pass
+
+
+def goes_on(window: QWidget, event, busy: bool, title: str, text: str) -> bool:
+    """For ``closeEvent``. While something is being installed (``busy``) closing only hides the window: the
+    work goes on, and a message (``title``, ``text``) says so. ``back_again`` when it is done."""
+    QApplication.setQuitOnLastWindowClosed(not busy)
+    if busy:
+        event.ignore()
+        window.hide()
+        notify(title, text)
+    return busy
+
+
+def back_again(window: QWidget, show: bool = True) -> None:
+    """The work is done. If the window was closed in the meantime, it comes back with the result, or
+    the program ends (``show=False``)."""
+    if window.isVisible():
+        return
+    QApplication.setQuitOnLastWindowClosed(True)
+    if show:
+        to_front(window)
+    else:
+        QApplication.quit()
+
+
 def _meeting_point(app_id: str) -> str:
     """A socket in the user's own runtime folder; "" where there is none."""
     folder = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.RuntimeLocation)
@@ -90,9 +144,10 @@ ANSWER_MS = 15000   # a slow PC needs seconds to open a window or to draw one
 _waiting: dict[str, QLocalServer] = {}
 
 
-def already_open(app_id: str) -> bool:
+def already_open(app_id: str, wish: str = "") -> bool:
     """For apps with one window: if there is one, or if it is just being opened, it comes to the front
-    instead of a second one. Otherwise this program is the one from now on (see ``only_window``)."""
+    instead of a second one, and gets the ``wish`` (e.g. the page to show). Otherwise this program is
+    the one from now on (see ``only_window``)."""
     path = _meeting_point(app_id)
     if not path:
         return False
@@ -102,6 +157,7 @@ def already_open(app_id: str) -> bool:
     socket.connectToServer(path)
     if socket.waitForConnected(500):
         lock.unlock()
+        socket.write((wish + "\n").encode())
         # no answer for so long: that window hangs and must not keep the app from starting
         if socket.waitForReadyRead(ANSWER_MS):
             return True
@@ -123,8 +179,9 @@ def to_front(window: QWidget) -> None:
     window.activateWindow()
 
 
-def only_window(app_id: str, window: QWidget) -> None:
-    """``window`` is the one that comes to the front when the app is started again."""
+def only_window(app_id: str, window: QWidget, fulfil=lambda wish: None) -> None:
+    """``window`` is the one that comes to the front when the app is started again. ``fulfil`` gets the
+    wish of that start."""
     server = _waiting.pop(app_id, None)
     if server is None:
         return
@@ -132,9 +189,13 @@ def only_window(app_id: str, window: QWidget) -> None:
     def answer() -> None:
         while (socket := server.nextPendingConnection()) is not None:
             to_front(window)
+            socket.waitForReadyRead(500)
+            wish = bytes(socket.readAll()).decode(errors="replace").strip()
             socket.disconnected.connect(socket.deleteLater)
             socket.write(b"1")
             socket.disconnectFromServer()
+            if wish:
+                fulfil(wish)
 
     server.newConnection.connect(answer)
     answer()   # started again while this window was being built

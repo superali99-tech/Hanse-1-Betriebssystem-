@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from novaos.common.app import create_app
+from novaos.common.app import create_app, run
 from novaos.common.i18n import LANG, _
 
 HELP_DIRS = ["/usr/share/novaos/help", os.path.join(os.path.dirname(__file__), "..", "..", "data", "help")]
@@ -115,7 +115,7 @@ def main() -> int:
     start = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else None
     w = HelpWindow(start)
     w.show()
-    return app.exec()
+    return run(app)
 
 
 if __name__ == "__main__":

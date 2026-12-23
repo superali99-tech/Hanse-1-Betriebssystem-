@@ -33,7 +33,7 @@ from PyQt6.QtWidgets import (
 )
 
 from novaos.common import style
-from novaos.common.app import already_open, create_app, only_window, themed_icon
+from novaos.common.app import already_open, create_app, only_window, run, themed_icon
 from novaos.common.i18n import _, amount, number
 from novaos.common.widgets import human_size
 
@@ -460,7 +460,7 @@ def main() -> int:
     win = TaskManagerWindow()
     only_window("org.novaos.TaskManager", win)
     win.show()
-    return app.exec()
+    return run(app)
 
 
 if __name__ == "__main__":

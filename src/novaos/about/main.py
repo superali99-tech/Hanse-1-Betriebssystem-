@@ -20,7 +20,7 @@ from PyQt6.QtWidgets import (
 )
 
 from novaos import __version__
-from novaos.common.app import create_app, nova_icon, themed_icon
+from novaos.common.app import create_app, nova_icon, run, themed_icon
 from novaos.common import i18n
 from novaos.common.i18n import _
 from novaos.common.widgets import human_size
@@ -138,7 +138,7 @@ def main() -> int:
     app = create_app("org.novaos.About", _("About NovaOS"), "nova-about")
     w = AboutWindow()
     w.show()
-    return app.exec()
+    return run(app)
 
 
 if __name__ == "__main__":

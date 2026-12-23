@@ -31,11 +31,12 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from novaos.common.app import create_app, nova_icon, themed_icon
+from novaos.common.app import already_open, back_again, create_app, goes_on, nova_icon, only_window, run, themed_icon
 from novaos.common.i18n import _, amount
 from novaos.disk import analysis, recovery
 
 HELPER = "/usr/libexec/novaos/nova-disk-helper"
+PKEXEC = "/usr/bin/pkexec"
 CAT_COLORS = {"images": "#E8833A", "videos": "#7C5CFF", "music": "#22A06B", "documents": "#3D7BFF",
               "archives": "#D9B33A", "other": "#8A8FA3"}
 
@@ -112,6 +113,7 @@ class DiskWindow(QWidget):
         self.cancel_scan = False
         self.rescue_proc: QProcess | None = None
         self.rescue_out = ""
+        self.rescuing = False     # with the password: from now on the window may be closed
 
         root = QHBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -230,7 +232,7 @@ class DiskWindow(QWidget):
                 button.setText("⚠ " + _("Attention: back up your data"))
                 button.setStyleSheet("color: #E5484D; font-weight: 700;")
         proc.finished.connect(done)
-        proc.start("/usr/bin/pkexec", [HELPER, "health", device])
+        proc.start(PKEXEC, [HELPER, "health", device])
 
     # ------------------------------------------------------------ analysis
     def _build_analysis(self) -> None:
@@ -524,8 +526,9 @@ class DiskWindow(QWidget):
         self.btn_stop.show()
         self.rescue_bar.show()
         self.rescue_proc = QProcess(self)
+        self.rescue_proc.readyReadStandardOutput.connect(lambda: setattr(self, "rescuing", True))
         self.rescue_proc.finished.connect(self._rescue_done)
-        self.rescue_proc.start("/usr/bin/pkexec", [HELPER, "recover", dev, out, *groups])
+        self.rescue_proc.start(PKEXEC, [HELPER, "recover", dev, out, *groups])
         self.timer.start(2000)
 
     def _rescue_tick(self) -> None:
@@ -542,6 +545,8 @@ class DiskWindow(QWidget):
         self.timer.stop()
         out = bytes(self.rescue_proc.readAllStandardOutput()).decode(errors="replace") if self.rescue_proc else ""
         self.rescue_proc = None
+        self.rescuing = False
+        back_again(self)
         self.rescue_bar.hide()
         self.btn_stop.hide()
         self.btn_rescue.show()
@@ -557,13 +562,28 @@ class DiskWindow(QWidget):
         self.btn_open.setVisible(n > 0)
 
 
+    def closeEvent(self, event) -> None:
+        if not goes_on(self, event, self.rescuing, _("The search goes on"),
+                       _("The window comes back with the rescued files. To stop the search, open Nova Disk.")) \
+                and self.rescue_proc:
+            self.rescue_proc.kill()   # the password question
+
+
 def main() -> int:
     app = create_app("org.novaos.Disk", "Nova Disk", "nova-disk")
+    wish = "rescue" if "--rescue" in sys.argv else ""
+    if already_open("org.novaos.Disk", wish):
+        return 0
     win = DiskWindow()
+
+    def show_page(wish: str) -> None:
+        if wish == "rescue":
+            win.nav.setCurrentRow(3)
+
+    only_window("org.novaos.Disk", win, show_page)
     win.show()
-    if "--rescue" in sys.argv:
-        win.nav.setCurrentRow(3)
-    return app.exec()
+    show_page(wish)
+    return run(app)
 
 
 if __name__ == "__main__":

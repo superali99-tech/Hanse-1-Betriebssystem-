@@ -150,6 +150,11 @@ class StoreController(QObject):
     def has_update(self, name: str) -> bool:
         return any(u.name == name for u in self.updates)
 
+    @property
+    def busy(self) -> bool:
+        """Something is being installed, updated or removed, or waits for its turn."""
+        return bool(self._current or self._queue)
+
     def operation_for(self, key: str) -> Operation | None:
         if self._current and self._current.key == key:
             return self._current

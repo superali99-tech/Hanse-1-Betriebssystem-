@@ -24,7 +24,7 @@ from PyQt6.QtWidgets import (
 )
 
 from novaos.common import wifi
-from novaos.common.app import create_app, themed_icon
+from novaos.common.app import create_app, run, themed_icon
 from novaos.common.i18n import _
 
 BAR_ICONS = {
@@ -253,7 +253,7 @@ def main() -> int:
     app = create_app("org.novaos.Wifi", _("WLAN"), "network-wireless")
     win = WifiWindow()
     win.show()
-    return app.exec()
+    return run(app)
 
 
 if __name__ == "__main__":

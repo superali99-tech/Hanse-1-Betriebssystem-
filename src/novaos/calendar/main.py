@@ -32,7 +32,7 @@ from PyQt6.QtWidgets import (
 )
 
 from novaos.calendar.store import CalendarStore, CalEvent
-from novaos.common.app import create_app, themed_icon
+from novaos.common.app import create_app, run, themed_icon
 from novaos.common.i18n import _, amount
 from novaos.common.style import ACCENT
 
@@ -263,7 +263,7 @@ def main() -> int:
     app = create_app("org.novaos.Calendar", _("Nova Calendar"), "nova-calendar")
     win = CalendarWindow(CalendarStore())
     win.show()
-    return app.exec()
+    return run(app)
 
 
 if __name__ == "__main__":
