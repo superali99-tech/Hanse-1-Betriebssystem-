@@ -495,6 +495,22 @@ def test_window_from_the_notification_survives_the_notifier(tmp_path, monkeypatc
     assert source.count('Popen(["nova-updates"]') == 1    # only the way out in _open_window
 
 
+@pytest.mark.parametrize("answer", [0, 1])
+def test_restart_from_the_notification(tmp_path, monkeypatch, answer):
+    """D-Bus starts Plasma's restart dialog for the message and drops it when the sender is gone by
+    then ("Restart now" did nothing on a real computer): dbus-send has to wait for the answer."""
+    um = pytest.importorskip("novaos.updates.main")
+    (tmp_path / "dbus-send").write_text(f'#!/bin/sh\necho "$@" > {tmp_path}/log\nexit {answer}\n')
+    (tmp_path / "dbus-send").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
+    opened = []
+    monkeypatch.setattr(um, "_open_window", lambda: opened.append(1))
+    um._restart_prompt()
+    call = (tmp_path / "log").read_text().split()
+    assert "--print-reply" in call and call[-1] == "org.kde.LogoutPrompt.promptReboot"
+    assert len(opened) == answer     # without Plasma's dialog the window has a restart button
+
+
 def test_no_notifier_on_the_login_screen():
     for unit in ("service", "timer", "path"):
         with open(os.path.join(ROOT, "src", "data", "systemd", f"nova-update-notifier.{unit}"), encoding="utf-8") as fh:

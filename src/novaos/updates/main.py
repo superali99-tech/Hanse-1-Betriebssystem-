@@ -597,7 +597,8 @@ def _open_window() -> None:
 
 def _restart_prompt() -> None:
     """Plasma's own restart dialog (lets the user save work); Nova Updates as fallback."""
-    rc = subprocess.run(["dbus-send", "--session", "--type=method_call", "--dest=org.kde.LogoutPrompt",
+    # The dialog is started by this message: D-Bus drops it if the sender does not wait for the answer
+    rc = subprocess.run(["dbus-send", "--session", "--print-reply", "--reply-timeout=60000", "--dest=org.kde.LogoutPrompt",
                          "/LogoutPrompt", "org.kde.LogoutPrompt.promptReboot"], capture_output=True).returncode
     if rc != 0:
         _open_window()
