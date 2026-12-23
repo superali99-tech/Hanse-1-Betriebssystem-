@@ -35,8 +35,14 @@ PlasmoidItem {
         property int count: 0
         engine: "executable"
         onNewData: (source, data) => disconnectSource(source)
-        function open(what) { connectSource("/usr/libexec/novaos/nova-quick " + what + " #" + (++count)); }
+        function open(what) {
+            if (!opening.running) {
+                opening.start();
+                connectSource("/usr/libexec/novaos/nova-quick " + what + " #" + (++count));
+            }
+        }
     }
+    Timer { id: opening; interval: 1500 }   // a double click opens one window
 
     Plasmoid.icon: "utilities-system-monitor"
     Plasmoid.backgroundHints: PlasmaCore.Types.StandardBackground | PlasmaCore.Types.ConfigurableBackground

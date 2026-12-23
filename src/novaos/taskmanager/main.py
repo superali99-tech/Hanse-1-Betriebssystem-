@@ -33,7 +33,7 @@ from PyQt6.QtWidgets import (
 )
 
 from novaos.common import style
-from novaos.common.app import create_app, themed_icon
+from novaos.common.app import already_open, create_app, only_window, themed_icon
 from novaos.common.i18n import _, number
 from novaos.common.widgets import human_size
 
@@ -339,7 +339,7 @@ class PerformanceTab(QScrollArea):
             rd = (disk.read_bytes - self._disk.read_bytes) / dt_
             wr = (disk.write_bytes - self._disk.write_bytes) / dt_
             self.disk_io.graph.push(rd, wr)
-            self.disk_io.value.setText(f"<b>R {human_size(rd)}/s</b>  W {human_size(wr)}/s")
+            self.disk_io.value.setText(f"<b>{_('Reading')} {human_size(rd)}/s</b>  {_('Writing')} {human_size(wr)}/s")
             self.disk_io.detail.setText(_("Read and write rate of all drives"))
         self._disk = disk
         self._refresh_disks()
@@ -455,7 +455,10 @@ class TaskManagerWindow(QMainWindow):
 
 def main() -> int:
     app = create_app("org.novaos.TaskManager", _("Nova Task Manager"), "nova-taskmanager")
+    if already_open("org.novaos.TaskManager"):
+        return 0
     win = TaskManagerWindow()
+    only_window("org.novaos.TaskManager", win)
     win.show()
     return app.exec()
 

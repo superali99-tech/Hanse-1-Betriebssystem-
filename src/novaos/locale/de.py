@@ -334,6 +334,8 @@ MESSAGES = {
     "Ratings and reviews": "Bewertungen und Rezensionen",
     "Ratings are disabled in the store settings.": "Bewertungen sind in den Store-Einstellungen deaktiviert.",
     "Read and write rate of all drives": "Lese- und Schreibrate aller Laufwerke",
+    "Reading": "Lesen",
+    "Writing": "Schreiben",
     "Reading package lists…": "Paketlisten werden gelesen …",
     "Received: {rx} · Sent: {tx} (since boot)": "Empfangen: {rx} · Gesendet: {tx} (seit Systemstart)",
     "Recently updated": "Kürzlich aktualisiert",

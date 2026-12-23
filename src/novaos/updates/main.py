@@ -31,7 +31,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from novaos.common.app import create_app, nova_icon, themed_icon, white_icon
+from novaos.common.app import already_open, create_app, nova_icon, only_window, themed_icon, white_icon
 from novaos.common.i18n import _
 from novaos.store import worker
 from novaos.common.sysinfo import edition, is_live_session, os_release
@@ -583,12 +583,24 @@ class UpdatesWindow(QMainWindow):
         self.progress_label.setText(html.unescape(text))
 
 
+def _open_window() -> None:
+    """Nova Updates from the notification, as a program of its own: the notifier is a systemd
+    service, and whatever it starts itself is ended together with it."""
+    try:
+        if subprocess.run(["systemd-run", "--user", "--collect", "--quiet", "nova-updates"],
+                          capture_output=True, timeout=30).returncode == 0:
+            return
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    subprocess.Popen(["nova-updates"], start_new_session=True)
+
+
 def _restart_prompt() -> None:
     """Plasma's own restart dialog (lets the user save work); Nova Updates as fallback."""
     rc = subprocess.run(["dbus-send", "--session", "--type=method_call", "--dest=org.kde.LogoutPrompt",
                          "/LogoutPrompt", "org.kde.LogoutPrompt.promptReboot"], capture_output=True).returncode
     if rc != 0:
-        subprocess.Popen(["nova-updates"], start_new_session=True)
+        _open_window()
 
 
 def _notifications_ready() -> bool:
@@ -654,10 +666,13 @@ def _offer_edition(settings) -> None:
         settings.setValue("edition_offered", new.number)
         settings.sync()
 
+    if _window_open():
+        shown()           # with the card of the new version at the top
+        return
     if _notify(_("{name} is here").format(name=new.name),
                _("The new version of NovaOS is ready for you – free, and your files and apps stay."),
                {"open": _("Take a look")}, shown) == "open":
-        subprocess.Popen(["nova-updates"], start_new_session=True)
+        _open_window()
 
 
 def notifier() -> int:
@@ -704,7 +719,7 @@ def notifier() -> int:
     if action == "restart":
         _restart_prompt()
     elif action == "open":
-        subprocess.Popen(["nova-updates"], start_new_session=True)
+        _open_window()
     return 0
 
 
@@ -712,7 +727,10 @@ def main() -> int:
     if "--notify" in sys.argv:
         return notifier()
     app = create_app("org.novaos.Updates", _("Nova Updates"), "nova-updates")
+    if already_open("org.novaos.Updates"):
+        return 0
     win = UpdatesWindow()
+    only_window("org.novaos.Updates", win)
     win.show()
     return app.exec()
 

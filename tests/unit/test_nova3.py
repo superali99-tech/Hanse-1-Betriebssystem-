@@ -456,6 +456,7 @@ def test_new_edition_is_offered_once(fake_notify, monkeypatch):
 
     monkeypatch.setattr(um.editions, "available", lambda: um.editions.Edition(3, "", []))
     monkeypatch.setattr(um, "is_live_session", lambda: False)
+    monkeypatch.setattr(um, "_window_open", lambda: False)
     settings = Settings()
     (folder / "fail").write_text("99")
     um._offer_edition(settings)
@@ -466,6 +467,32 @@ def test_new_edition_is_offered_once(fake_notify, monkeypatch):
     calls = (folder / "calls").read_text()
     um._offer_edition(settings)
     assert (folder / "calls").read_text() == calls
+    # Nova Updates is open and shows the card: no message on top of it, also not later
+    settings.clear()
+    monkeypatch.setattr(um, "_window_open", lambda: True)
+    um._offer_edition(settings)
+    assert settings["edition_offered"] == 3 and (folder / "calls").read_text() == calls
+
+
+@pytest.mark.parametrize("systemd", [True, False])
+def test_window_from_the_notification_survives_the_notifier(tmp_path, monkeypatch, systemd):
+    """The notifier is a systemd service: a window that it starts itself would be closed at once,
+    together with the service ("Take a look" did nothing on a real computer)."""
+    um = pytest.importorskip("novaos.updates.main")
+    log = tmp_path / "log"
+    for name, code in {"systemd-run": 0 if systemd else 1, "nova-updates": 0}.items():
+        (tmp_path / name).write_text(f'#!/bin/sh\necho "{name} $@" >> {log}\nexit {code}\n')
+        (tmp_path / name).chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
+    um._open_window()
+    wanted = ["systemd-run --user --collect --quiet nova-updates"] + ([] if systemd else ["nova-updates "])
+    for _ in range(50):
+        if log.read_text().splitlines() == wanted:
+            break
+        time.sleep(0.1)
+    assert log.read_text().splitlines() == wanted
+    source = open(um.__file__, encoding="utf-8").read()
+    assert source.count('Popen(["nova-updates"]') == 1    # only the way out in _open_window
 
 
 def test_no_notifier_on_the_login_screen():
