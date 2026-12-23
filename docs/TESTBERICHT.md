@@ -194,6 +194,8 @@ Getestet mit den fertigen Paketen aus einem lokalen, signierten Update-Kanal in 
 | Meldung nach der Installation | ⚠️ → behoben | „Updates installiert (1 Updates)“ → „NovaOS 3 ist installiert“; alle Texte mit Zahlen haben eine Form für 1 |
 | Direkt von NovaOS 1 zu NovaOS 3 | ✅ | die Karte bietet immer die neueste Version an |
 | Späteres Update, wenn NovaOS 3 schon da ist | ✅ | mit der Maus: „Nach Updates suchen“ → „7 Updates verfügbar“ → „Alle Updates installieren“ |
+| Fortschritt beim Installieren | ⚠️ → behoben | die Anzeige hinkte hinterher und blieb am Ende minutenlang bei „Installiert: novaos-3“ stehen → jede Meldung kommt sofort, und der letzte Schritt heißt „Startdateien werden erstellt – das kann einen Moment dauern …“ |
+| „Alle Details ansehen“, danach das Update-Fenster schließen | ✅ | der Browser bleibt offen |
 | Angezeigte Zeit der letzten Suche | ⚠️ → behoben | war das Datum der Liste auf dem Server, nicht die Zeit der Suche |
 | NovaOS 3 wieder entfernen | ⚠️ → behoben | ließ Fehlerkästen auf dem Schreibtisch → Bild, Dock, Statussymbole, Prozessor- und Speicheranzeige von NovaOS 2 kommen bei der nächsten Anmeldung zurück; NovaOS 3 erneut installieren klappt |
 
@@ -209,7 +211,7 @@ Getestet mit den fertigen Paketen aus einem lokalen, signierten Update-Kanal in 
 | Umstieg eines NovaOS-2-Benutzers | ⚠️ → behoben | Kalender, Wetter und Anzeigen lagen seit der zweiten Anmeldung links oben übereinander (alter Fehler) → stehen jetzt rechts; Plätze für 41 Bildschirmgrößen und Skalierungen gespeichert |
 | Eigenes Hintergrundbild, selbst angeordnete Anzeigen, eigenes Plasma-Design | ✅ | bleiben unverändert (Unit-Tests) |
 | Hell und dunkel wechseln: Kontrollzentrum, Willkommenskarte, Systemeinstellungen | ⚠️ → behoben | die erste Seite der Systemeinstellungen bot „Breeze“ an → jetzt „NovaOS“ und „NovaOS Dunkel“ |
-| „Nova System“: Prozessor, Speicher, Festplatte | ✅ | ein Klick öffnet den Nova Task Manager |
+| „Nova System“: Prozessor, Speicher, Festplatte | ⚠️ → behoben | direkt nach der Anmeldung waren die Ringe kurz klein in der Ecke → sie blenden in der richtigen Größe ein; ein Klick öffnet den Nova Task Manager |
 | Zweiter Klick, Doppelklick, Klick während das Fenster noch aufgeht | ⚠️ → behoben | auf dem langsamen virtuellen Computer öffneten sich drei Task Manager → es bleibt bei einem Fenster, und es kommt nach vorne (auch Nova Updates); fünf Starts im selben Moment als Unit-Test |
 | Taskleiste am linken Rand und zurück | ⚠️ | die Anzeigen auf dem Schreibtisch rutschen dabei teilweise über den rechten Rand; steht die Leiste wieder unten, stimmt alles |
 

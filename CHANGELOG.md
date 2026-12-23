@@ -32,7 +32,8 @@ normalen Update und gilt für alle NovaOS-Versionen, der Rest im neuen Paket `no
   Die Erinnerung heißt jetzt „NovaOS 3 ist bereit“ statt „1 Updates sind bereit“ und kommt nicht mehr, während das
   Fenster offen ist; „Neu starten und installieren“ ist der farbige Knopf. Nach dem Umstieg steht da „NovaOS 3 ist
   installiert“. „1 Update“ statt „1 Updates“ (auch in Nova Store, Notizen, Kalender, Task Manager und Nova Disk).
-  Behoben: „zuletzt gesucht“ zeigte das Datum der Liste auf dem Server statt der Zeit der Suche.
+  Behoben: „zuletzt gesucht“ zeigte das Datum der Liste auf dem Server statt der Zeit der Suche; die Fortschrittsanzeige
+  hinkte hinterher (jetzt kommt jede Meldung sofort, auch „Startdateien werden erstellt …“ am Ende).
 * **Systemeinstellungen:** Die erste Seite („Schnelleinstellungen“) bietet jetzt „NovaOS“ und „NovaOS Dunkel“ an statt
   „Breeze“ und „Breeze Dunkel“ – ein Klick darauf hätte das NovaOS-Design ersetzt. Mit NovaOS 3 mit echten Vorschaubildern.
 * **Nova Task Manager:** Status auf Deutsch („läuft“, „wartet“), „Lesen/Schreiben“ statt „R/W“, Zahlen mit Komma, keine
