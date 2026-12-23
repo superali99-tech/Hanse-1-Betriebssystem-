@@ -1,0 +1,24 @@
+#!/bin/sh
+# Completes an installation that was cut off, e.g. by a power failure: apt refuses to work until then.
+# Runs as root - at the next boot (novaos-repair.service, "nova-repair boot"), before every installation of
+# Nova Updates and Nova Store (nova-apt-helper) and before the installation at a restart. Quick if there is
+# nothing to do. A script of its own: the Nova apps themselves may be what was cut off.
+export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 PATH=/usr/sbin:/usr/bin:/sbin:/bin
+when=$1
+
+dpkg --configure -a --force-confdef --force-confold </dev/null
+
+# Cut off in the middle of its files: only installing it again helps, and apt does not do that by itself
+broken=$(dpkg-query -W -f='${db:Status-Eflag} ${binary:Package}\n' | sed -n 's/^reinstreq //p')
+if [ -n "$broken" ]; then
+	set -- -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -o Dpkg::Use-Pty=0 \
+		-o DPkg::Lock::Timeout=600 --fix-broken --reinstall install $broken
+	apt-get --no-download "$@" </dev/null || apt-get "$@" </dev/null
+fi
+
+# It was the installation at a restart: the next restart does the rest
+prepared=/var/lib/novaos/updates/prepared
+if [ "$when" = boot ] && [ -e $prepared ] && [ ! -e /system-update ] && [ ! -L /system-update ]; then
+	ln -s $prepared /system-update
+fi
+exit 0

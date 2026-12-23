@@ -254,6 +254,7 @@ import os, sys, types
 helper = types.ModuleType("nova_apt_helper")
 exec(compile(open({helper!r}).read(), "nova-apt-helper", "exec"), helper.__dict__)
 helper.ENV["PATH"] = {bin!r} + ":/usr/bin:/bin"
+helper.REPAIR = {bin!r} + "/nova-repair"
 helper.os.geteuid = lambda: 0
 helper.leave_session = lambda: None
 from novaos.updates import scheduled
@@ -272,13 +273,13 @@ echo "completed" >> {tmp}/calls"""
 
 
 @pytest.mark.parametrize("args, steps", [
-    (["upgrade"], ["update", "configure", "--fix-broken full-upgrade", "autoremove --purge"]),
-    (["install", "novaos-browser"], ["configure", "install novaos-browser"])])
+    (["upgrade"], ["update", "nova-repair", "--fix-broken full-upgrade", "autoremove --purge"]),
+    (["install", "novaos-browser"], ["nova-repair", "install novaos-browser"])])
 def test_helper_goes_on_without_the_window(start, tmp_path, args, steps):
     """Before, it ended at the next message ("Broken pipe") with half the packages unpacked, and from
     then on apt refused every installation."""
     tool(tmp_path / "bin" / "apt-get", APT.format(tmp=tmp_path))
-    tool(tmp_path / "bin" / "dpkg", f'echo "dpkg $@" >> {tmp_path}/calls\necho "Setting up novaos-base (1) ..."')
+    tool(tmp_path / "bin" / "nova-repair", f'echo "nova-repair" >> {tmp_path}/calls\necho "Setting up novaos-base (1) ..."')
     app = start(RUN_HELPER.format(helper=HELPER, bin=str(tmp_path / "bin"), tmp=str(tmp_path), args=args))
     first = [app.stdout.readline() for _ in range(3)]
     assert first[0].startswith("PROGRESS 1 ") and "PROGRESS 2 Completing an interrupted installation\n" in first

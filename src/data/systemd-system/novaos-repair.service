@@ -8,7 +8,7 @@ ConditionKernelCommandLine=!boot=live
 
 [Service]
 Type=oneshot
-ExecStart=/usr/libexec/novaos/nova-scheduled-update repair
+ExecStart=/usr/libexec/novaos/nova-repair boot
 TimeoutStartSec=infinity
 # not cut off again: a restart waits for the end (SIGCONT does not disturb it)
 KillSignal=SIGCONT

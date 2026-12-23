@@ -24,6 +24,7 @@ done
 
 install -Dm0755 "$SRC/data/libexec/nova-apt-helper" "$STAGE/usr/libexec/novaos/nova-apt-helper"
 install -Dm0755 "$SRC/data/libexec/nova-scheduled-update" "$STAGE/usr/libexec/novaos/nova-scheduled-update"
+install -Dm0755 "$SRC/data/libexec/nova-repair" "$STAGE/usr/libexec/novaos/nova-repair"
 install -Dm0755 "$SRC/data/libexec/nova-webapp" "$STAGE/usr/libexec/novaos/nova-webapp"
 install -Dm0755 "$SRC/data/libexec/nova-app-link" "$STAGE/usr/libexec/novaos/nova-app-link"
 install -Dm0755 "$SRC/data/libexec/nova-calendar-reminders" "$STAGE/usr/libexec/novaos/nova-calendar-reminders"

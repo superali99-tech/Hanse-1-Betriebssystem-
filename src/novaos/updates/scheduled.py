@@ -14,7 +14,7 @@ Flow (root parts are started by systemd, see src/data/systemd-system/):
   network needed, nothing else running), shows the progress on the boot
   splash and reboots into the updated system.
 * A power failure in the middle of an installation: ``novaos-repair.service``
-  completes it at the next boot.
+  (``nova-repair``) completes it at the next boot.
 * Every user session runs ``nova-updates --notify`` (systemd user timer and
   path unit). It reads the world-readable state files and asks the user to
   restart ("Update available").
@@ -41,6 +41,7 @@ PREPARED = STATE_DIR + "/prepared"
 LAST_CHECK = STATE_DIR + "/last-check"
 LAST_RESULT = STATE_DIR + "/last-result"
 SYSTEM_UPDATE = "/system-update"
+REPAIR = "/usr/libexec/novaos/nova-repair"
 DEFAULTS = {"ENABLED": "yes", "INTERVAL_DAYS": "14", "FLATPAK": "yes"}
 DAY = 86400
 # The daily timer fires at a random time; without some tolerance a check
@@ -175,7 +176,7 @@ def _run(cmd: list[str]) -> int:
 
 def _complete() -> int:
     """Complete an installation that was cut off. Quick if there is none."""
-    return _run(["dpkg", "--configure", "-a", "--force-confdef", "--force-confold"])
+    return _run([REPAIR])
 
 
 def link_system_update() -> None:
@@ -369,14 +370,6 @@ def install_offline() -> int:
     return 0 if not errors else 1
 
 
-def repair() -> int:
-    """At a normal boot after a power failure in the middle of an installation (novaos-repair.service)."""
-    rc = _complete()
-    if os.path.exists(PREPARED):
-        link_system_update()   # it was the installation at a restart: the next one does the rest
-    return rc
-
-
 def status() -> int:
     cfg = read_config()
     fmt = lambda t: time.strftime("%Y-%m-%d %H:%M", time.localtime(t)) if t else "-"  # noqa: E731
@@ -403,12 +396,10 @@ def main(argv: list[str] | None = None) -> int:
         return check(force="--force" in args)
     if cmd == "offline":
         return install_offline()
-    if cmd == "repair":
-        return repair()
     if cmd == "edition" and len(args) == 2 and re.fullmatch(r"[1-9][0-9]?", args[1]):
         # "NovaOS 3 holen": download it and everything else, install it at the next restart
         return check(force=True, install=["novaos-" + args[1]], title="NovaOS " + args[1])
-    print("usage: nova-scheduled-update [status|check [--force]|offline|repair|edition NUMBER]", file=sys.stderr)
+    print("usage: nova-scheduled-update [status|check [--force]|offline|edition NUMBER]", file=sys.stderr)
     return 2
 
 

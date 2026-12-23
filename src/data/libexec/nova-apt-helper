@@ -29,6 +29,7 @@ import time
 
 PKG_RE = re.compile(r"^[a-z0-9][a-z0-9+.\-]*(:[a-z0-9]+)?$")
 PERIODIC = "/etc/apt/apt.conf.d/20novaos-periodic"
+REPAIR = "/usr/libexec/novaos/nova-repair"
 ENV = dict(os.environ, DEBIAN_FRONTEND="noninteractive", LC_ALL="C.UTF-8", PATH="/usr/sbin:/usr/bin:/sbin:/bin")
 APT_OPTS = [
     "-y", "-q",
@@ -76,11 +77,12 @@ def leave_session() -> None:
 
 def repair() -> None:
     """Complete an installation that was cut off, apt refuses to work until then. Quick if there is none."""
-    with subprocess.Popen(["dpkg", "--configure", "-a", "--force-confdef", "--force-confold"], env=ENV, text=True,
-                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, errors="replace") as proc:
+    cmd = [REPAIR] if os.path.exists(REPAIR) else ["dpkg", "--configure", "-a"]   # it may be what was cut off
+    with subprocess.Popen(cmd, env=ENV, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          text=True, errors="replace") as proc:
         for line in proc.stdout:
             out("LOG " + line.rstrip())
-            if line.startswith("Setting up "):
+            if line.startswith(("Setting up ", "Processing triggers ")):
                 out("PROGRESS 2 Completing an interrupted installation")
 
 

@@ -1,4 +1,5 @@
 import os
+import subprocess
 
 import pytest
 
@@ -99,32 +100,56 @@ def test_units_reference_existing_paths():
     assert scheduled.PREPARED == "/var/lib/novaos/updates/prepared"
 
 
-def test_repair_after_a_power_failure(state, monkeypatch):
-    """dpkg completes what was cut off. If it was the installation at a restart, the next one does the rest."""
-    ran = []
-    monkeypatch.setattr(scheduled, "_run", lambda cmd: ran.append(cmd) or 0)
-    assert scheduled.repair() == 0
-    assert not os.path.lexists(scheduled.SYSTEM_UPDATE)      # nothing was waiting for a restart
-    scheduled.write_json(scheduled.PREPARED, {"count": 1, "install": ["novaos-3"], "title": "NovaOS 3"})
-    assert scheduled.repair() == 0
-    assert os.readlink(scheduled.SYSTEM_UPDATE) == scheduled.PREPARED
-    assert [c[:3] for c in ran] == [["dpkg", "--configure", "-a"]] * 2
+@pytest.mark.parametrize("args, status, waiting, apt, linked", [
+    ("boot", "ok novaos-base", False, [], False),
+    ("boot", "ok novaos-base", True, [], True),              # NovaOS 3 was being installed: the next restart does the rest
+    ("boot", "reinstreq novaos-3", True, ["novaos-3"], True),
+    ("", "reinstreq novaos-3\nok bash\nreinstreq novaos-apps", True, ["novaos-3 novaos-apps"], False)])
+def test_repair_after_a_power_failure(tmp_path, args, status, waiting, apt, linked):
+    """dpkg completes what was cut off. A package that was cut off in the middle of its files has to be
+    installed again, and apt does not do that by itself ("very bad inconsistent state")."""
+    root = os.path.join(os.path.dirname(__file__), "..", "..")
+    with open(os.path.join(root, "src", "data", "libexec", "nova-repair"), encoding="utf-8") as fh:
+        script = fh.read()
+    for path, stand_in in (("/usr/sbin:/usr/bin:/sbin:/bin", f"{tmp_path}:/usr/bin:/bin"),
+                           (scheduled.PREPARED, f"{tmp_path}/prepared"), (scheduled.SYSTEM_UPDATE, f"{tmp_path}/system-update")):
+        assert path in script
+        script = script.replace(path, stand_in)
+    for name, text in (("nova-repair", script), ("dpkg", f'#!/bin/sh\necho "dpkg $@" >> {tmp_path}/log\nexit 1\n'),
+                       ("dpkg-query", f'#!/bin/sh\necho "{status}"\n'),
+                       # the packages are not in the cache any more: then with the internet
+                       ("apt-get", f'#!/bin/sh\necho "apt-get $@" >> {tmp_path}/log\ncase "$@" in *--no-download*) exit 100;; esac\n')):
+        (tmp_path / name).write_text(text, encoding="utf-8")
+        (tmp_path / name).chmod(0o755)
+    if waiting:
+        (tmp_path / "prepared").write_text("{}")
+    subprocess.run([tmp_path / "nova-repair", *args.split()], check=True)
+    log = (tmp_path / "log").read_text().splitlines()
+    assert log[0].startswith("dpkg --configure -a")
+    assert len(log) == 1 + 2 * len(apt)
+    for call, offline in zip(log[1:], (True, False)):
+        assert call.endswith("--fix-broken --reinstall install " + apt[0]) and ("--no-download" in call) == offline
+    assert os.path.islink(tmp_path / "system-update") == linked
 
+
+def test_repair_service():
     root = os.path.join(os.path.dirname(__file__), "..", "..")
     with open(os.path.join(root, "src", "data", "systemd-system", "novaos-repair.service"), encoding="utf-8") as fh:
-        unit = fh.read()
-    for line in ("ConditionDirectoryNotEmpty=|/var/lib/dpkg/updates", "ConditionPathExists=|" + "/var/lib/novaos/updates/prepared",
-                 "ExecStart=/usr/libexec/novaos/nova-scheduled-update repair", "WantedBy=multi-user.target"):
-        assert line in unit.splitlines()
+        unit = fh.read().splitlines()
+    for line in ("ConditionDirectoryNotEmpty=|/var/lib/dpkg/updates", "ConditionPathExists=|" + scheduled.PREPARED,
+                 f"ExecStart={scheduled.REPAIR} boot", "WantedBy=multi-user.target"):
+        assert line in unit
     with open(os.path.join(root, "packages", "novaos-apps", "DEBIAN", "postinst"), encoding="utf-8") as fh:
         assert "systemctl enable novaos-repair.service" in fh.read()
+    with open(os.path.join(root, "packages", "novaos-apps", "build.sh"), encoding="utf-8") as fh:
+        assert '"$STAGE' + scheduled.REPAIR + '"' in fh.read()
 
 
 @pytest.mark.parametrize("failing", [False, True])
 def test_installation_at_the_restart(state, monkeypatch, failing):
     """First what a power failure has cut off - apt refuses to work until then -, NovaOS 3, then the rest."""
     steps = []
-    monkeypatch.setattr(scheduled, "_run", lambda cmd: steps.append(cmd[0] + " " + cmd[1]) or 0)
+    monkeypatch.setattr(scheduled, "_run", lambda cmd: steps.append(" ".join(cmd)) or 0)
     monkeypatch.setattr(scheduled, "_apt_with_progress", lambda args, *_a: steps.append("apt " + " ".join(args)) or int(failing))
     monkeypatch.setattr(scheduled.subprocess, "run", lambda cmd, **_kw: steps.append(" ".join(cmd)))
     monkeypatch.setattr(scheduled.time, "sleep", lambda s: None)
@@ -132,7 +157,7 @@ def test_installation_at_the_restart(state, monkeypatch, failing):
     scheduled.write_json(scheduled.PREPARED, {"count": 1, "install": ["novaos-3"], "title": "NovaOS 3"})
     scheduled.link_system_update()
     assert scheduled.install_offline() == int(failing)
-    repaired = ["dpkg --configure"]
+    repaired = [scheduled.REPAIR]
     assert steps == [*repaired, "apt --no-download --fix-broken install novaos-3", *repaired * failing,
                      "apt --no-download --ignore-missing --fix-broken full-upgrade", *repaired * failing,
                      "systemctl reboot --no-block"]
