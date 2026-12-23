@@ -1,6 +1,6 @@
 # Changelog
 
-## NovaOS 3 „Supernova“ (PC, noch nicht veröffentlicht)
+## NovaOS 3 „Supernova“ (PC 0.1.1.138, 23.12.2026)
 
 NovaOS 3 kommt wie NovaOS 2 als **freiwilliges Upgrade** über den PC-Update-Kanal. Ein Teil der Neuerungen steckt im
 normalen Update und gilt für alle NovaOS-Versionen, der Rest im neuen Paket `novaos-3`.
