@@ -1,5 +1,7 @@
 [Unit]
 Description=NovaOS: notify as soon as updates are ready
+# not on the login screen (its user is a system user)
+ConditionUser=!@system
 
 [Path]
 PathChanged=/var/lib/novaos/updates/prepared

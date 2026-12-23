@@ -1,7 +1,7 @@
 #!/bin/bash
 # NovaOS 3: os-release of NovaOS 3, the boot screen theme (animation and pictures of novaos-desktop,
-# with the wordmark "NovaOS 3" and the glow of NovaOS 3 - artwork/generate_supernova.py) and the
-# global themes "NovaOS" and "NovaOS Dark" with the look of NovaOS 3.
+# with the wordmark "NovaOS 3" and the glow of NovaOS 3 - artwork/generate_supernova.py), the
+# global themes "NovaOS" and "NovaOS Dark" with the look of NovaOS 3 and the design of the login screen.
 set -euo pipefail
 STAGE="$1"
 . "$NOVAOS_ROOT/VERSION.sh"
@@ -46,4 +46,9 @@ for d in org.novaos.desktop org.novaos.desktop.dark; do
 		"$NOVAOS_ROOT/packages/novaos-desktop/root/$LOOKS/$d/contents/defaults" > "$STAGE/$LOOKS/$d/contents/defaults"
 	cp "$NOVAOS_ROOT/packages/novaos-3/splash/Splash.qml" "$STAGE/$LOOKS/$d/contents/splash/Splash.qml"
 done
+# login screen: dark round glass (etc/sddm.conf.d/20-novaos-3.conf points to this folder)
+mkdir -p "$STAGE/usr/share/novaos/login-3"
+printf '[Theme]\nname=novaos3\n' > "$STAGE/usr/share/novaos/login-3/plasmarc"
+{ cat "$NOVAOS_ROOT/packages/novaos-desktop/root/usr/share/color-schemes/NovaDark.colors"; printf '\n[Icons]\nTheme=breeze-dark\n'; } \
+	> "$STAGE/usr/share/novaos/login-3/kdeglobals"
 find "$STAGE" -name __pycache__ -prune -exec rm -rf {} +

@@ -15,6 +15,7 @@ from PIL import Image, ImageFilter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "packages", "novaos-3", "root", "usr", "share")
 W, H = 3840, 2160
+STAR = (0.5, 0.44)   # place of the star on the login screen and in the login splash
 rng = np.random.default_rng(3)
 
 
@@ -137,6 +138,21 @@ def supernova(w: int, h: int, cx: float, cy: float, size: float = 1.0, dark: boo
     return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 
 
+def login() -> None:
+    """Login screen and login splash: the star stands exactly behind the user picture and the logo
+    (Splash.qml knows the place, STAR). A little noise against steps in the soft gradients."""
+    img = supernova(1920, 1080, *STAR, size=1.15).filter(ImageFilter.GaussianBlur(9))
+    a = np.asarray(img).astype(np.float32)
+    white = a.min(axis=2, keepdims=True) / 255       # both screens darken the picture: a white star would
+    a *= 1 - white * np.array([0.14, 0.42, 0.0])      # turn grey, so its light is violet
+    a += np.random.default_rng(3).normal(0, 1.6, (1080, 1920, 1))
+    img = Image.fromarray(a.clip(0, 255).astype(np.uint8))
+    path = os.path.join(OUT, "novaos", "artwork", "login-background-3.jpg")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    img.save(path, quality=93, subsampling=0, optimize=True, progressive=True)
+    print(path, os.path.getsize(path) // 1024, "KiB")
+
+
 def card() -> None:
     """The picture on "NovaOS 3 holen" in Nova Updates: it is on the computer before NovaOS 3 is."""
     out = os.path.join(ROOT, "src", "data", "artwork", "edition-3.jpg")
@@ -147,9 +163,10 @@ def card() -> None:
 
 
 def main() -> None:
-    if "--card" in sys.argv:
-        card()
-        return
+    for name, make in (("--card", card), ("--login", login)):
+        if name in sys.argv:
+            make()
+            return
     if "--preview" in sys.argv:
         out = sys.argv[sys.argv.index("--preview") + 1]
         sheet = Image.new("RGB", (1920, 540))
@@ -165,12 +182,8 @@ def main() -> None:
         img.save(p, quality=88, optimize=True, progressive=True)
         print(p, os.path.getsize(p) // 1024, "KiB")
         if dark:
-            login = img.resize((2560, 1440), Image.LANCZOS).filter(ImageFilter.GaussianBlur(22))
-            lp = os.path.join(OUT, "novaos", "artwork", "login-background-3.jpg")
-            os.makedirs(os.path.dirname(lp), exist_ok=True)
-            login.save(lp, quality=88, optimize=True, progressive=True)
-            print(lp, os.path.getsize(lp) // 1024, "KiB")
             img.resize((960, 540), Image.LANCZOS).save(os.path.join(wall, "screenshot.jpg"), quality=85)
+    login()
     card()
 
 

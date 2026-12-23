@@ -147,11 +147,41 @@ def test_places_match_the_default_layout():
                            "org.novaos.desktop", "contents", "layouts", "org.kde.plasma.desktop-layout.js")) as fh:
         js = fh.read()
     assert '["org.novaos.system", x, 336, 480, 208]' in js and '["org.kde.plasma.calendar", x, 32, 480, 288]' in js
+    # both also store the places for the other usual screens and display scales
+    listed = re.search(r'\("(1280x720[^"]*)"\s*\+ "([^"]*)"\)', js)
+    assert listed[1] + listed[2] == look.SCREENS and "[1, 1.25, 1.5, 1.75, 2]" in js
+    assert "width >= 1000 && height >= 614" in js
     big = look.Ini(look.upgrade_layout(LAYOUT)).get(("Containments", "1"), "ItemGeometries-1920x1080")
     small = look.Ini(look.upgrade_layout(LAYOUT.replace("1920x1080", "1366x768"))).get(
         ("Containments", "1"), "ItemGeometries-1366x768")
     assert big == "Applet-2:1408,32,480,288,0;Applet-4:1408,336,480,208,0;Applet-3:1408,560,480,240,0;"
     assert small == "Applet-2:848,32,480,288,0;Applet-4:848,336,480,208,0;Applet-3:592,32,240,240,0;"
+
+
+def test_places_on_other_screens():
+    """Another monitor, a new graphics driver, larger text: the widgets are at the right edge, side by side."""
+    ini = look.Ini(look.upgrade_layout(LAYOUT))
+    group = ("Containments", "1")
+    lines = next(lines for name, lines in ini.groups if name == group)
+    stored = dict(line.split("=", 1) for line in lines if line.startswith("ItemGeometries"))
+    assert stored["ItemGeometriesHorizontal"] == stored["ItemGeometries-1920x1080"]
+    # Full HD with 125 % and 150 %, a small laptop with 125 %, 4K with 200 % ...
+    for size in ("1536x864", "1280x720", "1093x614", "1366x768", "2560x1440", "1706x960", "1707x960"):
+        if size != "1706x960":   # Plasma rounds up
+            assert f"ItemGeometries-{size}" in stored
+    for key, value in stored.items():
+        if key == "ItemGeometriesHorizontal":
+            continue
+        width, height = (int(n) for n in key.split("-")[1].split("x"))
+        spots = [tuple(int(v) for v in m) for m in re.findall(r"Applet-(\d+):(\d+),(\d+),(\d+),(\d+),0;", value)]
+        assert len(spots) == 3
+        for i, x, y, w, h in spots:
+            assert 0 <= x and x + w <= width and y + h <= height - 70, key
+            for j, x2, y2, w2, h2 in spots:
+                assert i == j or x + w <= x2 or x2 + w2 <= x or y + h <= y2 or y2 + h2 <= y, key
+    # places that the user has on another screen stay
+    own = LAYOUT.replace("ItemGeometriesHorizontal=", "ItemGeometries-1366x768=Applet-2:16,160,416,288,0;\nItemGeometriesHorizontal=")
+    assert "ItemGeometries-1366x768=Applet-2:16,160,416,288,0;\n" in look.upgrade_layout(own)
 
 
 def test_windows_key_a():
@@ -266,6 +296,12 @@ def test_package(built):
         assert sorted(files) == ["defaults", "splash/Splash.qml"]
         assert d in preinst and d in postrm and all(f in preinst and f in postrm for f in files)
     assert not list(built.rglob("__pycache__"))
+    # login screen: dark round glass, read before the settings of the desktop
+    conf = (built / "etc/sddm.conf.d/20-novaos-3.conf").read_text()
+    folder = re.search(r"^GreeterEnvironment=XDG_CONFIG_DIRS=/(\S+):/etc/xdg$", conf, re.M)[1]
+    assert (built / folder / "plasmarc").read_text() == "[Theme]\nname=novaos3\n"
+    colours = (built / folder / "kdeglobals").read_text()
+    assert "ColorScheme=NovaDark" in colours and "[Colors:Complementary]" in colours and "Theme=breeze-dark" in colours
 
 
 def test_card_comes_from_the_package(monkeypatch):
@@ -306,3 +342,82 @@ def test_card_is_free_after_a_cancelled_password_question(monkeypatch):
     assert button.isEnabled() and button.text() == ready
     win.deleteLater()
     app.processEvents()
+
+
+def test_fonts_are_written_for_qt6():
+    """A font with fewer than 16 parts is the old format: 400 would then be the boldest one there is."""
+    conf = os.path.join(ROOT, "packages", "novaos-desktop", "root", "etc")
+    found = 0
+    for name in ("sddm.conf.d/10-novaos.conf", "xdg/kdeglobals"):
+        with open(os.path.join(conf, name), encoding="utf-8") as fh:
+            for font in re.findall(r"^\w*[fF]ont=(.*)$|^fixed=(.*)$", fh.read(), re.M):
+                found += 1
+                assert len("".join(font).split(",")) == 16, name
+    assert found >= 6
+
+
+@pytest.fixture
+def fake_notify(tmp_path, monkeypatch):
+    """A notify-send that fails as often as the file "fail" says (the desktop is not ready yet)."""
+    um = pytest.importorskip("novaos.updates.main")
+    tool = tmp_path / "bin" / "notify-send"
+    tool.parent.mkdir()
+    tool.write_text(f"""#!/bin/sh
+echo "$@" >> {tmp_path}/calls
+n=$(cat {tmp_path}/fail 2>/dev/null || echo 0)
+[ "$n" -gt 0 ] && {{ echo $((n - 1)) > {tmp_path}/fail; exit 1; }}
+echo 7
+cat {tmp_path}/answer 2>/dev/null
+exit 0
+""")
+    tool.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tool.parent}:/usr/bin:/bin")
+    pauses = []
+    monkeypatch.setattr(um.time, "sleep", pauses.append)
+    return um, tmp_path, pauses
+
+
+def test_notification_waits_for_the_desktop(fake_notify):
+    um, folder, pauses = fake_notify
+    seen = []
+    (folder / "fail").write_text("2")
+    (folder / "answer").write_text("open\n")
+    assert um._notify("Titel", "Text", {"open": "Ansehen"}, lambda: seen.append(1)) == "open"
+    assert seen == [1] and len((folder / "calls").read_text().splitlines()) == 3 and pauses == [0, 15, 30]
+    assert "-A open=Ansehen Titel Text" in (folder / "calls").read_text()
+    # never shown: not remembered as shown either
+    (folder / "fail").write_text("99")
+    assert um._notify("Titel", "Text", shown=lambda: seen.append(2)) == "" and seen == [1]
+
+
+def test_new_edition_is_offered_once(fake_notify, monkeypatch):
+    um, folder, _pauses = fake_notify
+
+    class Settings(dict):
+        def value(self, key, default, type=None):
+            return self.get(key, default)
+
+        def setValue(self, key, value):
+            self[key] = value
+
+        def sync(self):
+            pass
+
+    monkeypatch.setattr(um.editions, "available", lambda: um.editions.Edition(3, "", []))
+    monkeypatch.setattr(um, "is_live_session", lambda: False)
+    settings = Settings()
+    (folder / "fail").write_text("99")
+    um._offer_edition(settings)
+    assert "edition_offered" not in settings      # the desktop was not ready: again next time
+    (folder / "fail").write_text("0")
+    um._offer_edition(settings)
+    assert settings["edition_offered"] == 3
+    calls = (folder / "calls").read_text()
+    um._offer_edition(settings)
+    assert (folder / "calls").read_text() == calls
+
+
+def test_no_notifier_on_the_login_screen():
+    for unit in ("service", "timer", "path"):
+        with open(os.path.join(ROOT, "src", "data", "systemd", f"nova-update-notifier.{unit}"), encoding="utf-8") as fh:
+            assert "\nConditionUser=!@system\n" in fh.read()

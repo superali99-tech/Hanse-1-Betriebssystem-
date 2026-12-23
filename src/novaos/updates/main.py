@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 
 from PyQt6.QtCore import QProcess, Qt, QTimer, QUrl
@@ -581,21 +582,45 @@ def _restart_prompt() -> None:
         subprocess.Popen(["nova-updates"], start_new_session=True)
 
 
+def _notify(title: str, body: str, actions: dict[str, str] | None = None, shown=lambda: None) -> str:
+    """A notification; with actions it stays until it is answered (returns the chosen action).
+    Right after the login the desktop may not be ready yet, for example with a slow disk: then it
+    is tried again. shown() is called as soon as the notification really is on the screen."""
+    cmd = ["notify-send", "-a", _("Nova Updates"), "-i", "nova-updates", "-p"]
+    if actions:
+        cmd += ["-u", "critical", "-w"] + [part for key, text in actions.items() for part in ("-A", f"{key}={text}")]
+    for pause in (0, 15, 30, 60, 120):
+        time.sleep(pause)
+        try:
+            proc = subprocess.Popen([*cmd, title, body], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        except OSError:
+            return ""
+        with proc:
+            limit = threading.Timer(3600, proc.kill)   # reminded again later
+            limit.start()
+            number = proc.stdout.readline().strip()
+            if number:
+                shown()
+            answer = proc.stdout.read().strip()
+            limit.cancel()
+        if number:
+            return answer
+    return ""
+
+
 def _offer_edition(settings) -> None:
     new = None if is_live_session() else editions.available()
     if not new or settings.value("edition_offered", 0, type=int) >= new.number:
         return
-    settings.setValue("edition_offered", new.number)
-    settings.sync()
-    try:
-        res = subprocess.run(["notify-send", "-a", _("Nova Updates"), "-i", "nova-updates", "-u", "critical",
-                              "-A", "open=" + _("Take a look"), "-w", _("{name} is here").format(name=new.name),
-                              _("The new version of NovaOS is ready for you – free, and your files and apps stay.")],
-                             capture_output=True, text=True, timeout=3600)
-        if res.stdout.strip() == "open":
-            subprocess.Popen(["nova-updates"], start_new_session=True)
-    except (OSError, subprocess.TimeoutExpired):
-        pass
+
+    def shown() -> None:
+        settings.setValue("edition_offered", new.number)
+        settings.sync()
+
+    if _notify(_("{name} is here").format(name=new.name),
+               _("The new version of NovaOS is ready for you – free, and your files and apps stay."),
+               {"open": _("Take a look")}, shown) == "open":
+        subprocess.Popen(["nova-updates"], start_new_session=True)
 
 
 def notifier() -> int:
@@ -612,35 +637,29 @@ def notifier() -> int:
     if not settings.value("notify", True, type=bool):
         return 0
     result = scheduled.last_result()
-    seen = settings.value("last_result_seen", 0.0, type=float)
-    if result and result.get("time", 0) > seen:
-        settings.setValue("last_result_seen", float(result["time"]))
-        settings.sync()
-        if time.time() - result["time"] < 3 * 86400:
-            if result.get("ok"):
-                title, body = _("Updates installed"), _("NovaOS was updated at the last restart ({n} updates).").format(
-                    n=result.get("count", 0))
-            else:
-                title, body = _("Updates could not be installed"), _("Details are shown in Nova Updates.")
-            subprocess.run(["notify-send", "-a", _("Nova Updates"), "-i", "nova-updates", title, body],
-                           capture_output=True, timeout=30)
+    if result and result.get("time", 0) > settings.value("last_result_seen", 0.0, type=float):
+        def seen() -> None:
+            settings.setValue("last_result_seen", float(result["time"]))
+            settings.sync()
+
+        if time.time() - result["time"] > 3 * 86400:
+            seen()
+        elif result.get("ok"):
+            _notify(_("Updates installed"), _("NovaOS was updated at the last restart ({n} updates).").format(
+                n=result.get("count", 0)), shown=seen)
+        else:
+            _notify(_("Updates could not be installed"), _("Details are shown in Nova Updates."), shown=seen)
     prepared = scheduled.pending()
     if not prepared:
         _offer_edition(settings)
         return 0
     body = _("{n} updates are ready and will be installed when you restart. Please restart your PC so that "
              "NovaOS stays up to date.").format(n=prepared.get("count", 0))
-    try:
-        res = subprocess.run(["notify-send", "-a", _("Nova Updates"), "-i", "nova-updates", "-u", "critical",
-                              "-A", "restart=" + _("Restart now"), "-A", "open=" + _("Details"), "-w",
-                              _("Update available"), body], capture_output=True, text=True, timeout=3600)
-        action = res.stdout.strip()
-        if action == "restart":
-            _restart_prompt()
-        elif action == "open":
-            subprocess.Popen(["nova-updates"], start_new_session=True)
-    except (OSError, subprocess.TimeoutExpired):
-        pass
+    action = _notify(_("Update available"), body, {"restart": _("Restart now"), "open": _("Details")})
+    if action == "restart":
+        _restart_prompt()
+    elif action == "open":
+        subprocess.Popen(["nova-updates"], start_new_session=True)
     return 0
 
 

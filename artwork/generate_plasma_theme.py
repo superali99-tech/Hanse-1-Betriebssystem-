@@ -26,7 +26,7 @@ desktop widgets, tooltips, input fields and list highlights:
 * widgets/background - widgets on the desktop, menus of widgets; "blurred" is the glass
   variant, "blurred-mask" the shape of the blurred wallpaper behind it
 * widgets/plasmoidheading - only a fine line instead of the grey bars in popups
-* widgets/tooltip, widgets/viewitem, widgets/lineedit
+* widgets/tooltip, widgets/viewitem, widgets/lineedit, widgets/button
 
 Colours come from the colour scheme (classes ColorScheme-*), so light and dark
 mode work like Breeze. Run: python3 artwork/generate_plasma_theme.py
@@ -373,16 +373,38 @@ def highlights() -> str:
     return sh.svg()
 
 
+FIELD_R = 11           # text fields and buttons
+RING = 1e-8            # rings lie exactly on the edge: Plasma draws them larger by their margins
+
+
 def fields() -> str:
-    """Text fields, for example the search in the start menu."""
+    """Text fields, for example the search in the start menu and the password on the login screen."""
     sh = Sheet()
     looks = {"base": ("Text", 0.06, ("Text", 0.14)), "hover": ("Text", 0.0, ("Highlight", 0.55)),
              "focus": ("Text", 0.0, ("Highlight", 0.95)), "focusframe": ("Highlight", 0.0, ("Highlight", 0.95))}
     for name, (cls, alpha, edge) in looks.items():
-        frame(sh, name, 11, 0, paint(cls, alpha), paint(*edge), 1.0 if name == "base" else 1.5, side_len=20)
-        margins(sh, name, 6, 6, 8, 8)
+        frame(sh, name, FIELD_R, 0, paint(cls, alpha), paint(*edge), 1.0 if name == "base" else 1.5, side_len=20)
+        margins(sh, name, *((6, 6, 8, 8) if name == "base" else (RING,) * 4))
     sh.rect("hint-tile-center", 5, 5)
     sh.rect("hint-focus-over-base", 5, 5)
+    return sh.svg()
+
+
+def buttons() -> str:
+    """Buttons in popups, on the login and lock screen: round glass like the text fields."""
+    sh = Sheet()
+    looks = {"shadow": ("Text", 0.0, None), "normal": ("Text", 0.08, ("Text", 0.14)),
+             "hover": ("Text", 0.0, ("Highlight", 0.55)), "focus": ("Text", 0.0, ("Highlight", 0.95)),
+             "pressed": ("Highlight", 0.32, ("Highlight", 0.95)),
+             "toolbutton-hover": ("Highlight", 0.18, None), "toolbutton-focus": ("Text", 0.0, ("Highlight", 0.95)),
+             "toolbutton-pressed": ("Highlight", 0.32, None)}
+    for name, (cls, alpha, edge) in looks.items():
+        solid = name in ("normal", "pressed", "toolbutton-hover", "toolbutton-pressed")
+        frame(sh, name, FIELD_R, 0, paint(cls, alpha), paint(*edge) if edge else None,
+              1.0 if name == "normal" else 1.5, side_len=20)
+        margins(sh, name, *((RING if not solid else 4 if "tool" in name else 6,) * 4))   # as Breeze
+    frame(sh, "mask-normal", FIELD_R, 0, 'fill="#000000"', None, side_len=20)
+    sh.rect("hint-tile-center", 5, 5)
     return sh.svg()
 
 
@@ -455,6 +477,7 @@ def main() -> None:
         "widgets/plasmoidheading.svg": heading(),
         "widgets/viewitem.svg": highlights(),
         "widgets/lineedit.svg": fields(),
+        "widgets/button.svg": buttons(),
     }
     for rel, text in files.items():
         write(rel, text, OUT3)

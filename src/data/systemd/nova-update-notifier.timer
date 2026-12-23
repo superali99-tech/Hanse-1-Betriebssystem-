@@ -1,5 +1,7 @@
 [Unit]
 Description=NovaOS: remind to restart when updates are ready
+# not on the login screen (its user is a system user)
+ConditionUser=!@system
 
 [Timer]
 # shortly after login, then every 4 hours while updates wait for a restart

@@ -38,6 +38,10 @@ write_theme() {
 		printf '[Theme]\nname=%s\n' "$1" > "$CONF/plasmarc"
 	fi
 }
+if [ "$(theme_of_user)" = novaos3 ] && [ ! -d /usr/share/plasma/desktoptheme/novaos3 ]; then
+	write_theme novaos            # NovaOS 3 was removed again
+	rm -f "$STATE/look-3"         # and would set up its design anew
+fi
 if [ -d /usr/share/plasma/desktoptheme/novaos ] && [ "$(cat "$STATE/look-theme" 2>/dev/null)" != novaos ]; then
 	case "$(theme_of_user)" in
 		""|default|breeze-light|breeze-dark)

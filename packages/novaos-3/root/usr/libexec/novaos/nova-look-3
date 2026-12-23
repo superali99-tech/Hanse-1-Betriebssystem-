@@ -29,6 +29,10 @@ THEME = "novaos3"
 OLD_THEMES = ("", "default", "breeze-light", "breeze-dark", "novaos")
 IMAGE = ("Wallpaper", "org.kde.image", "General")
 LAYOUT = "plasma-org.kde.plasma.desktop-appletsrc"
+# the usual screens; the display scale makes them smaller for Plasma
+SCREENS = ("1280x720 1280x800 1366x768 1440x900 1600x900 1680x1050 1920x1080 1920x1200 2560x1080 2560x1440 "
+           "2560x1600 2880x1800 3440x1440 3840x2160")
+SCALES = (1, 1.25, 1.5, 1.75, 2)
 
 
 class Ini:
@@ -125,11 +129,27 @@ def new_wallpaper(ini: Ini, group: tuple[str, ...]) -> None:
         ini.set(group, "Image", WALLPAPER)
 
 
+def spots(width: int, height: int) -> dict[str, tuple[int, int, int, int]]:
+    """Places of the NovaOS widgets (as in the default layout of novaos-desktop)."""
+    x = (width - 480 - 32) // 16 * 16   # the desktop has a grid of 16
+    return {"calendar": (x, 32, 480, 288), "systemmonitor.cpu": (x, 336, 480, 208),
+            "weather": (x, 560, 480, 240) if height >= 950 else (x - 256, 32, 240, 240)}
+
+
+def usual_sizes() -> set[tuple[int, int]]:
+    """Sizes of the desktop with the usual screens and display scales."""
+    sizes = set()
+    for screen in SCREENS.split():
+        width, height = (int(n) for n in screen.split("x"))
+        sizes |= {(int(width / s + 0.5), int(height / s + 0.5)) for s in SCALES}
+    return {(w, h) for w, h in sizes if w >= 1000 and h >= 614}
+
+
 def place_widgets(ini: Ini, desktop: str) -> None:
     """Plasma did not store the places of the NovaOS default layout and put the widgets into the
     top left corner at the second login, on top of the icons. Only that case is repaired: nothing
-    but the NovaOS widgets, and the calendar exactly in the corner. (Same places as in the
-    default layout of novaos-desktop.)"""
+    but the NovaOS widgets, and the calendar exactly in the corner. Then the places for the other
+    usual screens are stored as well: Plasma would push the widgets on top of each other there."""
     group = ("Containments", desktop)
     plugins = applets(ini, desktop)
     ids = {plugin.removeprefix("org.kde.plasma."): i for i, plugin in plugins.items()}
@@ -144,22 +164,25 @@ def place_widgets(ini: Ini, desktop: str) -> None:
         if not size or f"Applet-{calendar}:0,0," not in (ini.get(group, key) or ""):
             continue
         width, height = int(size[1]), int(size[2])
-        if width >= 1000 and height >= 700:
-            x = (width - 480 - 32) // 16 * 16   # the desktop has a grid of 16
-            places[key] = {"calendar": (x, 32, 480, 288), "systemmonitor.cpu": (x, 336, 480, 208),
-                           "weather": (x, 560, 480, 240) if height >= 950 else (x - 256, 32, 240, 240)}
+        if width >= 1000 and height >= 614:
+            places[key] = spots(width, height)
     if not places:
         return
+    now = list(places)[-1]
+    for width, height in sorted(usual_sizes()):
+        if f"ItemGeometries-{width}x{height}" not in keys:
+            places[f"ItemGeometries-{width}x{height}"] = spots(width, height)
     if "systemmonitor.cpu" in ids:   # becomes "Nova System", which shows the memory as well
         cpu = group + ("Applets", ids["systemmonitor.cpu"])
         ini.remove(cpu, itself=False)
         ini.set(cpu, "plugin", SYSTEM)
         if "systemmonitor.memory" in ids:
             ini.remove(group + ("Applets", ids.pop("systemmonitor.memory")))
-    for key, spots in places.items():
-        value = "".join("Applet-%s:%d,%d,%d,%d,0;" % (ids[k], *spots[k]) for k in spots if k in ids)
+    for key, where in places.items():
+        value = "".join("Applet-%s:%d,%d,%d,%d,0;" % (ids[k], *where[k]) for k in where if k in ids)
         ini.set(group, key, value)
-        ini.set(group, "ItemGeometriesHorizontal", value)
+        if key == now:
+            ini.set(group, "ItemGeometriesHorizontal", value)
 
 
 def upgrade_layout(text: str) -> str:

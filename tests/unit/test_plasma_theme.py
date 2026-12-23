@@ -61,3 +61,24 @@ def test_generated_files_are_current():
         assert fh.read() == gen.tasks()
     with open(os.path.join(THEME, "widgets", "panel-background.svg"), encoding="utf-8") as fh:
         assert fh.read() == gen.panel(opaque=False)
+
+
+def test_fields_and_buttons_of_novaos3():
+    """Plasma draws hover and focus rings larger by their margins: they must not have any."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("gen", os.path.join(ROOT, "artwork", "generate_plasma_theme.py"))
+    gen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gen)
+    folder = os.path.join(ROOT, "packages", "novaos-3", "root", "usr", "share", "plasma", "desktoptheme", "novaos3", "widgets")
+    states = {"lineedit": ({"base": 6}, ("hover", "focus", "focusframe")),
+              "button": ({"normal": 6, "pressed": 6, "toolbutton-hover": 4, "toolbutton-pressed": 4},
+                         ("shadow", "hover", "focus", "toolbutton-focus"))}
+    for name, (areas, rings) in states.items():
+        with open(os.path.join(folder, name + ".svg"), encoding="utf-8") as fh:
+            text = fh.read()
+        assert text == {"lineedit": gen.fields, "button": gen.buttons}[name]()
+        have = dict(re.findall(r'<\w+ id="([^"]+)"[^>]*?height="([^"]+)"', text))
+        for state in (*areas, *rings):
+            assert {f"{state}-{part}" for part in PARTS} <= set(re.findall(r'\sid="([^"]+)"', text)), state
+            assert float(have[f"{state}-hint-top-margin"]) == areas.get(state, gen.RING), state

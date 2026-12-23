@@ -1,5 +1,7 @@
 [Unit]
 Description=NovaOS update notification
+# not on the login screen (its user is a system user)
+ConditionUser=!@system
 After=graphical-session.target
 
 [Service]
