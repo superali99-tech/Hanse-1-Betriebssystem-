@@ -38,9 +38,17 @@ normalen Update und gilt für alle NovaOS-Versionen, der Rest im neuen Paket `no
   „Breeze“ und „Breeze Dunkel“ – ein Klick darauf hätte das NovaOS-Design ersetzt. Mit NovaOS 3 mit echten Vorschaubildern.
 * **Nova Task Manager:** Status auf Deutsch („läuft“, „wartet“), „Lesen/Schreiben“ statt „R/W“, Zahlen mit Komma, keine
   abgeschnittenen Spaltentitel.
-* **Ein Fenster pro App:** Nova Task Manager und Nova Updates öffnen kein zweites Fenster mehr, sondern holen das offene
-  nach vorne.
-* **Nova-Apps:** kein schwarzer Streifen mehr neben der Bildlaufleiste.
+* **Installationen laufen immer zu Ende:** Wird das Fenster von Nova Updates, Nova Store oder Nova Disk mitten in der Arbeit
+  geschlossen, geht sie weiter. Eine Meldung sagt das, und das Fenster kommt mit dem Ergebnis zurück. Die Installation
+  gehört nicht mehr zur Anmeldung (eigener Bereich `nova-apt-….scope` in systemd).
+  Behoben: Bisher blieb dabei ein Paket halb installiert, und danach ließ sich kein Update mehr installieren.
+* **Reparatur nach einem Stromausfall** (`nova-repair`, `novaos-repair.service`): Eine unterbrochene Installation wird beim
+  nächsten Start von selbst zu Ende gebracht, auch wenn der Strom mitten in den Dateien eines Pakets weg war. Läuft gerade
+  eine andere Installation, warten Nova Updates und Nova Store und machen danach weiter.
+* **Ein Fenster pro App:** Nova Task Manager, Nova Updates, Nova Store und Nova Disk öffnen kein zweites Fenster mehr,
+  sondern holen das offene nach vorne.
+* **Nova-Apps:** kein schwarzer Streifen mehr neben der Bildlaufleiste. Behoben: Einige Nova-Apps stürzten beim Schließen
+  unbemerkt ab.
 
 **Mit NovaOS 3 (Paket `novaos-3`):**
 

@@ -1,0 +1,12 @@
+# When the computer is switched off, systemd-logind writes "The system will power off now!" to every text screen.
+# The desktop has just closed, so the English text is all there is to see until the NovaOS shutdown screen appears.
+[Unit]
+Description=NovaOS: no text on the screen when the computer is switched off
+After=systemd-logind.service
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/bin/busctl --timeout=10 set-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager EnableWallMessages b false
+
+[Install]
+WantedBy=graphical.target

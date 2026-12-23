@@ -14,6 +14,8 @@ if [ "$1" = configure ]; then
 		systemctl enable novaos-update-check.timer >/dev/null 2>&1 || true
 		# Complete an installation that a power failure has cut off
 		systemctl enable novaos-repair.service >/dev/null 2>&1 || true
+		# No text on the screen between the desktop and the shutdown screen
+		systemctl enable novaos-quiet-shutdown.service >/dev/null 2>&1 || true
 		if [ -d /run/systemd/system ]; then
 			systemctl daemon-reload >/dev/null 2>&1 || true
 			systemctl start novaos-update-check.timer >/dev/null 2>&1 || true

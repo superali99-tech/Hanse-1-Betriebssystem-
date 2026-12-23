@@ -111,6 +111,19 @@ def notify(title: str, text: str, icon: str = "") -> None:
         pass
 
 
+def _session_ends() -> bool:
+    """The desktop is being closed: log out, restart or switch off."""
+    from PyQt6.QtDBus import QDBus, QDBusConnection, QDBusMessage
+
+    bus = QDBusConnection.sessionBus()
+    if not bus.isConnected():
+        return False
+    ask = QDBusMessage.createMethodCall("org.kde.ksmserver", "/KSMServer", "org.kde.KSMServerInterface", "isShuttingDown")
+    ask.setAutoStartService(False)
+    answer = bus.call(ask, QDBus.CallMode.Block, 2000)
+    return answer.type() == QDBusMessage.MessageType.ReplyMessage and answer.arguments() == [True]
+
+
 def goes_on(window: QWidget, event, busy: bool, title: str, text: str) -> bool:
     """For ``closeEvent``. While something is being installed (``busy``) closing only hides the window: the
     work goes on, and a message (``title``, ``text``) says so. ``back_again`` when it is done."""
@@ -118,17 +131,18 @@ def goes_on(window: QWidget, event, busy: bool, title: str, text: str) -> bool:
     if busy:
         event.ignore()
         window.hide()
-        notify(title, text)
+        if not _session_ends():   # otherwise NovaOS itself says that it waits (plasma-workspace/shutdown)
+            notify(title, text)
     return busy
 
 
 def back_again(window: QWidget, show: bool = True) -> None:
     """The work is done. If the window was closed in the meantime, it comes back with the result, or
-    the program ends (``show=False``)."""
+    the program ends (``show=False``, or when the desktop is being closed)."""
     if window.isVisible():
         return
     QApplication.setQuitOnLastWindowClosed(True)
-    if show:
+    if show and not _session_ends():
         to_front(window)
     else:
         QApplication.quit()
