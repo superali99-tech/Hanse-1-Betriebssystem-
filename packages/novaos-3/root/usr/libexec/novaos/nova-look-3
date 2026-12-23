@@ -146,11 +146,32 @@ def usual_sizes() -> set[tuple[int, int]]:
     return {(w, h) for w, h in sizes if w >= 1000 and h >= 614}
 
 
+def positions(value: str | None) -> dict[str, list[int]]:
+    """Places as Plasma stores them ("Applet-2:0,32,480,288,0;...") -> id: [x, y, width]."""
+    return {i: [round(float(n)) for n in place.split(",")]
+            for i, place in re.findall(r"Applet-(\d+):([\d.]+,[\d.]+,[\d.]+)", value or "")}
+
+
+def in_corner(at: dict[str, list[int]], ids: dict[str, str]) -> bool:
+    """Plasma did not store the places of the older NovaOS layouts and put the widgets into the top
+    left corner at the second login, on top of the icons."""
+    return at.get(ids["calendar"], [1])[:2] == [0, 0]
+
+
+def as_in_novaos_2(at: dict[str, list[int]], ids: dict[str, str], width: int, height: int) -> bool:
+    """At their places in the default layout; Plasma makes a widget a little wider if its text needs that."""
+    new = spots(width, height)
+    x, y, w, _ = new["systemmonitor.cpu"]
+    default = {"calendar": [new["calendar"]], "systemmonitor.cpu": [(x, y, w // 2)],
+               "systemmonitor.memory": [(x + w // 2, y, w // 2)], "weather": [new["weather"], (x, y + 272, w)]}
+    return "systemmonitor.memory" in ids and all(
+        any(at.get(i, [])[:2] == [*place[:2]] and 0 <= at[i][2] - place[2] <= 64 for place in default[k])
+        for k, i in ids.items())
+
+
 def place_widgets(ini: Ini, desktop: str) -> None:
-    """Plasma did not store the places of the NovaOS default layout and put the widgets into the
-    top left corner at the second login, on top of the icons. Only that case is repaired: nothing
-    but the NovaOS widgets, and the calendar exactly in the corner. Then the places for the other
-    usual screens are stored as well: Plasma would push the widgets on top of each other there."""
+    """The NovaOS widgets go to their new places - only those that nobody has moved. The places for the
+    other usual screens are stored as well: Plasma would push the widgets on top of each other there."""
     group = ("Containments", desktop)
     plugins = applets(ini, desktop)
     ids = {plugin.removeprefix("org.kde.plasma."): i for i, plugin in plugins.items()}
@@ -159,17 +180,22 @@ def place_widgets(ini: Ini, desktop: str) -> None:
                                                                "systemmonitor.memory"}:
         return
     keys = [line.partition("=")[0] for name, lines in ini.groups if name == group for line in lines]
-    places = {}
+    places, now, corner = {}, "", ""
     for key in keys:
         size = re.fullmatch(r"ItemGeometries-(\d+)x(\d+)", key)
-        if not size or f"Applet-{calendar}:0,0," not in (ini.get(group, key) or ""):
+        width, height = (int(size[1]), int(size[2])) if size else (0, 0)
+        if width < 1000 or height < 614:
             continue
-        width, height = int(size[1]), int(size[2])
-        if width >= 1000 and height >= 614:
+        at = positions(ini.get(group, key))
+        if in_corner(at, ids) or as_in_novaos_2(at, ids, width, height):
             places[key] = spots(width, height)
-    if not places:
+            if in_corner(at, ids):
+                corner = key
+            if ini.get(group, key) == ini.get(group, "ItemGeometriesHorizontal"):   # the last screen
+                now = key
+    now = now or corner
+    if not now:
         return
-    now = list(places)[-1]
     for width, height in sorted(usual_sizes()):
         if f"ItemGeometries-{width}x{height}" not in keys:
             places[f"ItemGeometries-{width}x{height}"] = spots(width, height)

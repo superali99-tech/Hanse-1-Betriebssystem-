@@ -187,6 +187,34 @@ def test_places_on_other_screens():
     assert "ItemGeometries-1366x768=Applet-2:16,160,416,288,0;\n" in look.upgrade_layout(own)
 
 
+def novaos_2_places(width, height, tall=256):
+    """The default layout of NovaOS 2 (org.kde.plasma.desktop-layout.js), as Plasma stores it."""
+    x = 16 * ((width - 512) // 16)
+    weather = (x, 608, 480, 240) if height >= 950 else (x - 256, 32, 240, 240)
+    spots = {2: (x, 32, 480, 288), 4: (x, 336, 240, tall), 5: (x + 240, 336, 240, tall), 3: weather}
+    return "".join("Applet-%d:%d,%d,%d,%d,0;" % (i, *spot) for i, spot in spots.items())
+
+
+@pytest.mark.parametrize("tall", [256, 208])    # 208: NovaOS 3 was removed and is installed again
+def test_widgets_of_a_new_novaos_2_user(tall):
+    """Since the places are stored, the widgets of a new user are not in the corner any more."""
+    lines = [f"ItemGeometries-{w}x{h}={novaos_2_places(w, h, tall)}" for w, h in sorted(look.usual_sizes())]
+    lines += ["ItemGeometriesHorizontal=" + novaos_2_places(1366, 768, tall)]
+    layout = re.sub(r"(?m)^ItemGeometries-.*\nItemGeometriesHorizontal=.*$", "\n".join(lines), LAYOUT, count=1)
+    assert layout != LAYOUT
+    if tall == 256:    # Plasma needs more room for the text of the memory widget on the screen in use
+        layout = layout.replace("Applet-5:1088,336,240,", "Applet-5:1088,336,272,")
+    ini, group = look.Ini(look.upgrade_layout(layout)), ("Containments", "1")
+    same = look.Ini(look.upgrade_layout(LAYOUT.replace("1920x1080", "1366x768")))
+    for key in [f"ItemGeometries-{w}x{h}" for w, h in look.usual_sizes()] + ["ItemGeometriesHorizontal"]:
+        assert ini.get(group, key) == same.get(group, key), key
+    assert ini.get(group + ("Applets", "4"), "plugin") == look.SYSTEM and "[Applets][5]" not in ini.text()
+    # one widget moved on the screen in use: the user arranged them, nothing changes
+    moved = layout.replace("Applet-5:1088,336,", "Applet-5:16,336,")
+    assert moved != layout and look.SYSTEM not in look.upgrade_layout(moved)
+    assert "Applet-5:16,336" in look.upgrade_layout(moved)
+
+
 def test_windows_key_a():
     one, two = look.Ini("[activities]\na=Standard\n"), look.Ini("[activities]\na=Standard\nb=Arbeit\n")
     plasma = "[plasmashell]\nnext activity=Meta+A,none,Zwischen Aktivitäten wechseln\nx=Meta+X,none,X\n"
@@ -544,6 +572,7 @@ def test_back_to_novaos_2(tmp_path, removed, file):
     for folder in ("wallpapers/NovaNebula", "plasma/desktoptheme/novaos", "novaos"):
         (share / folder).mkdir(parents=True)
     if not removed:
+        (share / "plasma/plasmoids/org.novaos.controlcenter").mkdir(parents=True)
         (share / "wallpapers/NovaSupernova").mkdir()
         (share / "plasma/desktoptheme/novaos3").mkdir()
     (share / "novaos/edition").write_text("2\n")
@@ -554,6 +583,8 @@ def test_back_to_novaos_2(tmp_path, removed, file):
     for name, text in {"look-3": "1", "look-edition": "2", "look-version": "4", "look-theme": "novaos"}.items():
         (state / name).write_text(text + "\n")
     (conf / file).write_text("[Theme]\nname=novaos3\n")     # the second one: chosen in the settings
+    layout = conf / "plasma-org.kde.plasma.desktop-appletsrc"
+    layout.write_text(look.upgrade_layout(LAYOUT))
     for name, text in {"busctl": f'[ "$2" = call ] && echo "$@" >> {tmp_path}/plasma', "kreadconfig6": f"echo '{look.LOCK_SCREEN}'",
                        "kwriteconfig6": f'echo "$@" >> {tmp_path}/lock; exit 1', "plasma-apply-desktoptheme": "exit 1"}.items():
         (tools / name).write_text(f"#!/bin/sh\n{text}\n")
@@ -563,7 +594,9 @@ def test_back_to_novaos_2(tmp_path, removed, file):
                    env={"HOME": str(home), "PATH": f"{tools}:/usr/bin:/bin"})
     if removed:
         assert "name=novaos\n" in (conf / file).read_text() and not (state / "look-3").exists()
-        assert '(true && img.indexOf("NovaSupernova") >= 0)' in (tmp_path / "plasma").read_text()
+        plasma = (tmp_path / "plasma").read_text()
+        assert '(true && img.indexOf("NovaSupernova") >= 0)' in plasma
+        assert 'widgets("org.novaos.system")' in plasma and 'widgets("org.novaos.controlcenter")' in plasma
         assert "NovaNebula" in (tmp_path / "lock").read_text() and (state / "look-edition").read_text() == "2\n"
     else:
         assert "novaos3" in (conf / "plasmarc").read_text() and not (tmp_path / "plasma").exists()

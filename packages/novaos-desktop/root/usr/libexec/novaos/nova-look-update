@@ -66,7 +66,11 @@ if [ "$EDITION" = 2 ] && [ -d /usr/share/wallpapers/NovaNebula ] && \
 		[ "$(cat "$STATE/look-edition" 2>/dev/null)" != 2 ]; then
 	need_wall=1
 fi
-[ $need_look = 1 ] || [ $need_wall = 1 ] || exit 0
+need_back=0     # NovaOS 3 was removed again, but its widgets are still on the desktop
+[ -d /usr/share/plasma/plasmoids/org.novaos.controlcenter ] ||
+	! grep -qE '^plugin=org\.novaos\.(controlcenter|system)$' "$CONF/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null ||
+	need_back=1
+[ $need_look = 1 ] || [ $need_wall = 1 ] || [ $need_back = 1 ] || exit 0
 command -v busctl >/dev/null 2>&1 || exit 0
 WALL_SCRIPT='var ds = desktops();
 for (var i = 0; i < ds.length; i++) {
@@ -101,8 +105,64 @@ for (var i = 0; i < ps.length; i++) {
     var gu = (typeof gridUnit !== "undefined") ? gridUnit : 18;
     p.height = 2 * Math.floor(gu * 3.3 / 2);
 }'
+# The control center leaves the taskbar and its icons (network, sound ...) come out from behind the
+# arrow again; "Nova System" becomes processor and memory of NovaOS 2, side by side in its place.
+BACK_SCRIPT='var quick = ["networkmanagement", "volume", "bluetooth", "battery", "brightness", "mediacontroller"];
+panels().forEach(function (p) {
+    p.widgets("org.novaos.controlcenter").forEach(function (w) {
+        w.remove();
+        p.widgets("org.kde.plasma.systemtray").forEach(function (t) {
+            t.currentConfigGroup = [];
+            var tray = desktopById(t.readConfig("SystrayContainmentId"));
+            if (!tray) {
+                return;
+            }
+            tray.currentConfigGroup = ["General"];
+            tray.writeConfig("hiddenItems", String(tray.readConfig("hiddenItems", "")).split(",").filter(function (x) {
+                return x && quick.indexOf(x.replace("org.kde.plasma.", "")) < 0;
+            }));
+            tray.reloadConfig();
+        });
+    });
+});
+desktops().forEach(function (d) {
+    d.widgets("org.novaos.system").forEach(function (w) {
+        d.currentConfigGroup = [];
+        var place = new RegExp("Applet-" + w.id + ":([0-9.]+,[0-9.]+,[0-9.]+),").exec(d.readConfig("ItemGeometriesHorizontal", ""));
+        d.writeConfig("NovaSystemPlace", w.id + "," + (place ? place[1] : "32,336,480"));
+        w.remove();
+    });
+});'
+# ... in a second step, when Plasma has cleared the place
+BACK_SCRIPT2='desktops().forEach(function (d) {
+    d.currentConfigGroup = [];
+    var old = String(d.readConfig("NovaSystemPlace", "")).split(",").map(Number);    // id, x, y, width
+    if (old.length < 4) {
+        return;
+    }
+    d.writeConfig("NovaSystemPlace", "");
+    var half = function (x, width, i) {
+        return Number(x) + i * width / 2;
+    };
+    var ids = ["cpu", "memory"].map(function (name, i) {
+        return d.addWidget("org.kde.plasma.systemmonitor." + name, half(old[1], old[3], i), old[2], old[3] / 2, 208).id;
+    });
+    d.currentConfigGroup = [];
+    d.configKeys.forEach(function (key) {      // the places on other screens
+        if (key.indexOf("ItemGeometries") == 0) {
+            d.writeConfig(key, String(d.readConfig(key, "")).replace(
+                new RegExp("Applet-" + old[0] + ":([0-9.]+),([0-9.]+),([0-9.]+),[^;]*;"), function (all, x, y, width) {
+                    return ids.map(function (id, i) {
+                        return "Applet-" + id + ":" + [half(x, width, i), y, width / 2, 208, 0].join(",") + ";";
+                    }).join("");
+                }));
+        }
+    });
+});'
 SCRIPT=""
 [ $need_look = 1 ] && SCRIPT="$LOOK_SCRIPT"
+[ $need_back = 1 ] && SCRIPT="$SCRIPT
+$BACK_SCRIPT"
 [ $need_wall = 1 ] && SCRIPT="$SCRIPT
 $WALL_SCRIPT"
 
@@ -126,6 +186,10 @@ i=0
 while [ $i -lt 30 ]; do
 	if busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$SCRIPT" >/dev/null 2>&1; then
 		mkdir -p "$STATE"
+		if [ $need_back = 1 ]; then
+			sleep 2
+			busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$BACK_SCRIPT2" >/dev/null 2>&1
+		fi
 		if [ $need_look = 1 ]; then
 			busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true
 			echo "$VERSION" > "$STATE/look-version"
