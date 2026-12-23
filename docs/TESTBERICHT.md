@@ -187,11 +187,14 @@ Getestet mit den fertigen Paketen aus einem lokalen, signierten Update-Kanal in 
 |---|---|---|
 | Normales Update von NovaOS 2 (0.1.1.102) | ✅ | 6 Pakete, bleibt NovaOS 2; NovaOS 3 wird danach angeboten |
 | Karte „NovaOS 3 holen“ mit der Maus, Passwortfenster, Download | ✅ | virtueller Computer |
+| Knöpfe in den Meldungen: „Ansehen“, „Details“, „Jetzt neu starten“ | ⚠️ → behoben | taten auf dem virtuellen Computer nichts: Das Fenster wurde zusammen mit dem Hinweis-Dienst sofort wieder geschlossen, der Neustart-Dialog wurde nicht abgewartet → jetzt öffnet sich das Fenster, und der Dialog zählt 30 Sekunden herunter |
 | „Neu starten und installieren“ → Installation beim Neustart | ✅ | „NovaOS 3 wird installiert – 42 %“, danach startet das System selbst neu; `dpkg --audit` leer, keine fehlgeschlagenen Systemdienste |
 | Erinnerung an den Neustart | ⚠️ → behoben | kam auch, wenn das Update-Fenster schon offen war („1 Updates sind bereit“) → jetzt nur bei geschlossenem Fenster und mit Namen: „NovaOS 3 ist bereit“ |
 | Meldung „NovaOS 3 ist da“ | ⚠️ → behoben | auf langsamen PCs ohne Knopf, weil der Benachrichtigungsdienst noch nicht bereit war → es wird gewartet |
+| Meldung nach der Installation | ⚠️ → behoben | „Updates installiert (1 Updates)“ → „NovaOS 3 ist installiert“; alle Texte mit Zahlen haben eine Form für 1 |
 | Direkt von NovaOS 1 zu NovaOS 3 | ✅ | die Karte bietet immer die neueste Version an |
-| Späteres Update, wenn NovaOS 3 schon da ist | ✅ | |
+| Späteres Update, wenn NovaOS 3 schon da ist | ✅ | mit der Maus: „Nach Updates suchen“ → „7 Updates verfügbar“ → „Alle Updates installieren“ |
+| Angezeigte Zeit der letzten Suche | ⚠️ → behoben | war das Datum der Liste auf dem Server, nicht die Zeit der Suche |
 | NovaOS 3 wieder entfernen | ⚠️ → behoben | ließ Fehlerkästen auf dem Schreibtisch → Bild, Dock, Statussymbole, Prozessor- und Speicheranzeige von NovaOS 2 kommen bei der nächsten Anmeldung zurück; NovaOS 3 erneut installieren klappt |
 
 **Start, Anmeldung, Schreibtisch**
@@ -207,6 +210,7 @@ Getestet mit den fertigen Paketen aus einem lokalen, signierten Update-Kanal in 
 | Eigenes Hintergrundbild, selbst angeordnete Anzeigen, eigenes Plasma-Design | ✅ | bleiben unverändert (Unit-Tests) |
 | Hell und dunkel wechseln: Kontrollzentrum, Willkommenskarte, Systemeinstellungen | ⚠️ → behoben | die erste Seite der Systemeinstellungen bot „Breeze“ an → jetzt „NovaOS“ und „NovaOS Dunkel“ |
 | „Nova System“: Prozessor, Speicher, Festplatte | ✅ | ein Klick öffnet den Nova Task Manager |
+| Zweiter Klick, Doppelklick, Klick während das Fenster noch aufgeht | ⚠️ → behoben | auf dem langsamen virtuellen Computer öffneten sich drei Task Manager → es bleibt bei einem Fenster, und es kommt nach vorne (auch Nova Updates); fünf Starts im selben Moment als Unit-Test |
 | Taskleiste am linken Rand und zurück | ⚠️ | die Anzeigen auf dem Schreibtisch rutschen dabei teilweise über den rechten Rand; steht die Leiste wieder unten, stimmt alles |
 
 **Nova Kontrollzentrum**
@@ -239,8 +243,7 @@ abgeschnittene Spaltentitel. **Unit-Tests:** 208 bestanden ✅.
 neuer Geräte, echter Akku und echte Bildschirmhelligkeit, echte Lautsprecher und Mikrofone, Start eines wirklich
 verschlüsselten Laufwerks (nur die Anzeige des Passwortfelds), Aufwachen aus der Bereitschaft.
 
-**Bekannte Kleinigkeiten:** Das Wetter zeigt „Einrichten …“, bis ein Ort gewählt ist. Jeder Klick auf „Nova System“
-öffnet ein weiteres Fenster des Task Managers.
+**Bekannte Kleinigkeiten:** Das Wetter zeigt „Einrichten …“, bis ein Ort gewählt ist.
 
 ### PC-Update-Kanal: Update von 0.1.0 (26.11.2026)
 
