@@ -513,3 +513,19 @@ def test_window_open(tmp_path):
         finally:
             proc.kill()
             proc.wait()
+
+
+def test_numbers_and_task_manager_in_german():
+    from novaos.common.i18n import number
+    assert number(1.25, lang="de") in ("1,2", "1,3") and number(0.5, 2, "de") == "0,50" and number(1.5, lang="en") == "1.5"
+    tm = pytest.importorskip("novaos.taskmanager.main")
+    from PyQt6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    assert set(tm.ProcessModel.STATUS) >= {"running", "sleeping", "idle", "stopped", "zombie", "disk-sleep"}
+    model = tm.ProcessModel()
+    model.refresh()
+    assert model.rows and not {row[5] for row in model.rows} & {"sleeping", "disk-sleep", "zombie"}
+    page = tm.ProcessesTab()
+    for column, title in enumerate(tm.ProcessModel.COLUMNS):
+        assert page.view.columnWidth(column) > page.view.fontMetrics().horizontalAdvance(title)
+    app.processEvents()

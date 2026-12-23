@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
 )
 
 from novaos.common import style
+from novaos.common.i18n import number
 
 
 class FlowLayout(QLayout):
@@ -239,9 +240,9 @@ def vbox(*widgets, spacing: int = 8, margins=(0, 0, 0, 0)) -> QVBoxLayout:
 def human_size(num: float) -> str:
     for unit in ("B", "KB", "MB", "GB", "TB"):
         if abs(num) < 1024 or unit == "TB":
-            return f"{num:.0f} {unit}" if unit in ("B", "KB") else f"{num:.1f} {unit}"
+            return f"{number(num, 0 if unit in ('B', 'KB') else 1)} {unit}"
         num /= 1024
-    return f"{num:.1f} TB"
+    return f"{number(num)} TB"
 
 
 __all__ = [

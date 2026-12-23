@@ -48,3 +48,9 @@ def set_language(lang: str) -> None:
         _catalog = importlib.import_module(f"novaos.locale.{lang}").MESSAGES
     else:
         _catalog = {}
+
+
+def number(value: float, digits: int = 1, lang: str | None = None) -> str:
+    """A number with the decimal sign of the session language (German: 1,5)."""
+    text = f"{value:.{digits}f}"
+    return text.replace(".", ",") if (lang or LANG) == "de" else text

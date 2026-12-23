@@ -34,7 +34,7 @@ from PyQt6.QtWidgets import (
 
 from novaos.common import style
 from novaos.common.app import create_app, themed_icon
-from novaos.common.i18n import _
+from novaos.common.i18n import _, number
 from novaos.common.widgets import human_size
 
 INTERVAL_MS = 2000
@@ -44,6 +44,9 @@ HISTORY = 60
 # ------------------------------------------------------------------ processes
 class ProcessModel(QAbstractTableModel):
     COLUMNS = [_("Name"), _("PID"), _("User"), _("CPU %"), _("Memory"), _("Status")]
+    STATUS = {"running": _("running"), "sleeping": _("waiting"), "idle": _("waiting"), "parked": _("waiting"),
+              "disk-sleep": _("waiting for the drive"), "stopped": _("paused"), "tracing-stop": _("paused"),
+              "zombie": _("ended"), "dead": _("ended")}
 
     def __init__(self):
         super().__init__()
@@ -65,7 +68,7 @@ class ProcessModel(QAbstractTableModel):
             mem = p.info["memory_info"].rss if p.info["memory_info"] else 0
             name = p.info["name"] or "?"
             cmd = " ".join(p.info["cmdline"] or [])
-            rows.append((name, pid, p.info["username"] or "", cpu, mem, p.info["status"] or "", cmd))
+            rows.append((name, pid, p.info["username"] or "", cpu, mem, self.STATUS.get(p.info["status"], p.info["status"] or ""), cmd))
         for pid in list(self._procs):
             if pid not in seen:
                 del self._procs[pid]
@@ -89,7 +92,7 @@ class ProcessModel(QAbstractTableModel):
         col = index.column()
         if role == Qt.ItemDataRole.DisplayRole:
             if col == 3:
-                return f"{row[3]:.1f}"
+                return number(row[3])
             if col == 4:
                 return human_size(row[4])
             return str(row[col])
@@ -138,6 +141,9 @@ class ProcessesTab(QWidget):
         self.view.setAlternatingRowColors(True)
         self.view.setShowGrid(False)
         self.view.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for column, title in enumerate(ProcessModel.COLUMNS):     # wide enough for the title and the sort arrow
+            width = self.view.fontMetrics().horizontalAdvance(title) + 44
+            self.view.setColumnWidth(column, max(self.view.columnWidth(column), width))
         lay.addWidget(self.view, 1)
         bottom = QHBoxLayout()
         self.summary = QLabel()
@@ -299,7 +305,7 @@ class PerformanceTab(QScrollArea):
         except Exception:  # noqa: BLE001
             freq = None
         self.cpu_name = _cpu_model()
-        self.cpu_freq = f" · {freq.max / 1000:.1f} GHz" if freq and freq.max else ""
+        self.cpu_freq = f" · {number(freq.max / 1000)} GHz" if freq and freq.max else ""
         self._net = psutil.net_io_counters()
         self._disk = psutil.disk_io_counters()
         self._t = time.monotonic()
@@ -315,7 +321,7 @@ class PerformanceTab(QScrollArea):
         self.cpu.value.setText(f"<b>{cpu:.0f} %</b>")
         load = os.getloadavg()
         self.cpu.detail.setText(f"{self.cpu_name}{self.cpu_freq} · {psutil.cpu_count()} " + _("threads")
-                                + f" · {_('Load')}: {load[0]:.2f} {load[1]:.2f} {load[2]:.2f}")
+                                + f" · {_('Load')}: {' '.join(number(x, 2) for x in load)}")
         vm, sw = psutil.virtual_memory(), psutil.swap_memory()
         self.mem.graph.push(vm.percent, sw.percent)
         self.mem.value.setText(f"<b>{vm.percent:.0f} %</b>")

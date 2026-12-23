@@ -22,7 +22,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from novaos.common.i18n import LANG, _
+from novaos.common.i18n import LANG, _, number
 from novaos.common.widgets import StarRating, human_size, rounded_pixmap
 from novaos.store import permissions, worker
 from novaos.store.appstream import AppInfo
@@ -223,7 +223,7 @@ class DetailsPage(QWidget):
         if rating and rating.total:
             self.stars.set_rating(rating.average)
             self.stars.show()
-            self.rating_text.setText(f"{rating.average:.1f} · " + _("{n} ratings").format(n=rating.total))
+            self.rating_text.setText(f"{number(rating.average)} · " + _("{n} ratings").format(n=rating.total))
         else:
             self.stars.hide()
             self.rating_text.setText(_("No ratings yet") if self.c.ratings_enabled else "")

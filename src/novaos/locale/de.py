@@ -571,4 +571,10 @@ MESSAGES = {
     'Installed: {name}': 'Installiert: {name}',
     'Finishing …': 'Wird abgeschlossen …',
     'Downloading file {n} of {total}': 'Datei {n} von {total} wird heruntergeladen',
+    # Nova Task Manager: what a program is doing
+    "running": "läuft",
+    "waiting": "wartet",
+    "waiting for the drive": "wartet auf das Laufwerk",
+    "paused": "angehalten",
+    "ended": "beendet",
 }
