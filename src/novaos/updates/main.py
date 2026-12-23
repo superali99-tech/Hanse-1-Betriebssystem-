@@ -103,8 +103,9 @@ def novaos_build() -> str:
     return __version__
 
 
-def whatsnew(path: str | None = None, german: bool | None = None) -> list[str]:
-    """Lines "Deutsch|English" of the newest NovaOS changes (comments start with #)."""
+def whatsnew(path: str | None = None, german: bool | None = None, have: int | None = None) -> list[str]:
+    """Lines "Deutsch|English" of the newest NovaOS changes (comments start with #). A line that
+    ends with "|<3" is for computers that do not have NovaOS 3 yet."""
     path = path or WHATSNEW
     if german is None:
         german = (os.environ.get("LANGUAGE") or os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES")
@@ -116,7 +117,9 @@ def whatsnew(path: str | None = None, german: bool | None = None) -> list[str]:
                 line = line.strip()
                 if not line or line.startswith("#"):
                     continue
-                de, _sep, en = line.partition("|")
+                de, en, only = (line.split("|") + ["", ""])[:3]
+                if only.startswith("<") and (edition() if have is None else have) >= int(only[1:]):
+                    continue
                 items.append((de if german or not en else en).strip())
     except OSError:
         pass

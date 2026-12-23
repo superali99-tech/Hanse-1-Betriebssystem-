@@ -15,9 +15,12 @@ Item {
     readonly property bool known: value !== undefined && value !== null && !isNaN(Number(value))
     readonly property real percent: known ? Math.max(0, Math.min(100, Number(value))) : 0
     property real shown: percent
+    property bool ready: false
     signal activated()
 
     Behavior on shown { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
+    // In the first picture after signing in the ring would still be drawn small in the corner
+    Timer { interval: 200; running: true; onTriggered: ring.ready = true }
     Layout.fillWidth: true
     Layout.fillHeight: true
     Layout.preferredWidth: 1   // all rings get the same width
@@ -47,6 +50,8 @@ Item {
         Shape {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
+            opacity: ring.ready ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 250 } }
             ShapePath {
                 strokeColor: Qt.alpha(Kirigami.Theme.textColor, 0.12)
                 strokeWidth: dial.size * 0.09

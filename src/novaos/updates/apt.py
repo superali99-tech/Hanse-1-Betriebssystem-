@@ -45,16 +45,21 @@ def list_upgradable() -> list[PackageUpdate]:
     return parse_upgradable(res.stdout)
 
 
-def lists_age_seconds() -> float | None:
-    """Age of the newest apt list file (when apt-get update last ran)."""
+def lists_age_seconds(path: str = "/var/lib/apt/lists") -> float | None:
+    """Time since apt last searched for updates.
+
+    The lists carry the date of the file on the server; the folder for downloads that are
+    under way ("partial") changes with every search."""
     import time
 
-    path = "/var/lib/apt/lists"
     try:
-        newest = max(os.path.getmtime(os.path.join(path, f)) for f in os.listdir(path) if f.endswith(("Release", "InRelease")))
-    except (OSError, ValueError):
+        lists = [f for f in os.listdir(path) if f.endswith(("Release", "Packages"))]
+        if not lists:
+            return None
+        return time.time() - max(os.path.getmtime(os.path.join(path, f)) for f in ("partial", *lists)
+                                 if os.path.exists(os.path.join(path, f)))
+    except OSError:
         return None
-    return time.time() - newest
 
 
 def auto_updates_enabled() -> bool:

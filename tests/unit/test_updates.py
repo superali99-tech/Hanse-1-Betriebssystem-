@@ -1,3 +1,6 @@
+import os
+import time
+
 from novaos.updates import apt
 from novaos.updates.apt import parse_helper_line, parse_upgradable
 
@@ -29,6 +32,34 @@ def test_whatsnew_reads_german_or_english(tmp_path):
     assert whatsnew(str(f), german=True) == ["Glas-Design", "Nur Deutsch"]
     assert whatsnew(str(f), german=False) == ["Glass design", "Nur Deutsch"]
     assert whatsnew(str(tmp_path / "missing.txt"), german=True) == []
+    f.write_text("NovaOS 3 holen|Get NovaOS 3|<3\nGlas-Design|Glass design\n", encoding="utf-8")
+    assert whatsnew(str(f), german=True, have=2) == ["NovaOS 3 holen", "Glas-Design"]
+    assert whatsnew(str(f), german=False, have=3) == ["Glass design"]
+
+
+def test_news_of_this_update():
+    from novaos.updates.main import whatsnew
+    path = os.path.join(os.path.dirname(__file__), "..", "..", "src", "data", "whatsnew-pc.txt")
+    with_2, with_3 = (whatsnew(path, german=True, have=n) for n in (2, 3))
+    assert "NovaOS 3 holen" in with_2[0] and not [n for n in with_3 if " holen“" in n]
+    assert not [n for n in with_2 + whatsnew(path, german=False, have=1) if "|" in n or "<" in n]
+
+
+def test_time_of_the_last_search(tmp_path):
+    """The lists carry the date of the file on the server, not the time of the search."""
+    from novaos.updates.apt import lists_age_seconds
+    (tmp_path / "partial").mkdir()
+    (tmp_path / "lock").touch()
+    assert lists_age_seconds(str(tmp_path)) is None              # never searched
+    now = time.time()
+    release = tmp_path / "deb.debian.org_debian_dists_trixie_InRelease"
+    release.touch()
+    os.utime(release, (now - 40 * 86400,) * 2)
+    os.utime(tmp_path / "partial", (now - 600,) * 2)
+    assert 595 < lists_age_seconds(str(tmp_path)) < 700
+    (tmp_path / "partial").rmdir()
+    assert lists_age_seconds(str(tmp_path)) > 39 * 86400
+    assert lists_age_seconds(str(tmp_path / "missing")) is None
 
 
 def test_progress_text_in_german(monkeypatch):

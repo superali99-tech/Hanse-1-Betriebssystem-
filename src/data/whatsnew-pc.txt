@@ -1,5 +1,6 @@
 # What's new in the current NovaOS PC update, shown in Nova Updates ("Deutsch|English").
-NovaOS 3 „Supernova“ ist da: hier auf „NovaOS 3 holen“ klicken – wird beim nächsten Neustart installiert, Dateien und Apps bleiben|NovaOS 3 "Supernova" is here: click "Get NovaOS 3" on this page – installed at the next restart, files and apps stay
+# "|<3" at the end of a line: only for computers that do not have NovaOS 3 yet.
+NovaOS 3 „Supernova“ ist da: hier auf „NovaOS 3 holen“ klicken – wird beim nächsten Neustart installiert, Dateien und Apps bleiben|NovaOS 3 "Supernova" is here: click "Get NovaOS 3" on this page – installed at the next restart, files and apps stay|<3
 Kontrollzentrum (mit NovaOS 3): WLAN, Bluetooth, Lautstärke, Helligkeit, Nachtlicht und mehr mit einem Klick – oder Windows-Taste + A|Control center (with NovaOS 3): WLAN, Bluetooth, volume, brightness, night light and more with one click – or Windows key + A
 Neuer Startbildschirm: Sterne, ein Lichtblitz und ein Ring, der zeigt, wie weit der Start oder ein Update ist|New start screen: stars, a flash of light and a ring that shows how far the start or an update is
 Schneller startklar: beim Anmelden startet weniger im Hintergrund – „Über NovaOS“ zeigt, wie lange der letzte Start gedauert hat|Ready sooner: less starts in the background when you sign in – "About NovaOS" shows how long the last start took
@@ -11,7 +12,7 @@ NovaOS-Website im Nova Browser: Neuigkeiten, alle Update-Details und Anleitungen
 Runde Taskleiste wird jetzt sicher eingeschaltet – auch wenn vorher das KDE-Standarddesign eingestellt war|The round taskbar is now switched on reliably – also where the KDE default design was set
 Runde Taskleiste: eigenes NovaOS-Design – große runde Ecken, weicher Schatten, runde Pillen statt eckiger Kästen hinter den Apps|Round taskbar: own NovaOS design – large round corners, soft shadow, round pills instead of square boxes behind the apps
 NovaOS 2: die große Willkommenskarte neu – randlos, rund, mit schnellen Animationen (erscheint einmal nach dem Update)|NovaOS 2: the big welcome card redone – frameless, round, with quick animations (appears once after the update)
-NovaOS 2 „Nebula“ ist da: in Software-Update „NovaOS 2 holen“ – wird beim nächsten Neustart installiert, Dateien und Apps bleiben|NovaOS 2 "Nebula" is here: "Get NovaOS 2" in Software update – installed at the next restart, files and apps stay
+NovaOS 2 „Nebula“ ist da: in Software-Update „NovaOS 2 holen“ – wird beim nächsten Neustart installiert, Dateien und Apps bleiben|NovaOS 2 "Nebula" is here: "Get NovaOS 2" in Software update – installed at the next restart, files and apps stay|<2
 Nova Disk (mit NovaOS 2): sehen, was die Festplatte füllt, Laufwerke prüfen, gelöschte Dateien retten|Nova Disk (with NovaOS 2): see what fills your disk, check drives, rescue deleted files
 Moderne Taskleiste: schwebendes Glas-Dock in der Mitte – Start, Apps, Symbole und Uhr, größere Symbole, aufgeräumt|Modern taskbar: floating glass dock in the middle – start, apps, status icons and clock, bigger icons, tidy
 Nova Browser: Optimierung und Stabilitätsverbesserung – neuer Tab schneller und ohne gesponserte Inhalte (im Nova Store aktualisieren)|Nova Browser: optimisation and stability improvements – faster new tab without sponsored content (update in Nova Store)
