@@ -603,20 +603,21 @@ def test_reminder_to_restart(fake_notify, monkeypatch, tmp_path):
     assert len((folder / "calls").read_text().splitlines()) == 3
 
 
-def test_window_open(tmp_path):
+def test_window_open(tmp_path, monkeypatch):
     um = pytest.importorskip("novaos.updates.main")
-    if um._window_open():
-        pytest.skip("Nova Updates is running here")
     tool = tmp_path / "nova-updates"
     tool.write_text("import time\ntime.sleep(20)\n")
     for args, expected in (([], True), (["--notify"], False)):
         proc = subprocess.Popen(["python3", str(tool), *args])
+        # only this program counts, not a window that is really open on this computer
+        monkeypatch.setattr(um.os, "listdir", lambda _path, pid=proc.pid: ["self", str(pid)])
         try:
             time.sleep(0.2)
             assert um._window_open() is expected
         finally:
             proc.kill()
             proc.wait()
+    assert um._window_open() is False
 
 
 def test_numbers_and_task_manager_in_german():

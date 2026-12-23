@@ -239,7 +239,8 @@ Getestet mit den fertigen Paketen aus einem lokalen, signierten Update-Kanal in 
 
 **Website und Nova Task Manager:** 58 Dateien, 9 Seiten in Chromium fotografiert (hell, dunkel, Handy 390 px), keine
 Anfragen ins Internet, keine kaputten Bilder ✅. Task Manager ⚠️ → behoben: englische Statuswörter, Punkt statt Komma,
-abgeschnittene Spaltentitel. **Unit-Tests:** 208 bestanden ✅.
+abgeschnittene Spaltentitel. **Unit-Tests:** 226 bestanden ✅; Tests und Paketbau auch in einer Umgebung wie auf GitHub
+(Ubuntu 24.04) ✅.
 
 **Nicht getestet:** ein echter PC (Startzeit, Grafikkarten, mehrere Monitore), echtes WLAN und Bluetooth samt Koppeln
 neuer Geräte, echter Akku und echte Bildschirmhelligkeit, echte Lautsprecher und Mikrofone, Start eines wirklich
