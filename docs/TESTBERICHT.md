@@ -231,6 +231,20 @@ Getestet mit den fertigen Paketen aus einem lokalen, signierten Update-Kanal in 
 | Lange Texte in den Kacheln | ⚠️ → behoben | „Nicht verbunden“ war abgeschnitten |
 | PC ohne WLAN, Bluetooth und Akku | ✅ | virtueller Computer: zeigt nur, was der PC wirklich hat |
 
+**Unterbrochene Installationen**
+
+| Test | Ergebnis | Details |
+|---|---|---|
+| Fenster von Nova Updates mitten im Update schließen | ⚠️ → behoben | virtueller Computer, mit der Maus: Bisher brach die Installation ab, und danach lehnte apt jede weitere ab → sie läuft weiter, eine Meldung sagt das, das Fenster kommt mit „Fertig – bitte neu starten“ zurück |
+| Neu starten mitten im Update | ⚠️ → behoben | virtueller Computer: Bisher blieb der Bildschirm für immer schwarz (systemd lehnt den Neustart ab, Plasma hat den Desktop dann schon geschlossen) → der Desktop bleibt mit „Einen Moment noch …“ stehen, danach startet der PC von selbst neu; alle Pakete vollständig |
+| Abmelden mitten im Update | ✅ | wartet genauso, danach kommt der Anmeldebildschirm. Sehr langsam: KDE speicherte vorher siebenmal die offenen Fenster, weil sein 30-Sekunden-Countdown ablief, während der Dialog noch zuging |
+| Sitzung mitten im Update hart beenden (`loginctl terminate-session`) | ✅ | die Installation läuft in ihrem eigenen Bereich zu Ende |
+| Stromausfall mitten in der Installation, mit den echten Paketen | ⚠️ → behoben | 37-mal bei Updates, 30-mal bei „NovaOS 3 holen“. 48 der 67 Ausfälle trafen wirklich mitten hinein, bei 19 war die Installation schon fertig. Pakete, die mitten in ihren Dateien unterbrochen wurden, ließen sich zuerst nicht reparieren → nach der Korrektur sind alle beim nächsten Start vollständig |
+| Stromausfall bei „NovaOS 3 holen“, dann ein zweiter während der Reparatur | ✅ | virtueller Computer: Der nächste Start repariert alles von selbst; Anmeldung klappt, Dateisystem in Ordnung. Die Meldung „NovaOS 3 ist bereit“ kommt trotzdem noch einmal, ein weiterer Neustart schließt es ab |
+| Eine andere Installation läuft schon | ✅ | Nova Updates wartet und macht danach weiter |
+| Alle 11 Nova-Apps je viermal öffnen und schließen | ⚠️ → behoben | Nova Store und Nova Disk stürzten bei jedem Schließen unbemerkt ab, andere ab und zu → 44 von 44 sauber beendet |
+| Text zwischen Desktop und NovaOS-Bild beim Neustart und Ausschalten | ⚠️ → behoben | „The system will reboot now!“ blitzte auf → schwarz, dann das NovaOS-Bild |
+
 **Schneller und stabiler** (gemessen in der Testumgebung)
 
 | Messung | vorher | nachher |
@@ -240,7 +254,7 @@ Getestet mit den fertigen Paketen aus einem lokalen, signierten Update-Kanal in 
 
 **Website und Nova Task Manager:** 58 Dateien, 9 Seiten in Chromium fotografiert (hell, dunkel, Handy 390 px), keine
 Anfragen ins Internet, keine kaputten Bilder ✅. Task Manager ⚠️ → behoben: englische Statuswörter, Punkt statt Komma,
-abgeschnittene Spaltentitel. **Unit-Tests:** 226 bestanden ✅; Tests und Paketbau auch in einer Umgebung wie auf GitHub
+abgeschnittene Spaltentitel. **Unit-Tests:** 256 bestanden ✅; Tests und Paketbau auch in einer Umgebung wie auf GitHub
 (Ubuntu 24.04) ✅.
 
 **Nicht getestet:** ein echter PC (Startzeit, Grafikkarten, echte Monitore), echtes WLAN und Bluetooth samt Koppeln

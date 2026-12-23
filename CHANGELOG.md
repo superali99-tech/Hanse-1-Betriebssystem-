@@ -42,6 +42,12 @@ normalen Update und gilt für alle NovaOS-Versionen, der Rest im neuen Paket `no
   geschlossen, geht sie weiter. Eine Meldung sagt das, und das Fenster kommt mit dem Ergebnis zurück. Die Installation
   gehört nicht mehr zur Anmeldung (eigener Bereich `nova-apt-….scope` in systemd).
   Behoben: Bisher blieb dabei ein Paket halb installiert, und danach ließ sich kein Update mehr installieren.
+* **Neu starten, Ausschalten oder Abmelden während einer Installation** (`plasma-workspace/shutdown/novaos-wait.sh`): Der
+  Desktop bleibt mit der Meldung „Einen Moment noch …“ stehen, bis die Installation fertig ist, dann geht es von selbst
+  weiter. Behoben: Bisher war der Desktop schon weg, systemd lehnte den Neustart ab, und der Bildschirm blieb für immer
+  schwarz.
+* **Herunterfahren ohne englischen Text:** „The system will reboot now!“ blitzt nicht mehr zwischen Desktop und
+  NovaOS-Bild auf (`novaos-quiet-shutdown.service`).
 * **Reparatur nach einem Stromausfall** (`nova-repair`, `novaos-repair.service`): Eine unterbrochene Installation wird beim
   nächsten Start von selbst zu Ende gebracht, auch wenn der Strom mitten in den Dateien eines Pakets weg war. Läuft gerade
   eine andere Installation, warten Nova Updates und Nova Store und machen danach weiter.

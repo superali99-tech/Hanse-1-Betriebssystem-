@@ -501,12 +501,12 @@ class UpdatesWindow(QMainWindow):
         self.version_label.setText(self._version_text())
         restart = apt.reboot_required()
         back_again(self, show=bool(self._errors or restart))
-        if self._errors:
-            QMessageBox.warning(self, _("Nova Updates"), _("Some updates failed:") + "\n\n" + "\n".join(self._errors[:5]))
-        else:
+        if not self._errors:
             notify(_("Updates installed"), _("Your system is up to date."), "nova-updates")
+        elif self.isVisible():
+            QMessageBox.warning(self, _("Nova Updates"), _("Some updates failed:") + "\n\n" + "\n".join(self._errors[:5]))
         self.check_local()
-        if restart and not self._errors:
+        if restart and not self._errors and self.isVisible():   # not when the desktop is being closed anyway
             self.ask_restart()
 
     def ask_restart(self) -> None:

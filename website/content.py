@@ -84,6 +84,8 @@ UPDATES = [
                 "Schutz vor dem Einfrieren: ist der Arbeitsspeicher voll, schließt NovaOS das größte Programm, Browser-Tabs zuerst",
                 "Updates und App-Installationen laufen zu Ende, auch wenn du das Fenster schließt – es kommt mit dem Ergebnis zurück",
                 "Stromausfall mitten in einer Installation: NovaOS bringt sie beim nächsten Start von selbst zu Ende",
+                "Behoben: Neustart während einer Installation endete mit einem schwarzen Bildschirm. Jetzt wartet NovaOS kurz und startet dann von selbst neu",
+                "Behoben: Beim Ausschalten blitzte kurz englischer Text auf",
                 "„Über NovaOS“ zeigt die Dauer des letzten Starts, den belegten Arbeitsspeicher und „Start-Details“",
                 "Verschlüsselte Laufwerke: Passwort-Abfrage beim Start mit Eingabefeld und Hinweis auf die Feststelltaste",
                 "Kalender, Prozessor und Wetter bleiben an ihrem Platz, auch mit anderem Bildschirm oder größerer Schrift",

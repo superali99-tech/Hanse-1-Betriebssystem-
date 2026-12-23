@@ -1,6 +1,7 @@
 """Closing the window of a Nova app: a clean end, and an installation is never cut off."""
 import glob
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -159,6 +160,87 @@ def test_updates_closed_at_the_password(start, tmp_path):
     assert end(app) == (0, "visible False\n", "")
     time.sleep(max(0, begin + 4.5 - time.monotonic()))
     assert not (tmp_path / "installed").exists() and not messages(tmp_path)
+
+
+# --------------------------------------------------------------------- log out, restart, switch off
+ROOT = os.path.dirname(SRC)
+WAIT = os.path.join(ROOT, "packages", "novaos-desktop", "root", "etc", "xdg", "plasma-workspace", "shutdown", "novaos-wait.sh")
+KSMSERVER = """
+from PyQt6.QtCore import QCoreApplication, QObject, pyqtClassInfo, pyqtSlot
+from PyQt6.QtDBus import QDBusAbstractAdaptor, QDBusConnection
+
+@pyqtClassInfo("D-Bus Interface", "org.kde.KSMServerInterface")
+class Server(QDBusAbstractAdaptor):
+    @pyqtSlot(result=bool)
+    def isShuttingDown(self):
+        return {ends}
+
+app = QCoreApplication([])
+thing = QObject()
+Server(thing)
+bus = QDBusConnection.sessionBus()
+assert bus.registerObject("/KSMServer", thing) and bus.registerService("org.kde.ksmserver")
+open("{tmp}/ready", "w").close()
+app.exec()
+"""
+
+
+@pytest.mark.parametrize("language, title", [("de", "Einen Moment noch"), ("en_US", "One moment")])
+@pytest.mark.parametrize("busy", [0, 3])
+def test_restart_waits_for_an_installation(tmp_path, language, title, busy):
+    """Meanwhile systemd refuses to restart, but KDE Plasma asks only after it has closed the desktop: the
+    screen stayed black for ever."""
+    tool(tmp_path / "busctl", f"""echo "$@" >> {tmp_path}/asked
+[ $(wc -l < {tmp_path}/asked) -gt {busy} ] && echo 's "sleep:handle-lid-switch"' || echo 's "sleep:shutdown"'""")
+    tool(tmp_path / "sleep", f"echo slept >> {tmp_path}/slept")
+    tool(tmp_path / "notify-send", f'echo "$@" >> {tmp_path}/messages')
+    done = subprocess.run([WAIT], env={"PATH": f"{tmp_path}:/usr/bin:/bin", "LANGUAGE": language, "LANG": "C.UTF-8"},
+                          timeout=20, capture_output=True, text=True)
+    assert (done.returncode, done.stdout, done.stderr) == (0, "", "")
+    asked = (tmp_path / "asked").read_text().splitlines()
+    assert len(asked) == busy + 1 and all(line.endswith("Manager BlockInhibited") for line in asked)
+    assert (tmp_path / "slept").exists() == bool(busy)
+    assert [title in m for m in messages(tmp_path)] == [True] * bool(busy)
+
+
+def test_restart_does_not_wait_without_systemd(tmp_path):
+    tool(tmp_path / "busctl", "echo 'Failed to connect to bus' >&2; exit 1")
+    done = subprocess.run([WAIT], env={"PATH": f"{tmp_path}:/usr/bin:/bin"}, timeout=20, capture_output=True, text=True)
+    assert (done.returncode, done.stdout, done.stderr) == (0, "", "")
+
+
+@pytest.mark.skipif(not shutil.which("dbus-run-session"), reason="no D-Bus here")
+@pytest.mark.parametrize("ends", [True, False, None])
+def test_knows_that_the_desktop_is_being_closed(start, tmp_path, ends):
+    """Asked over the real D-Bus; None: a desktop without this service."""
+    (tmp_path / "server.py").write_text(KSMSERVER.format(ends=ends, tmp=tmp_path), encoding="utf-8")
+    (tmp_path / "ask.py").write_text("from novaos.common import app as nova\nprint(nova._session_ends())", encoding="utf-8")
+    server = "" if ends is None else (f"{sys.executable} {tmp_path}/server.py & s=$!; "
+                                      f"until [ -e {tmp_path}/ready ]; do sleep .05; done; ")
+    env = {**os.environ, "PYTHONPATH": SRC, "PYTHONDONTWRITEBYTECODE": "1", "QT_QPA_PLATFORM": "offscreen"}
+    done = subprocess.run(["dbus-run-session", "--", "sh", "-c", f"{server}{sys.executable} {tmp_path}/ask.py; kill $s"],
+                          env=env, timeout=60, capture_output=True, text=True)
+    assert done.stdout.strip() == str(bool(ends)), done.stderr
+
+
+def test_updates_leave_when_the_desktop_is_closed(start, tmp_path):
+    """No "carry on", and no window with a question that comes back for the blink of an eye."""
+    tool(tmp_path / "pkexec", INSTALL.format(tmp=tmp_path))
+    code = UPDATES.format(tmp=tmp_path, restart=True, when="win.installing")
+    app = start(code.replace("win.install_all()", "nova._session_ends = lambda: True\nwin.install_all()"))
+    assert end(app) == (0, "visible False\n", "")
+    assert (tmp_path / "installed").exists()
+    assert not ["läuft weiter" in m for m in messages(tmp_path) if "läuft weiter" in m]
+
+
+def test_no_text_between_desktop_and_shutdown_screen():
+    with open(os.path.join(SRC, "data", "systemd-system", "novaos-quiet-shutdown.service"), encoding="utf-8") as fh:
+        unit = fh.read()
+    assert "org.freedesktop.login1.Manager EnableWallMessages b false\n" in unit
+    assert "\nExecStart=-/usr/bin/busctl " in unit and "\nWantedBy=graphical.target\n" in unit    # "-": never in the way
+    for script, command in (("postinst", "enable"), ("prerm", "disable")):
+        with open(os.path.join(ROOT, "packages", "novaos-apps", "DEBIAN", script), encoding="utf-8") as fh:
+            assert any(f"systemctl {command} " in line and "novaos-quiet-shutdown.service" in line for line in fh)
 
 
 # --------------------------------------------------------------------- Nova Store
