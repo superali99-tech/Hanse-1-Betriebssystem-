@@ -199,6 +199,9 @@ Getestet mit den fertigen Paketen aus einem lokalen, signierten Update-Kanal in 
 | Angezeigte Zeit der letzten Suche | ⚠️ → behoben | war das Datum der Liste auf dem Server, nicht die Zeit der Suche |
 | NovaOS 3 wieder entfernen | ⚠️ → behoben | ließ Fehlerkästen auf dem Schreibtisch → Bild, Dock, Statussymbole, Prozessor- und Speicheranzeige von NovaOS 2 kommen bei der nächsten Anmeldung zurück; NovaOS 3 erneut installieren klappt |
 
+| Echter Kanal auf GitHub (0.1.1.138), nach der Veröffentlichung | ✅ | Kopie von NovaOS 2 (0.1.1.102): suchen und installieren mit dem alten Update-Programm, dann „NovaOS 3 holen“ und die Installation, die beim Neustart läuft; `dpkg --audit` leer, alle Pakete 0.1.1.138 |
+| Letzter Durchlauf des Endstands auf dem virtuellen Computer (Update bei offenem Fenster bis zum Neustart-Knopf) | – | nicht zu Ende geführt. Mit dem Stand davor bestanden, danach nur noch eine kleine Änderung an Nova Updates (Unit-Test) |
+
 **Start, Anmeldung, Schreibtisch**
 
 | Test | Ergebnis | Details |
