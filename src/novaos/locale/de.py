@@ -586,6 +586,7 @@ MESSAGES = {
     'Installing {name}': '{name} wird installiert',
     'Installed: {name}': 'Installiert: {name}',
     'Finishing …': 'Wird abgeschlossen …',
+    'Creating the start files – this can take a moment …': 'Startdateien werden erstellt – das kann einen Moment dauern …',
     'Downloading file {n} of {total}': 'Datei {n} von {total} wird heruntergeladen',
     # Nova Task Manager: what a program is doing
     "running": "läuft",

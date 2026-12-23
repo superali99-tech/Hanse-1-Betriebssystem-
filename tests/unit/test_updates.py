@@ -1,5 +1,8 @@
+import importlib.machinery
 import os
+import sys
 import time
+import types
 
 from novaos.updates import apt
 from novaos.updates.apt import parse_helper_line, parse_upgradable
@@ -74,6 +77,43 @@ def test_progress_text_in_german(monkeypatch):
         ("Preparing to configure novaos-3 (all)", "novaos-3 wird eingerichtet"),
         ("Installed novaos-3 (all)", "Installiert: novaos-3"),
         ("Running post-installation trigger libc-bin", "Wird abgeschlossen …"),
+        ("Creating the start files", "Startdateien werden erstellt – das kann einen Moment dauern …"),
         ("something new", "something new"),
     ):
         assert apt.progress_text(english) == german
+
+
+FAKE_APT = """#!{python}
+import os, sys, time
+fd = int([a for a in sys.argv if a.startswith("APT::Status-Fd=")][0].split("=")[1])
+os.write(fd, b"dlstatus:1:50:Retrieving file 1 of 2\\npmstatus:dpkg-exec:0:Running dpkg\\n"
+             b"pmstatus:novaos-3:80:Installed novaos-3 (all)\\nbroken line\\npmstatus:x:?:no number\\n")
+time.sleep(1)
+print("Processing triggers for initramfs-tools (0.148.4) ...", flush=True)
+print("update-initramfs: Generating /boot/initrd.img-6.12-amd64", flush=True)
+time.sleep(1.5)
+os.write(fd, b"pmerror:novaos-3:90:no space left\\n")
+sys.exit(3)
+"""
+
+
+def test_helper_reports_at_once(tmp_path, monkeypatch, capsys):
+    """Several messages of apt in one go must not wait for the next one, and the last step has a text."""
+    path = os.path.join(os.path.dirname(__file__), "..", "..", "src", "data", "libexec", "nova-apt-helper")
+    loader = importlib.machinery.SourceFileLoader("nova_apt_helper", path)
+    helper = types.ModuleType(loader.name)
+    exec(compile(loader.get_data(path), path, "exec"), helper.__dict__)      # no __pycache__ next to the helper
+    (tmp_path / "apt-get").write_text(FAKE_APT.format(python=sys.executable), encoding="utf-8")
+    (tmp_path / "apt-get").chmod(0o755)
+    monkeypatch.setitem(helper.ENV, "PATH", str(tmp_path))
+    seen, start = [], time.monotonic()
+    monkeypatch.setattr(helper, "out", lambda line: seen.append((time.monotonic() - start, line)))
+    assert helper.run_apt(["full-upgrade"], (0, 100)) == 3
+    lines = [line for _t, line in seen]
+    assert lines == [
+        "PROGRESS 25 Download: Retrieving file 1 of 2", "PROGRESS 50 Running dpkg",
+        "PROGRESS 90 Installed novaos-3 (all)", "LOG Processing triggers for initramfs-tools (0.148.4) ...",
+        "LOG update-initramfs: Generating /boot/initrd.img-6.12-amd64", "PROGRESS 90 Creating the start files",
+        "ERROR novaos-3: no space left"]
+    times = [t for t, _line in seen]
+    assert times[2] - times[0] < .5 and times[6] - times[5] > 1

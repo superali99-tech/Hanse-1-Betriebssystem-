@@ -94,6 +94,7 @@ def progress_text(text: str) -> str:
         ("Installed ", _("Installed: {name}")),
         ("Removing ", _("Removing {name}")),
         ("Running ", _("Finishing …")),
+        ("Creating the start files", _("Creating the start files – this can take a moment …")),
         ("Done", _("Done")),
     ):
         if text.startswith(start):

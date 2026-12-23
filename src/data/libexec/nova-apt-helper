@@ -20,6 +20,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 
 PKG_RE = re.compile(r"^[a-z0-9][a-z0-9+.\-]*(:[a-z0-9]+)?$")
 PERIODIC = "/etc/apt/apt.conf.d/20novaos-periodic"
@@ -30,37 +31,35 @@ APT_OPTS = [
     "-o", "Dpkg::Options::=--force-confold",
     "-o", "Dpkg::Use-Pty=0",
 ]
+OUT = threading.Lock()   # the log and the progress are read at the same time
 
 
 def out(line: str) -> None:
-    sys.stdout.write(line.rstrip("\n") + "\n")
-    sys.stdout.flush()
+    with OUT:
+        sys.stdout.write(line.rstrip("\n") + "\n")
+        sys.stdout.flush()
 
 
 def run_apt(args: list[str], phase_weight: tuple[int, int] = (0, 100)) -> int:
     """Run apt-get, translate its status-fd into PROGRESS lines."""
     r, w = os.pipe()
     proc = subprocess.Popen(["apt-get", *APT_OPTS, "-o", f"APT::Status-Fd={w}", *args], env=ENV,
-                            pass_fds=(w,), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                            pass_fds=(w,), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
     os.close(w)
     lo, hi = phase_weight
-    import selectors
+    now = lo
 
-    sel = selectors.DefaultSelector()
-    status = os.fdopen(r, "r", errors="replace")
-    sel.register(status, selectors.EVENT_READ, "status")
-    sel.register(proc.stdout, selectors.EVENT_READ, "out")
-    open_streams = 2
-    while open_streams:
-        for key, _ in sel.select():
-            line = key.fileobj.readline()
-            if not line:
-                sel.unregister(key.fileobj)
-                open_streams -= 1
-                continue
-            if key.data == "out":
-                out("LOG " + line.rstrip())
-                continue
+    def read_log() -> None:
+        for line in proc.stdout:
+            out("LOG " + line.rstrip())
+            if line.startswith("update-initramfs: Generating"):
+                # takes a while (minutes on slow computers), and apt says nothing in the meantime
+                out(f"PROGRESS {now:.0f} Creating the start files")
+
+    log = threading.Thread(target=read_log)
+    log.start()
+    with os.fdopen(r, "r", errors="replace") as status:
+        for line in status:
             parts = line.rstrip("\n").split(":", 3)
             if len(parts) < 4:
                 continue
@@ -70,13 +69,14 @@ def run_apt(args: list[str], phase_weight: tuple[int, int] = (0, 100)) -> int:
             except ValueError:
                 continue
             if kind == "dlstatus":
-                total = lo + (hi - lo) * 0.5 * pct_f / 100
-                out(f"PROGRESS {total:.0f} Download: {text}")
+                now = lo + (hi - lo) * 0.5 * pct_f / 100
+                out(f"PROGRESS {now:.0f} Download: {text}")
             elif kind == "pmstatus":
-                total = lo + (hi - lo) * (0.5 + 0.5 * pct_f / 100)
-                out(f"PROGRESS {total:.0f} {text}")
+                now = lo + (hi - lo) * (0.5 + 0.5 * pct_f / 100)
+                out(f"PROGRESS {now:.0f} {text}")
             elif kind == "pmerror":
                 out(f"ERROR {pkg}: {text}")
+    log.join()
     return proc.wait()
 
 
