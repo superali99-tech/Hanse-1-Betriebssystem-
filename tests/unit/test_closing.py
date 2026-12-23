@@ -150,6 +150,13 @@ def test_updates_go_on_without_the_window(start, tmp_path, restart):
     assert "Updates installiert" in messages(tmp_path)[1]
 
 
+def test_updates_ask_for_the_restart(start, tmp_path):
+    """The usual way: the window stays open until everything is ready."""
+    tool(tmp_path / "pkexec", INSTALL.format(tmp=tmp_path))
+    assert end(start(UPDATES.format(tmp=tmp_path, restart=True, when="False"))) == (0, "restart? True\n", "")
+    assert ["Updates installiert" in m for m in messages(tmp_path)] == [True]
+
+
 def test_updates_closed_at_the_password(start, tmp_path):
     """Nothing has happened yet, so closing means no."""
     (tmp_path / "pkexec").write_text(f"#!{sys.executable}\nimport time\nopen('{tmp_path}/asked', 'w')\ntime.sleep(2)\n"
