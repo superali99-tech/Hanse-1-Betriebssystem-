@@ -33,7 +33,7 @@ from PyQt6.QtWidgets import (
 
 from novaos.calendar.store import CalendarStore, CalEvent
 from novaos.common.app import create_app, themed_icon
-from novaos.common.i18n import _
+from novaos.common.i18n import _, amount
 from novaos.common.style import ACCENT
 
 
@@ -245,7 +245,7 @@ class CalendarWindow(QMainWindow):
             except Exception as exc:  # noqa: BLE001
                 QMessageBox.warning(self, _("Nova Calendar"), str(exc))
                 return
-            QMessageBox.information(self, _("Nova Calendar"), _("{n} appointments imported.").format(n=n))
+            QMessageBox.information(self, _("Nova Calendar"), amount(n, "1 appointment imported.", "{n} appointments imported."))
             self.mark_days()
             self.refresh_day()
 

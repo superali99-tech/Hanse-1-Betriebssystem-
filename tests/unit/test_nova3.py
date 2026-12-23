@@ -555,14 +555,40 @@ def test_main_button_of_nova_updates(monkeypatch):
     app.processEvents()
 
 
+def in_german(monkeypatch):
+    from novaos.common import i18n
+    from novaos.locale.de import MESSAGES
+    monkeypatch.setattr(i18n, "_catalog", MESSAGES)
+
+
+@pytest.mark.parametrize("result, expected", [
+    ({"title": "NovaOS 3", "count": 1}, "NovaOS 3 ist installiert Alles hat geklappt. Deine Dateien und Apps sind alle da."),
+    ({"title": None, "count": 1}, "Updates installiert NovaOS wurde beim letzten Neustart aktualisiert (1 Update)."),
+    ({"count": 12}, "Updates installiert NovaOS wurde beim letzten Neustart aktualisiert (12 Updates)."),   # written by NovaOS 2
+    ({"title": "NovaOS 3", "count": 1, "ok": False}, "Updates konnten nicht installiert werden Details stehen in"),
+])
+def test_message_after_the_restart(fake_notify, monkeypatch, tmp_path, result, expected):
+    um, folder, _pauses = fake_notify
+    from PyQt6.QtCore import QSettings
+    QSettings.setPath(QSettings.Format.NativeFormat, QSettings.Scope.UserScope, str(tmp_path / "conf"))
+    in_german(monkeypatch)
+    result = {"time": time.time(), "ok": True, "errors": [], **result}
+    monkeypatch.setattr(um.scheduled, "last_result", lambda: result)
+    monkeypatch.setattr(um.scheduled, "pending", lambda: None)
+    monkeypatch.setattr(um, "_offer_edition", lambda settings: None)
+    um.notifier()
+    um.notifier()    # only once
+    calls = (folder / "calls").read_text().splitlines()
+    assert len(calls) == 1 and expected in calls[0], calls
+
+
 def test_reminder_to_restart(fake_notify, monkeypatch, tmp_path):
     um, folder, _pauses = fake_notify
     from PyQt6.QtCore import QSettings
     QSettings.setPath(QSettings.Format.NativeFormat, QSettings.Scope.UserScope, str(tmp_path / "conf"))
     monkeypatch.setattr(um.scheduled, "last_result", lambda: None)
     monkeypatch.setattr(um, "_window_open", lambda: False)
-    monkeypatch.setattr(um, "_", lambda text: um_german.get(text, text))
-    from novaos.locale.de import MESSAGES as um_german
+    in_german(monkeypatch)
     texts = []
     for prepared in ({"title": "NovaOS 3", "count": 1}, {"count": 1}, {"count": 12}):
         monkeypatch.setattr(um.scheduled, "pending", lambda prepared=prepared: prepared)

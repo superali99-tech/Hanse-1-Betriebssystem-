@@ -34,7 +34,7 @@ from PyQt6.QtWidgets import (
 
 from novaos.common import style
 from novaos.common.app import already_open, create_app, only_window, themed_icon
-from novaos.common.i18n import _, number
+from novaos.common.i18n import _, amount, number
 from novaos.common.widgets import human_size
 
 INTERVAL_MS = 2000
@@ -172,7 +172,7 @@ class ProcessesTab(QWidget):
             self.model.beginResetModel()
             self.model.rows = [r for r in self.model.rows if r[2] == self.user]
             self.model.endResetModel()
-        self.summary.setText(_("{n} processes").format(n=len(self.model.rows)))
+        self.summary.setText(amount(len(self.model.rows), "1 process", "{n} processes"))
         if sel is not None:
             for r in range(self.proxy.rowCount()):
                 idx = self.proxy.index(r, 1)

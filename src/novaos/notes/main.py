@@ -33,7 +33,7 @@ from PyQt6.QtWidgets import (
 )
 
 from novaos.common.app import create_app, themed_icon
-from novaos.common.i18n import _
+from novaos.common.i18n import _, amount
 
 
 def notes_dir() -> str:
@@ -206,7 +206,7 @@ class NotesWindow(QMainWindow):
             if path == current:
                 self.list.setCurrentItem(item)
         self.list.blockSignals(False)
-        self.count.setText(_("{n} notes").format(n=shown))
+        self.count.setText(amount(shown, "1 note", "{n} notes"))
 
     def _select(self, item: QListWidgetItem | None, _prev=None) -> None:
         if item is None:

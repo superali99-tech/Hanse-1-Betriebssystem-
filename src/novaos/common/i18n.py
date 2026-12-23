@@ -36,8 +36,9 @@ def _(text: str) -> str:
     return _catalog.get(text, text)
 
 
-def ngettext(singular: str, plural: str, n: int) -> str:
-    return _(singular) if n == 1 else _(plural)
+def amount(n: int, one: str, many: str) -> str:
+    """"1 update", "2 updates": ``many`` contains ``{n}``, both are translated."""
+    return _(one) if n == 1 else _(many).format(n=n)
 
 
 def set_language(lang: str) -> None:

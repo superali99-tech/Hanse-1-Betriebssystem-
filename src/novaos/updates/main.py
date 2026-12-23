@@ -32,7 +32,7 @@ from PyQt6.QtWidgets import (
 )
 
 from novaos.common.app import already_open, create_app, nova_icon, only_window, themed_icon, white_icon
-from novaos.common.i18n import _
+from novaos.common.i18n import _, amount
 from novaos.store import worker
 from novaos.common.sysinfo import edition, is_live_session, os_release
 from novaos.updates import apt, editions, scheduled
@@ -394,8 +394,8 @@ class UpdatesWindow(QMainWindow):
         checked = (datetime.datetime.now() - datetime.timedelta(seconds=age)).strftime("%d.%m.%Y %H:%M") if age is not None else _("never")
         lists = _("Package lists from {when}.").format(when=checked) if age is not None else _("Not searched for updates yet.")
         if total:
-            self.headline.setText(_("{n} updates available").format(n=total))
-            txt = _("{s} security updates.").format(s=sec) + " " if sec else ""
+            self.headline.setText(amount(total, "1 update available", "{n} updates available"))
+            txt = amount(sec, "1 security update.", "{n} security updates.") + " " if sec else ""
             self.subline.setText(txt + lists)
         else:
             self.headline.setText(_("Your system is up to date"))
@@ -427,8 +427,10 @@ class UpdatesWindow(QMainWindow):
             self._main_action(self.btn_reboot)
         elif prepared:
             self.headline.setText(_("Update available – please restart"))
-            self.subline.setText(_("{n} updates have been downloaded and will be installed when you restart the "
-                                   "computer.").format(n=prepared.get("count", 0)))
+            self.subline.setText(amount(
+                prepared.get("count", 0),
+                "1 update has been downloaded and will be installed when you restart the computer.",
+                "{n} updates have been downloaded and will be installed when you restart the computer."))
             self.btn_reboot.setText(_("Restart and install"))
             self.btn_reboot.show()
             self._main_action(self.btn_reboot)
@@ -697,9 +699,13 @@ def notifier() -> int:
 
         if time.time() - result["time"] > 3 * 86400:
             seen()
+        elif result.get("ok") and result.get("title"):
+            _notify(_("{title} is installed").format(title=result["title"]),
+                    _("Everything went well. Your files and apps are all there."), shown=seen)
         elif result.get("ok"):
-            _notify(_("Updates installed"), _("NovaOS was updated at the last restart ({n} updates).").format(
-                n=result.get("count", 0)), shown=seen)
+            _notify(_("Updates installed"), amount(
+                result.get("count", 0), "NovaOS was updated at the last restart (1 update).",
+                "NovaOS was updated at the last restart ({n} updates)."), shown=seen)
         else:
             _notify(_("Updates could not be installed"), _("Details are shown in Nova Updates."), shown=seen)
     prepared = scheduled.pending()
@@ -714,7 +720,7 @@ def notifier() -> int:
             title=prepared["title"])
     else:
         title, n = _("Update available"), prepared.get("count", 0)
-        body = (_("An update is ready") if n == 1 else _("{n} updates are ready").format(n=n)) + " " + _(
+        body = amount(n, "An update is ready", "{n} updates are ready") + " " + _(
             "and will be installed when you restart. Please restart your PC so that NovaOS stays up to date.")
     action = _notify(title, body, {"restart": _("Restart now"), "open": _("Details")})
     if action == "restart":

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""List all translatable _("...") strings of the Nova apps.
+"""List all translatable _("...") and amount(n, "...", "...") strings of the Nova apps.
 
 Usage: tools/extract-strings.py [--missing de]
-Uses the Python tokenizer, so only real string literals passed to _() count.
+Uses the Python parser, so only real string literals passed to them count.
 """
 import ast
 import os
@@ -22,9 +22,11 @@ def strings() -> dict[str, list[str]]:
             path = os.path.join(dirpath, f)
             tree = ast.parse(open(path, encoding="utf-8").read(), path)
             for node in ast.walk(tree):
-                if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "_"
-                        and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
-                    found.setdefault(node.args[0].value, []).append(os.path.relpath(path, ROOT))
+                if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
+                    continue
+                for arg in node.args[:1] if node.func.id == "_" else node.args[1:] if node.func.id == "amount" else []:
+                    if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                        found.setdefault(arg.value, []).append(os.path.relpath(path, ROOT))
     return found
 
 

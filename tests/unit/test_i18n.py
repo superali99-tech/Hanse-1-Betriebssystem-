@@ -17,3 +17,11 @@ def test_all_strings_translated():
 def test_placeholders_preserved():
     for src, dst in MESSAGES.items():
         assert set(re.findall(r"\{\w+\}", src)) == set(re.findall(r"\{\w+\}", dst)), src
+
+
+def test_amount(monkeypatch):
+    from novaos.common import i18n
+    texts = ("1 update available", "{n} updates available")
+    assert [i18n.amount(n, *texts) for n in (0, 1, 2)] == ["0 updates available", "1 update available", "2 updates available"]
+    monkeypatch.setattr(i18n, "_catalog", MESSAGES)
+    assert [i18n.amount(n, *texts) for n in (1, 21)] == ["1 Update verfügbar", "21 Updates verfügbar"]

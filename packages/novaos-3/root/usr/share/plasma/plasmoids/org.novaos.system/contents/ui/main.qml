@@ -58,7 +58,7 @@ PlasmoidItem {
 
         Ring {
             title: root.tr("Prozessor", "Processor")
-            detail: cores.value > 0 ? root.tr("%1 Kerne", "%1 cores").arg(cores.value) : ""
+            detail: cores.value > 1 ? root.tr("%1 Kerne", "%1 cores").arg(cores.value) : ""
             value: cpu.value
             tint: "#7c5cff"
             onActivated: runner.open("tasks")

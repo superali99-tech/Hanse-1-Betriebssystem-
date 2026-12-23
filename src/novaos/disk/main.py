@@ -32,7 +32,7 @@ from PyQt6.QtWidgets import (
 )
 
 from novaos.common.app import create_app, nova_icon, themed_icon
-from novaos.common.i18n import _
+from novaos.common.i18n import _, amount
 from novaos.disk import analysis, recovery
 
 HELPER = "/usr/libexec/novaos/nova-disk-helper"
@@ -552,7 +552,7 @@ class DiskWindow(QWidget):
         if "ERROR same drive" in out:
             self.rescue_msg.setText("⚠ " + _("The target folder is on the drive you rescue from. Choose another drive."))
             return
-        self.rescue_msg.setText(("✓ " if n else "") + _("{n} files rescued.").format(n=n)
+        self.rescue_msg.setText(("✓ " if n else "") + amount(n, "1 file rescued.", "{n} files rescued.")
                                 + ("" if n else " " + _("Nothing found of the chosen kinds.")))
         self.btn_open.setVisible(n > 0)
 

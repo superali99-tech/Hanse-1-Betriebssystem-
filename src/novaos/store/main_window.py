@@ -27,7 +27,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from novaos.common.i18n import _
+from novaos.common.i18n import _, amount
 from novaos.store.appstream import AppInfo
 from novaos.store.details import DetailsPage
 from novaos.store.images import ImageLoader
@@ -330,7 +330,7 @@ class StoreWindow(QMainWindow):
             cat = key[4:]
             label = next(t for k, t, _i in CATEGORY_ITEMS if k == cat)
             apps = self.c.catalog.by_category(cat)
-            self._show_list(label, _("{n} apps").format(n=len(apps)), apps)
+            self._show_list(label, amount(len(apps), "1 app", "{n} apps"), apps)
         elif key == "installed":
             self._fill_installed()
             self._set_page(self.installed_page)
@@ -382,7 +382,7 @@ class StoreWindow(QMainWindow):
         results = self.c.catalog.search(q)
         web = webapps.search(q)
         n = len(results) + len(web) + len(system_apps.search(q))
-        sub = _("{n} results").format(n=n) if n else _("No apps found. Try a different search term.")
+        sub = amount(n, "1 result", "{n} results") if n else _("No apps found. Try a different search term.")
         self._show_list(f"“{q}”", sub, results)
         for w in reversed(web):  # the official web apps first
             self.list_section.flow.insertWidget(0, WebAppTile(w, _german()))
@@ -626,7 +626,7 @@ class StoreWindow(QMainWindow):
         title.setObjectName("NovaTitle")
         lay.addWidget(title)
         apps = sorted(self.c.installed.values(), key=lambda a: a.title.lower())
-        sub = QLabel(_("{n} Flatpak apps installed").format(n=len(apps)))
+        sub = QLabel(amount(len(apps), "1 Flatpak app installed", "{n} Flatpak apps installed"))
         sub.setObjectName("NovaMuted")
         lay.addWidget(sub)
         if not apps:

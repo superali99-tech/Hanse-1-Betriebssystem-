@@ -346,7 +346,7 @@ def install_offline() -> int:
             errors.append("flatpak update failed")
     splash.progress(100)
     write_json(LAST_RESULT, {"time": time.time(), "ok": not errors, "count": info.get("count", 0),
-                             "errors": errors})
+                             "title": info.get("title"), "errors": errors})
     try:
         os.unlink(PREPARED)
     except FileNotFoundError:
