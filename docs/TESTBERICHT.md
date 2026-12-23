@@ -172,6 +172,76 @@ erschien erneut, wenn er per X geschlossen wurde → Schließen zählt ab Build 
 | Nova Store: echte App-Installation (Tux Paint) mit Fortschritt, danach „Öffnen“ startet die App | ✅ |
 | Hell → dunkel im laufenden Betrieb | ⚠️ → behoben: bereits geöffnete Nova-Apps behielten die hellen Farben (dunkle Schrift auf dunklem Grund). Die Apps berechnen ihr Stylesheet jetzt bei `ApplicationPaletteChange` neu (Unit-Test `test_style.py`). Im ISO `build-2` ist dieser Fehler noch enthalten. |
 
+### NovaOS 3 „Supernova“ (23.12.2026)
+
+Getestet mit den fertigen Paketen aus einem lokalen, signierten Update-Kanal in zwei Umgebungen:
+
+* **Virtueller Computer** (QEMU ohne KVM, 4 GB RAM, 1280×720 und 1600×900): echter Start mit Startbild,
+  Anmeldung, Neustart. Er ist viel langsamer als ein echter PC; Zeiten daraus sagen nichts über echte PCs.
+* **Test-Desktop** (Debian 13 mit KDE Plasma 6.3 ohne eigenen Start, 1366×768 bis 1920×1080): die Oberfläche mit
+  **simulierten** Diensten für WLAN, Bluetooth, Akku, Helligkeit und Ton, denn echte Geräte gibt es dort nicht.
+
+**Der Weg zu NovaOS 3**
+
+| Test | Ergebnis | Details |
+|---|---|---|
+| Normales Update von NovaOS 2 (0.1.1.102) | ✅ | 6 Pakete, bleibt NovaOS 2; NovaOS 3 wird danach angeboten |
+| Karte „NovaOS 3 holen“ mit der Maus, Passwortfenster, Download | ✅ | virtueller Computer |
+| „Neu starten und installieren“ → Installation beim Neustart | ✅ | „NovaOS 3 wird installiert – 42 %“, danach startet das System selbst neu; `dpkg --audit` leer, keine fehlgeschlagenen Systemdienste |
+| Erinnerung an den Neustart | ⚠️ → behoben | kam auch, wenn das Update-Fenster schon offen war („1 Updates sind bereit“) → jetzt nur bei geschlossenem Fenster und mit Namen: „NovaOS 3 ist bereit“ |
+| Meldung „NovaOS 3 ist da“ | ⚠️ → behoben | auf langsamen PCs ohne Knopf, weil der Benachrichtigungsdienst noch nicht bereit war → es wird gewartet |
+| Direkt von NovaOS 1 zu NovaOS 3 | ✅ | die Karte bietet immer die neueste Version an |
+| Späteres Update, wenn NovaOS 3 schon da ist | ✅ | |
+| NovaOS 3 wieder entfernen | ⚠️ → behoben | ließ Fehlerkästen auf dem Schreibtisch → Bild, Dock, Statussymbole, Prozessor- und Speicheranzeige von NovaOS 2 kommen bei der nächsten Anmeldung zurück; NovaOS 3 erneut installieren klappt |
+
+**Start, Anmeldung, Schreibtisch**
+
+| Test | Ergebnis | Details |
+|---|---|---|
+| Startbild „Supernova“ | ✅ | 1280×720, 1366×768, 1600×900, 1920×1080, 3840×2160; mit Passwortfeld für verschlüsselte Laufwerke und mit Update-Fortschritt |
+| Anmeldebildschirm mit zwei Benutzern, Anmeldung mit der Tastatur | ✅ | virtueller Computer |
+| Willkommenskarte, alle vier Kacheln, „Los geht’s“ | ✅ | |
+| Sperren und Entsperren, Abmelden, Ausschalten-Ansicht | ✅ | Sperrbild ⚠️ → behoben: weiße Uhr auf hellem Bild schlecht lesbar → immer das Nachtbild |
+| Neuer Benutzer: erste und zweite Anmeldung, Assistent (alle 6 Seiten) | ✅ | 1366×768 Englisch, 1600×900 Deutsch |
+| Umstieg eines NovaOS-2-Benutzers | ⚠️ → behoben | Kalender, Wetter und Anzeigen lagen seit der zweiten Anmeldung links oben übereinander (alter Fehler) → stehen jetzt rechts; Plätze für 41 Bildschirmgrößen und Skalierungen gespeichert |
+| Eigenes Hintergrundbild, selbst angeordnete Anzeigen, eigenes Plasma-Design | ✅ | bleiben unverändert (Unit-Tests) |
+| Hell und dunkel wechseln: Kontrollzentrum, Willkommenskarte, Systemeinstellungen | ⚠️ → behoben | die erste Seite der Systemeinstellungen bot „Breeze“ an → jetzt „NovaOS“ und „NovaOS Dunkel“ |
+| „Nova System“: Prozessor, Speicher, Festplatte | ✅ | ein Klick öffnet den Nova Task Manager |
+| Taskleiste am linken Rand und zurück | ⚠️ | die Anzeigen auf dem Schreibtisch rutschen dabei teilweise über den rechten Rand; steht die Leiste wieder unten, stimmt alles |
+
+**Nova Kontrollzentrum**
+
+| Test | Ergebnis | Details |
+|---|---|---|
+| WLAN: ein/aus, Liste, verbinden mit Passwort, trennen | ✅ | simuliertes WLAN; beim Trennen wurde geprüft, dass der Befehl beim Netzwerkdienst ankommt (der simulierte Dienst trennt nicht wirklich) |
+| Bluetooth: ein/aus, Liste, bekanntes Gerät verbinden | ✅ | simuliertes Bluetooth |
+| Dunkles Design, Nachtlicht, Nicht stören, Wach bleiben, Strom sparen, Flugmodus | ✅ | |
+| Helligkeit, Lautstärke, Stumm, Ausgabe wechseln, Mikrofon, Lautstärke je App | ✅ | simulierter Monitor, echter Tondienst (PipeWire) ohne Lautsprecher |
+| Medientasten für laufende Musik | ✅ | simulierter Player |
+| Bildschirmfoto, Einstellungen, Sperren, Ausschalten | ✅ | |
+| Alle Links zu den Einstellungen (Netzwerk, Bluetooth, Nachtlicht, Klang) | ✅ | |
+| Bedienung nur mit der Tastatur, Windows-Taste + A | ✅ | |
+| Lange Texte in den Kacheln | ⚠️ → behoben | „Nicht verbunden“ war abgeschnitten |
+| PC ohne WLAN, Bluetooth und Akku | ✅ | virtueller Computer: zeigt nur, was der PC wirklich hat |
+
+**Schneller und stabiler** (gemessen in der Testumgebung)
+
+| Messung | vorher | nachher |
+|---|---|---|
+| Speicher der Kalender-Erinnerungen im Hintergrund | 35,9 MB | 15,0 MB |
+| Prüfung „Assistent schon gezeigt?“ bei jeder Anmeldung | 0,154 s | 0,007 s |
+
+**Website und Nova Task Manager:** 58 Dateien, 9 Seiten in Chromium fotografiert (hell, dunkel, Handy 390 px), keine
+Anfragen ins Internet, keine kaputten Bilder ✅. Task Manager ⚠️ → behoben: englische Statuswörter, Punkt statt Komma,
+abgeschnittene Spaltentitel. **Unit-Tests:** 208 bestanden ✅.
+
+**Nicht getestet:** ein echter PC (Startzeit, Grafikkarten, mehrere Monitore), echtes WLAN und Bluetooth samt Koppeln
+neuer Geräte, echter Akku und echte Bildschirmhelligkeit, echte Lautsprecher und Mikrofone, Start eines wirklich
+verschlüsselten Laufwerks (nur die Anzeige des Passwortfelds), Aufwachen aus der Bereitschaft.
+
+**Bekannte Kleinigkeiten:** Das Wetter zeigt „Einrichten …“, bis ein Ort gewählt ist. Jeder Klick auf „Nova System“
+öffnet ein weiteres Fenster des Task Managers.
+
 ### PC-Update-Kanal: Update von 0.1.0 (26.11.2026)
 
 Getestet in einem Debian-13-System (debootstrap, chroot) mit den Paketen `novaos-base` und `novaos-apps`
