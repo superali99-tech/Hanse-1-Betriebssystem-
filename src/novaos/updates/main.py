@@ -137,7 +137,7 @@ class UpdatesWindow(QMainWindow):
         self._queue: list[str] = []
         self._errors: list[str] = []
 
-        area = QScrollArea()
+        self.area = area = QScrollArea()
         area.setWidgetResizable(True)
         self.setCentralWidget(area)
         host = QWidget()
@@ -442,6 +442,8 @@ class UpdatesWindow(QMainWindow):
             self.subline.setText(self.subline.text() + " " + _("The last automatic installation reported errors: "
                                                                "{e}").format(e="; ".join(result.get("errors", []))))
         self._show_schedule()
+        # the list disappears after installing, the focus moves on and Qt scrolls down to it
+        self.area.verticalScrollBar().setValue(0)
 
     def _main_action(self, main: QPushButton) -> None:
         """One button has the colour gradient, with a white symbol."""

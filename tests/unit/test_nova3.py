@@ -551,6 +551,19 @@ def test_main_button_of_nova_updates(monkeypatch):
         colours = {image.pixelColor(x, y).name() for x in range(image.width()) for y in range(image.height())
                    if image.pixelColor(x, y).alpha() > 200}
         assert colours == {"#ffffff"}
+    # the list disappears after installing: the headline ("Done - please restart") stays in view
+    win.resize(900, 420)
+    win.show()
+    win.activateWindow()
+    win._loaded((um.apt.parse_upgradable("libc6/stable 2.41-12 amd64 [upgradable from: 2.41-11]"), [], None))
+    win.btn_install.setFocus()
+    app.processEvents()
+    win._busy(True, "Installing")            # the focus moves on to the list ...
+    app.processEvents()
+    assert win.tree.hasFocus()
+    win._loaded(([], [], None))              # ... and from there to a button below
+    app.processEvents()
+    assert win.area.verticalScrollBar().maximum() > 0 and win.area.verticalScrollBar().value() == 0
     win.deleteLater()
     app.processEvents()
 
