@@ -56,6 +56,10 @@ APT_OPTS = [
     "-o", "DPkg::Lock::Timeout=600",
 ]
 
+# another program is using apt: wait for it, WAIT seconds at most
+LOCKED = re.compile(r"^E: (Could not get lock|Unable to lock|Unable to acquire)", re.M)
+WAIT, PAUSE = 900, 5
+
 # apt-get -s full-upgrade:
 #   Inst libc6 [2.41-12+deb13u4] (2.41-12+deb13u5 Debian:13.3/stable [amd64])
 #   Inst linux-image-6.12.60+deb13-amd64 (6.12.60-1 Debian-Security:13/stable-security [amd64])
@@ -174,6 +178,22 @@ def _run(cmd: list[str]) -> int:
     return subprocess.run(cmd, env=_env()).returncode
 
 
+def _apt(args: list[str]) -> subprocess.CompletedProcess:
+    """apt-get. By itself it waits only for the lock of dpkg. When another update search is using the package lists or
+    the downloads it gives up at once - so try again until that has finished."""
+    end = time.monotonic() + WAIT
+    while True:
+        print("+ apt-get", " ".join(args), flush=True)
+        done = subprocess.run(["apt-get", *args], env=_env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              text=True, errors="replace")
+        if done.returncode != 0 or "-s" not in args:
+            print(done.stdout, end="", flush=True)
+        if done.returncode == 0 or not LOCKED.search(done.stdout) or time.monotonic() > end:
+            return done
+        print("Waiting for another installation", flush=True)
+        time.sleep(PAUSE)
+
+
 def _complete() -> int:
     """Complete an installation that was cut off. Quick if there is none."""
     return _run([REPAIR])
@@ -232,26 +252,25 @@ def check(force: bool = False, install: list[str] | None = None, title: str = ""
         print(f"next check on {nxt} (every {days} days)")
         return 0
 
-    if _run(["apt-get", "-q", "-o", "DPkg::Lock::Timeout=600", "update"]) != 0:
+    # "NovaOS 3 holen" only needs its own packages: a broken source of another program must not stop it
+    if _apt(["-q", "update"]).returncode != 0 and not install:
         print("apt-get update failed (offline?) - trying again tomorrow", flush=True)
         return 1
-    sim = subprocess.run(["apt-get", "-s", *APT_OPTS, "full-upgrade"], env=_env(),
-                         capture_output=True, text=True)
-    if sim.returncode != 0:
-        print(sim.stdout, sim.stderr, flush=True)
-        return 1
-    packages = parse_simulation(sim.stdout)
-    if packages and _run(["apt-get", *APT_OPTS, "--download-only", "full-upgrade"]) != 0:
-        print("downloading the updates failed - trying again tomorrow", flush=True)
-        return 1
+    sim = _apt(["-s", *APT_OPTS, "--fix-broken", "full-upgrade"])
+    packages = parse_simulation(sim.stdout) if sim.returncode == 0 else []
+    if sim.returncode != 0 or (packages and _apt([*APT_OPTS, "--fix-broken", "--download-only",
+                                                  "full-upgrade"]).returncode != 0):
+        if not install:
+            print("downloading the updates failed - trying again tomorrow", flush=True)
+            return 1
+        packages = []
     if install:
-        sim2 = subprocess.run(["apt-get", "-s", *APT_OPTS, "install", *install], env=_env(), capture_output=True, text=True)
+        sim2 = _apt(["-s", *APT_OPTS, "--fix-broken", "install", *install])
         if sim2.returncode != 0:
-            print(sim2.stdout, sim2.stderr, flush=True)
             return 1
         extra = [p for p in parse_simulation(sim2.stdout) if p["name"] not in {q["name"] for q in packages}]
         packages += extra
-        if _run(["apt-get", *APT_OPTS, "--download-only", "install", *install]) != 0:
+        if _apt([*APT_OPTS, "--fix-broken", "--download-only", "install", *install]).returncode != 0:
             print("downloading failed", flush=True)
             return 1
     apps: list[str] = []

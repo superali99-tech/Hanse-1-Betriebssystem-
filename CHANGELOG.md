@@ -1,5 +1,12 @@
 # Changelog
 
+## PC 0.1.1.140 (23.12.2026)
+
+* **„NovaOS 3 holen“ bricht nicht mehr ab** („NovaOS 3 could not be prepared (exit code 1)“): Lief gerade eine andere
+  Update-Suche, gab apt sofort auf. Jetzt wird gewartet und danach weitergemacht, auch bei „Nach Updates suchen“ und
+  „Alle Updates installieren“. Eine kaputte Paketquelle eines anderen Programms hält NovaOS 3 nicht mehr auf.
+* **Fehlermeldungen mit Grund:** keine Verbindung, eine andere Installation läuft noch, kein Platz auf der Festplatte.
+
 ## NovaOS 3 „Supernova“ (PC 0.1.1.138, 23.12.2026)
 
 NovaOS 3 kommt wie NovaOS 2 als **freiwilliges Upgrade** über den PC-Update-Kanal. Ein Teil der Neuerungen steckt im

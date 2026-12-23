@@ -30,6 +30,9 @@ import time
 PKG_RE = re.compile(r"^[a-z0-9][a-z0-9+.\-]*(:[a-z0-9]+)?$")
 PERIODIC = "/etc/apt/apt.conf.d/20novaos-periodic"
 REPAIR = "/usr/libexec/novaos/nova-repair"
+SCHEDULED = "/usr/libexec/novaos/nova-scheduled-update"
+LOCKED = ("E: Could not get lock", "E: Unable to lock", "E: Unable to acquire")   # another program is using apt
+WAIT, PAUSE = 900, 5     # seconds: wait for it at most, try again after
 ENV = dict(os.environ, DEBIAN_FRONTEND="noninteractive", LC_ALL="C.UTF-8", PATH="/usr/sbin:/usr/bin:/sbin:/bin")
 APT_OPTS = [
     "-y", "-q",
@@ -87,17 +90,31 @@ def repair() -> None:
 
 
 def run_apt(args: list[str], phase_weight: tuple[int, int] = (0, 100)) -> int:
-    """Run apt-get, translate its status-fd into PROGRESS lines."""
+    """Run apt-get; again when another update search is using it (by itself it waits only for the lock of dpkg)."""
+    end = time.monotonic() + WAIT
+    while True:
+        rc, locked = run_apt_once(args, phase_weight)
+        if rc == 0 or not locked or time.monotonic() > end:
+            return rc
+        out(f"PROGRESS {phase_weight[0]} Waiting for another installation")
+        time.sleep(PAUSE)
+
+
+def run_apt_once(args: list[str], phase_weight: tuple[int, int]) -> tuple[int, bool]:
+    """Run apt-get, translate its status-fd into PROGRESS lines. Also tells whether another program was using it."""
     r, w = os.pipe()
     proc = subprocess.Popen(["apt-get", *APT_OPTS, "-o", f"APT::Status-Fd={w}", *args], env=ENV,
                             pass_fds=(w,), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
     os.close(w)
     lo, hi = phase_weight
     now = lo
+    locked = []
 
     def read_log() -> None:
         for line in proc.stdout:
             out("LOG " + line.rstrip())
+            if line.startswith(LOCKED):
+                locked.append(line)
             if line.startswith("Waiting for cache lock"):
                 out(f"PROGRESS {now:.0f} Waiting for another installation")
             if line.startswith("update-initramfs: Generating"):
@@ -125,7 +142,7 @@ def run_apt(args: list[str], phase_weight: tuple[int, int] = (0, 100)) -> int:
             elif kind == "pmerror":
                 out(f"ERROR {pkg}: {text}")
     log.join()
-    return proc.wait()
+    return proc.wait(), bool(locked)
 
 
 def main() -> int:
@@ -146,22 +163,37 @@ def main() -> int:
         name = "NovaOS " + args[0]
         out("PROGRESS 3 Preparing " + name)
         repair()
-        rc = subprocess.run(["/usr/libexec/novaos/nova-scheduled-update", "edition", args[0]], env=ENV,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        for line in rc.stdout.splitlines():
-            out("LOG " + line)
-        if rc.returncode != 0:
-            out("ERROR %s could not be prepared (exit code %d)" % (name, rc.returncode))
-            return rc.returncode
+        reasons = []
+        with subprocess.Popen([SCHEDULED, "edition", args[0]], env=ENV, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace") as proc:
+            for line in proc.stdout:
+                out("LOG " + line.rstrip())
+                if line.startswith("Waiting for another installation"):
+                    out("PROGRESS 3 " + line.rstrip())
+                    reasons.clear()
+                elif line.startswith("+ apt-get"):
+                    reasons.clear()       # only what the last step says is the reason
+                elif re.match(r"E: |\w+Error: ", line):
+                    reasons.append(line.rstrip())
+        if proc.returncode != 0:
+            for reason in reasons[:2] or ["%s could not be prepared (exit code %d)" % (name, proc.returncode)]:
+                out("ERROR " + reason)
+            return proc.returncode
         out("PROGRESS 100 %s is ready" % name)
         out("DONE")
         return 0
     if cmd == "refresh":
         out("PROGRESS 5 Refreshing package lists")
-        rc = subprocess.run(["apt-get", "-q", "update"], env=ENV, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, text=True)
-        for line in rc.stdout.splitlines():
-            out("LOG " + line)
+        end = time.monotonic() + WAIT
+        while True:
+            rc = subprocess.run(["apt-get", "-q", "update"], env=ENV, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True, errors="replace")
+            for line in rc.stdout.splitlines():
+                out("LOG " + line)
+            if rc.returncode == 0 or "\n" + LOCKED[0] not in "\n" + rc.stdout or time.monotonic() > end:
+                break
+            out("PROGRESS 5 Waiting for another installation")
+            time.sleep(PAUSE)
         if rc.returncode != 0:
             out("ERROR apt-get update failed")
             return rc.returncode

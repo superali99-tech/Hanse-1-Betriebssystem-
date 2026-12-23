@@ -165,26 +165,74 @@ def test_installation_at_the_restart(state, monkeypatch, failing):
     assert not os.path.lexists(scheduled.SYSTEM_UPDATE) and scheduled.pending() is None
 
 
+def fake_apt(monkeypatch, *failing):
+    """Stands in for apt-get. failing: (word in the command, message, how often); returns the commands."""
+    ran, left = [], [list(f) for f in failing]
+
+    def run(cmd, **_kw):
+        ran.append(cmd)
+        for entry in left:
+            if entry[0] in cmd and entry[2]:
+                entry[2] -= 1
+                return subprocess.CompletedProcess(cmd, 100, entry[1])
+        return subprocess.CompletedProcess(cmd, 0, "Inst novaos-3 (0.1.1.120 NovaOS [all])\nInst testdisk (7.2-1 Debian:13.3/stable [amd64])\n"
+                                           if "install" in cmd and "-s" in cmd else "0 upgraded, 0 newly installed\n")
+    monkeypatch.setattr(scheduled.subprocess, "run", run)
+    monkeypatch.setattr(scheduled.time, "sleep", lambda s: ran.append(["sleep"]))
+    return ran
+
+
+LISTS = "Reading package lists...\nE: Could not get lock /var/lib/apt/lists/lock. It is held by process 10 (apt-get)\n"
+ARCHIVES = "E: Could not get lock /var/cache/apt/archives/lock. It is held by process 10 (unattended-upgr)\n"
+SOURCE = "E: The repository 'https://example.org/apt stable Release' does not have a Release file.\n"
+
+
+@pytest.mark.parametrize("failing, waits, result", [
+    ([("update", LISTS, 2)], 2, 0),                 # another search is running: wait for it
+    ([("--download-only", ARCHIVES, 1)], 1, 0),
+    ([("update", SOURCE, 1)], 0, 0),                # a broken source of another program
+    ([("full-upgrade", SOURCE, 1)], 0, 0),          # another package cannot be updated at the moment
+    ([("install", SOURCE, 1)], 0, 1)])              # NovaOS 3 itself is missing
+def test_edition_waits_and_goes_on(state, monkeypatch, failing, waits, result):
+    """"NovaOS 3 holen" ended with "exit code 1" each time another update search was running."""
+    (state / "updates.conf").write_text("FLATPAK=no\n")
+    ran = fake_apt(monkeypatch, *failing)
+    assert scheduled.check(force=True, install=["novaos-3"], title="NovaOS 3") == result
+    assert ran.count(["sleep"]) == waits
+    assert (scheduled.pending() or {}).get("install") == (None if result else ["novaos-3"])
+
+
+@pytest.mark.parametrize("said, shown", [
+    ("E: Could not get lock /var/lib/apt/lists/lock. It is held by process 10 (apt-get)", "andere Installation"),
+    ("E: Failed to fetch https://example.org/a.deb  Unable to connect to example.org:443:", "Keine Verbindung"),
+    ("E: Failed to fetch https://example.org/a.deb  Temporary failure resolving 'example.org'", "Keine Verbindung"),
+    ("E: You don't have enough free space in /var/cache/apt/archives/.", "nicht genug Platz"),
+    ("NovaOS 3 could not be prepared (exit code 1)", "")])
+def test_reason_for_people(monkeypatch, said, shown):
+    from novaos.updates import apt
+
+    monkeypatch.setattr(apt, "_", lambda text: i18n_de()[text])
+    text = apt.error_text(said)
+    assert text.endswith(said) and (shown in text) and ("\n" in text) == bool(shown)
+
+
+def i18n_de():
+    from novaos.locale import de
+
+    return next(v for v in vars(de).values() if isinstance(v, dict) and "Another installation is still running. Please try again in a few minutes." in v)
+
+
+def test_automatic_search_tries_again_tomorrow(state, monkeypatch):
+    (state / "updates.conf").write_text("FLATPAK=no\n")
+    fake_apt(monkeypatch, ("update", SOURCE, 1))
+    assert scheduled.check(force=True) == 1 and scheduled.pending() is None and scheduled.last_check() is None
+
+
 def test_check_with_extra_install(state, monkeypatch):
     """"NovaOS 3 holen": the extra package is downloaded and noted for the restart, even when
     the automatic search is off and nothing else is to update."""
     (state / "updates.conf").write_text("ENABLED=no\nFLATPAK=no\n")
-    ran = []
-    monkeypatch.setattr(scheduled, "_run", lambda cmd: ran.append(cmd) or 0)
-
-    class Res:
-        returncode = 0
-        stderr = ""
-
-        def __init__(self, out):
-            self.stdout = out
-
-    def fake_run(cmd, **kw):
-        if "install" in cmd:
-            return Res("Inst novaos-3 (0.1.1.120 NovaOS [all])\nInst testdisk (7.2-1 Debian:13.3/stable [amd64])\n")
-        return Res("0 upgraded, 0 newly installed")
-
-    monkeypatch.setattr(scheduled.subprocess, "run", fake_run)
+    ran = fake_apt(monkeypatch)
     assert scheduled.check(install=["novaos-3"], title="NovaOS 3") == 0
     info = scheduled.pending()
     assert info["install"] == ["novaos-3"] and info["title"] == "NovaOS 3"

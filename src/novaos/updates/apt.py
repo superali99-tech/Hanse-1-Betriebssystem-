@@ -105,6 +105,20 @@ def progress_text(text: str) -> str:
     return text
 
 
+def error_text(text: str) -> str:
+    """What to do about it, with the message of apt below."""
+    for found, shown in (
+        (r"Could not get lock|Unable to (lock|acquire)",
+         _("Another installation is still running. Please try again in a few minutes.")),
+        (r"resolv|(Could not|Unable to) connect|Connection (failed|timed out)|unreachable|No route",
+         _("There is no connection to the internet or to the update server. Please try again later.")),
+        (r"enough free space|No space left", _("There is not enough free space on the disk.")),
+    ):
+        if re.search(found, text):
+            return shown + "\n" + text
+    return text
+
+
 def parse_helper_line(line: str) -> tuple[str, int, str]:
     """('progress'|'log'|'error'|'done', percent, text)"""
     line = line.rstrip("\n")

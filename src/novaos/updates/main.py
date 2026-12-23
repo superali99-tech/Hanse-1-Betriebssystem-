@@ -543,7 +543,7 @@ class UpdatesWindow(QMainWindow):
             if kind == "progress":
                 self._progress(pct, apt.progress_text(text))
             elif kind == "error":
-                self._errors.append(text)
+                self._errors.append(apt.error_text(text))
                 self.log.appendPlainText("ERROR: " + text)
             elif kind == "log":
                 self.log.appendPlainText(text)

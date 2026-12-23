@@ -361,6 +361,34 @@ done
 echo "completed" >> {tmp}/calls"""
 
 
+@pytest.mark.parametrize("args, count", [(["refresh"], 3), (["install", "novaos-browser"], 3)])
+def test_helper_waits_for_another_search(start, tmp_path, args, count):
+    """apt itself waits only for the lock of dpkg, not for those of the package lists and the downloads."""
+    tool(tmp_path / "bin" / "apt-get", f"""echo x >> {tmp_path}/calls
+[ $(wc -l < {tmp_path}/calls) -ge {count} ] && exit 0
+echo 'E: Could not get lock /var/lib/apt/lists/lock. It is held by process 10 (apt-get)'; exit 100""")
+    tool(tmp_path / "bin" / "nova-repair", "exit 0")
+    code = RUN_HELPER.format(helper=HELPER, bin=str(tmp_path / "bin"), tmp=str(tmp_path), args=args)
+    app = start(code.replace("sys.argv = [", "helper.PAUSE = .05\nsys.argv = [", 1))
+    out, err = app.communicate(timeout=30)
+    assert (app.returncode, err) == (0, "") and out.endswith("DONE\n") and "ERROR" not in out
+    assert out.count("Waiting for another installation") == count - 1
+
+
+@pytest.mark.parametrize("said, errors", [
+    ("+ apt-get update\nE: old\n+ apt-get install novaos-3\nE: You don't have enough free space in /var/cache/apt/archives/.",
+     ["ERROR E: You don't have enough free space in /var/cache/apt/archives/."]),
+    ("something else", ["ERROR NovaOS 3 could not be prepared (exit code 1)"])])
+def test_helper_names_the_reason(start, tmp_path, said, errors):
+    tool(tmp_path / "bin" / "nova-repair", "exit 0")
+    (tmp_path / "said").write_text(said + "\n")
+    tool(tmp_path / "bin" / "scheduled", f"cat {tmp_path}/said; exit 1")
+    code = RUN_HELPER.format(helper=HELPER, bin=str(tmp_path / "bin"), tmp=str(tmp_path), args=["edition", "3"])
+    app = start(code.replace("sys.argv = [", f"helper.SCHEDULED = '{tmp_path}/bin/scheduled'\nsys.argv = [", 1))
+    out, err = app.communicate(timeout=30)
+    assert (app.returncode, err) == (1, "") and [line for line in out.splitlines() if line.startswith("ERROR")] == errors
+
+
 @pytest.mark.parametrize("args, steps", [
     (["upgrade"], ["update", "nova-repair", "--fix-broken full-upgrade", "autoremove --purge"]),
     (["install", "novaos-browser"], ["nova-repair", "install novaos-browser"])])

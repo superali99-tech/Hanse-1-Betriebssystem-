@@ -200,6 +200,7 @@ Getestet mit den fertigen Paketen aus einem lokalen, signierten Update-Kanal in 
 | NovaOS 3 wieder entfernen | ⚠️ → behoben | ließ Fehlerkästen auf dem Schreibtisch → Bild, Dock, Statussymbole, Prozessor- und Speicheranzeige von NovaOS 2 kommen bei der nächsten Anmeldung zurück; NovaOS 3 erneut installieren klappt |
 
 | Echter Kanal auf GitHub (0.1.1.138), nach der Veröffentlichung | ✅ | Kopie von NovaOS 2 (0.1.1.102): suchen und installieren mit dem alten Update-Programm, dann „NovaOS 3 holen“ und die Installation, die beim Neustart läuft; `dpkg --audit` leer, alle Pakete 0.1.1.138 |
+| „NovaOS 3 holen“, während eine andere Update-Suche läuft oder eine fremde Paketquelle kaputt ist | ⚠️ → behoben (0.1.1.140) | brach auf einem echten PC mit „exit code 1“ ab; mit beiden Ursachen nachgestellt. Welche es dort war, ist nicht bekannt → es wird gewartet, fremde Quellen stören nicht mehr, und die Meldung nennt den Grund |
 | Letzter Durchlauf des Endstands auf dem virtuellen Computer (Update bei offenem Fenster bis zum Neustart-Knopf) | – | nicht zu Ende geführt. Mit dem Stand davor bestanden, danach nur noch eine kleine Änderung an Nova Updates (Unit-Test) |
 
 **Start, Anmeldung, Schreibtisch**
@@ -257,7 +258,7 @@ Getestet mit den fertigen Paketen aus einem lokalen, signierten Update-Kanal in 
 
 **Website und Nova Task Manager:** 58 Dateien, 9 Seiten in Chromium fotografiert (hell, dunkel, Handy 390 px), keine
 Anfragen ins Internet, keine kaputten Bilder ✅. Task Manager ⚠️ → behoben: englische Statuswörter, Punkt statt Komma,
-abgeschnittene Spaltentitel. **Unit-Tests:** 257 bestanden ✅; Tests und Paketbau auch in einer Umgebung wie auf GitHub
+abgeschnittene Spaltentitel. **Unit-Tests:** 272 bestanden ✅; Tests und Paketbau auch in einer Umgebung wie auf GitHub
 (Ubuntu 24.04) ✅.
 
 **Nicht getestet:** ein echter PC (Startzeit, Grafikkarten, echte Monitore), echtes WLAN und Bluetooth samt Koppeln
