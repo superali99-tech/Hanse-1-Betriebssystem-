@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import QApplication, QWidget
 from novaos.common import app as nova
 app = QApplication([])
 assert not nova.already_open("org.novaos.Test")
+{start}
 win = QWidget()
 nova.only_window("org.novaos.Test", win)
 win.showMinimized()
@@ -27,8 +28,32 @@ SECOND = """
 from PyQt6.QtWidgets import QApplication
 from novaos.common import app as nova
 app = QApplication([])
+nova.ANSWER_MS = {answer_ms}
 print(nova.already_open("org.novaos.Test"))
 """
+AT_ONCE = """
+import time
+from PyQt6.QtWidgets import QApplication, QWidget
+from novaos.common import app as nova
+app = QApplication([])
+time.sleep(max(0, {go} - time.time()))
+if nova.already_open("org.novaos.Test"):
+    print("ended", flush=True)
+else:
+    win = QWidget()
+    nova.only_window("org.novaos.Test", win)
+    win.show()
+    print("window", flush=True)
+    app.exec()
+"""
+
+
+def first_code(start="", setup=""):
+    return FIRST.format(start=start, setup=setup)
+
+
+def second_code(answer_ms="nova.ANSWER_MS"):
+    return SECOND.format(answer_ms=answer_ms)
 
 
 @pytest.fixture
@@ -51,24 +76,41 @@ def python(tmp_path):
 
 
 def test_second_start_shows_the_open_window(python):
-    first = python(FIRST.format(setup="nova.to_front = lambda w, real=nova.to_front: (real(w), "
-                                      "print('minimized' if w.isMinimized() else 'in front', flush=True))"))
+    first = python(first_code(setup="nova.to_front = lambda w, real=nova.to_front: (real(w), "
+                                    "print('minimized' if w.isMinimized() else 'in front', flush=True))"))
     assert first.stdout.readline() == "ready\n"
     for _ in range(2):   # as often as wanted
-        assert python(SECOND).communicate(timeout=20)[0] == "True\n"
+        assert python(second_code()).communicate(timeout=20)[0] == "True\n"
         assert first.stdout.readline() == "in front\n"
     first.kill()         # a crash leaves the socket behind: the app starts again
     first.wait()
-    again = python(FIRST.format(setup=""))
+    again = python(first_code())
     assert again.stdout.readline() == "ready\n"
-    assert python(SECOND).communicate(timeout=20)[0] == "True\n"
+    assert python(second_code()).communicate(timeout=20)[0] == "True\n"
+
+
+def test_slow_computer(python):
+    """In the virtual computer the window answered after more than two seconds and three were open."""
+    first = python(first_code(start="import time; print('starting', flush=True); time.sleep(3)",
+                              setup="QTimer.singleShot(0, lambda: time.sleep(3))"))
+    assert first.stdout.readline() == "starting\n"
+    second = python(second_code())     # clicked again before the first window is there
+    third = python(second_code())
+    assert second.communicate(timeout=20)[0] == third.communicate(timeout=20)[0] == "True\n"
+    assert first.poll() is None
+
+
+def test_starts_at_the_same_moment(python):
+    code = AT_ONCE.format(go=time.time() + 1.5)
+    five = [python(code) for _ in range(5)]
+    assert sorted(p.stdout.readline() for p in five) == ["ended\n"] * 4 + ["window\n"]
 
 
 def test_window_that_hangs_does_not_block_the_app(python):
-    first = python(FIRST.format(setup="import time; print('ready', flush=True); time.sleep(12)"))
+    first = python(first_code(setup="import time; print('ready', flush=True); time.sleep(12)"))
     assert first.stdout.readline() == "ready\n"
     start = time.monotonic()
-    assert python(SECOND).communicate(timeout=20)[0] == "False\n"
+    assert python(second_code(answer_ms=1500)).communicate(timeout=20)[0] == "False\n"
     assert time.monotonic() - start < 6
 
 

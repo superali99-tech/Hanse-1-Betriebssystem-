@@ -587,7 +587,7 @@ def _open_window() -> None:
     """Nova Updates from the notification, as a program of its own: the notifier is a systemd
     service, and whatever it starts itself is ended together with it."""
     try:
-        if subprocess.run(["systemd-run", "--user", "--collect", "--quiet", "nova-updates"],
+        if subprocess.run(["systemd-run", "--user", "--collect", "--quiet", "--property=ExitType=cgroup", "nova-updates"],
                           capture_output=True, timeout=30).returncode == 0:
             return
     except (OSError, subprocess.TimeoutExpired):

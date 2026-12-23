@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import sys
 
-from PyQt6.QtCore import QLibraryInfo, QLocale, QStandardPaths, Qt, QTranslator
+from PyQt6.QtCore import QLibraryInfo, QLocale, QLockFile, QStandardPaths, Qt, QTranslator
 from PyQt6.QtGui import QColor, QGuiApplication, QIcon, QPainter
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWidgets import QApplication, QWidget
@@ -86,15 +86,32 @@ def _meeting_point(app_id: str) -> str:
     return os.path.join(folder, app_id) if folder and os.path.isdir(folder) else ""
 
 
+ANSWER_MS = 15000   # a slow PC needs seconds to open a window or to draw one
+_waiting: dict[str, QLocalServer] = {}
+
+
 def already_open(app_id: str) -> bool:
-    """For apps with one window: if there is one, it comes to the front instead of a second one."""
+    """For apps with one window: if there is one, or if it is just being opened, it comes to the front
+    instead of a second one. Otherwise this program is the one from now on (see ``only_window``)."""
     path = _meeting_point(app_id)
-    if not path or not os.path.exists(path):
+    if not path:
         return False
+    lock = QLockFile(path + ".lock")   # two starts at the same moment, e.g. a double click
+    lock.tryLock(5000)
     socket = QLocalSocket()
     socket.connectToServer(path)
-    # only trust an answer: a window that hangs does not keep the app from starting
-    return socket.waitForConnected(500) and socket.waitForReadyRead(2000)
+    if socket.waitForConnected(500):
+        lock.unlock()
+        # no answer for so long: that window hangs and must not keep the app from starting
+        if socket.waitForReadyRead(ANSWER_MS):
+            return True
+    QLocalServer.removeServer(path)    # left over after a crash
+    server = QLocalServer(QGuiApplication.instance())
+    server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
+    if server.listen(path):
+        _waiting[app_id] = server
+    lock.unlock()
+    return False
 
 
 def to_front(window: QWidget) -> None:
@@ -107,21 +124,17 @@ def to_front(window: QWidget) -> None:
 
 
 def only_window(app_id: str, window: QWidget) -> None:
-    """``window`` is the one that ``already_open`` finds from now on."""
-    path = _meeting_point(app_id)
-    if not path:
+    """``window`` is the one that comes to the front when the app is started again."""
+    server = _waiting.pop(app_id, None)
+    if server is None:
         return
-    QLocalServer.removeServer(path)   # left over after a crash
-    server = QLocalServer(window)
-    server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
 
     def answer() -> None:
-        socket = server.nextPendingConnection()
-        if socket is not None:
+        while (socket := server.nextPendingConnection()) is not None:
             to_front(window)
             socket.disconnected.connect(socket.deleteLater)
             socket.write(b"1")
             socket.disconnectFromServer()
 
     server.newConnection.connect(answer)
-    server.listen(path)
+    answer()   # started again while this window was being built

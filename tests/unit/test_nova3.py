@@ -485,7 +485,8 @@ def test_window_from_the_notification_survives_the_notifier(tmp_path, monkeypatc
         (tmp_path / name).chmod(0o755)
     monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
     um._open_window()
-    wanted = ["systemd-run --user --collect --quiet nova-updates"] + ([] if systemd else ["nova-updates "])
+    # ExitType: a browser opened from that window stays when the window is closed
+    wanted = ["systemd-run --user --collect --quiet --property=ExitType=cgroup nova-updates"] + ([] if systemd else ["nova-updates "])
     for _ in range(50):
         if log.read_text().splitlines() == wanted:
             break

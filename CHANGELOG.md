@@ -25,13 +25,18 @@ normalen Update und gilt für alle NovaOS-Versionen, der Rest im neuen Paket `no
   für alle üblichen Bildschirme und Skalierungen gespeichert (neue Benutzer; bei NovaOS 3 auch vorhandene).
 * **Hinweise von Nova Updates** („Update verfügbar“, „Updates installiert“, „NovaOS 3 ist da“) warten, bis der Desktop
   bereit ist. Auf langsamen PCs gingen sie verloren oder kamen ohne Knopf.
+  Behoben: Die Knöpfe „Ansehen“, „Details“ und „Jetzt neu starten“ in diesen Hinweisen taten nichts. Das Fenster gehörte
+  zum Hinweis-Dienst und wurde mit ihm sofort wieder geschlossen; der Neustart-Dialog wurde nicht abgewartet.
 * **Nova Updates:** eine Karte für jede neue NovaOS-Generation; Texte und Name kommen aus dem Paket (`Nova-Card`).
   Der Fortschritt ist durchgehend deutsch, und der Knopf ist nach einer abgebrochenen Passwort-Frage wieder frei.
   Die Erinnerung heißt jetzt „NovaOS 3 ist bereit“ statt „1 Updates sind bereit“ und kommt nicht mehr, während das
   Fenster offen ist; „Neu starten und installieren“ ist der farbige Knopf.
 * **Systemeinstellungen:** Die erste Seite („Schnelleinstellungen“) bietet jetzt „NovaOS“ und „NovaOS Dunkel“ an statt
   „Breeze“ und „Breeze Dunkel“ – ein Klick darauf hätte das NovaOS-Design ersetzt. Mit NovaOS 3 mit echten Vorschaubildern.
-* **Nova Task Manager:** Status auf Deutsch („läuft“, „wartet“), Zahlen mit Komma, keine abgeschnittenen Spaltentitel.
+* **Nova Task Manager:** Status auf Deutsch („läuft“, „wartet“), „Lesen/Schreiben“ statt „R/W“, Zahlen mit Komma, keine
+  abgeschnittenen Spaltentitel.
+* **Ein Fenster pro App:** Nova Task Manager und Nova Updates öffnen kein zweites Fenster mehr, sondern holen das offene
+  nach vorne.
 * **Nova-Apps:** kein schwarzer Streifen mehr neben der Bildlaufleiste.
 
 **Mit NovaOS 3 (Paket `novaos-3`):**
