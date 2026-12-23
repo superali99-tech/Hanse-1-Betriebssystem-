@@ -1,5 +1,54 @@
 # Changelog
 
+## NovaOS 3 „Supernova“ (PC, noch nicht veröffentlicht)
+
+NovaOS 3 kommt wie NovaOS 2 als **freiwilliges Upgrade** über den PC-Update-Kanal. Ein Teil der Neuerungen steckt im
+normalen Update und gilt für alle NovaOS-Versionen, der Rest im neuen Paket `novaos-3`.
+
+**Für alle NovaOS-Versionen:**
+
+* **Neuer Startbildschirm** (Plymouth-Theme `novaos`, Bilder aus `artwork/generate_supernova.py`): Sterne fliegen
+  zusammen, ein Lichtblitz, und ein Ring aus 48 Lichtern zeigt, wie weit der Start ist. Bei Updates stehen Prozente und
+  Text darunter. Verschlüsselte Laufwerke: Passwort-Abfrage mit Eingabefeld und Hinweis auf die Feststelltaste.
+  Behoben: Texte (Update-Meldung, Passwort-Frage) waren nie zu sehen, weil ihre Namen nur in einer Funktion galten.
+* **Schneller startklar:** Nova Willkommen startet beim Anmelden nur, wenn es etwas zu zeigen hat (kleine Shell-Prüfung
+  statt Python: 0,15 s → 0,007 s). Kalender-Erinnerungen laufen ohne Oberfläche (36 → 15 MB) und nur, wenn es einen
+  Kalender gibt.
+* **Schutz vor dem Einfrieren:** `earlyoom` schließt das größte Programm (Browser-Tabs zuerst), bevor der Speicher
+  ausgeht. Desktop, Anmeldung und Ton werden nie geschlossen. Speicher-Einstellungen passend zum komprimierten
+  Auslagern im Arbeitsspeicher (zram).
+* **„Über NovaOS“** zeigt die Dauer des letzten Starts, den belegten Arbeitsspeicher und „Start-Details“ (welche Dienste
+  am längsten gebraucht haben).
+* **Anmeldebildschirm:** normale Schriftstärke (die Schrift-Einstellung war im alten Format und machte alles extra fett).
+* **Desktop-Widgets** (Kalender, Prozessor, Speicher, Wetter) behalten ihren Platz: Plasma merkt sich die Plätze der
+  Grundeinstellung nicht und schiebt die Widgets bei einer anderen Bildschirmgröße übereinander. Die Plätze werden jetzt
+  für alle üblichen Bildschirme und Skalierungen gespeichert (neue Benutzer; bei NovaOS 3 auch vorhandene).
+* **Hinweise von Nova Updates** („Update verfügbar“, „Updates installiert“, „NovaOS 3 ist da“) warten, bis der Desktop
+  bereit ist. Auf langsamen PCs gingen sie verloren oder kamen ohne Knopf.
+* **Nova Updates:** eine Karte für jede neue NovaOS-Generation; Texte und Name kommen aus dem Paket (`Nova-Card`).
+  Der Fortschritt ist durchgehend deutsch, und der Knopf ist nach einer abgebrochenen Passwort-Frage wieder frei.
+  Die Erinnerung heißt jetzt „NovaOS 3 ist bereit“ statt „1 Updates sind bereit“ und kommt nicht mehr, während das
+  Fenster offen ist; „Neu starten und installieren“ ist der farbige Knopf.
+* **Nova Task Manager:** Status auf Deutsch („läuft“, „wartet“), Zahlen mit Komma, keine abgeschnittenen Spaltentitel.
+* **Nova-Apps:** kein schwarzer Streifen mehr neben der Bildlaufleiste.
+
+**Mit NovaOS 3 (Paket `novaos-3`):**
+
+* **Kontrollzentrum** in der Taskleiste (Plasmoid `org.novaos.controlcenter`): WLAN, Bluetooth, dunkles Design,
+  Nachtlicht, „Nicht stören“, „Wach bleiben“, Energiesparen, Flugmodus, Helligkeit, Lautstärke, Musik und Akku, mit
+  eigenen Seiten für WLAN, Bluetooth und Ton. Oben: Bildschirmfoto, Einstellungen, Sperren, Ausschalten. Es zeigt nur,
+  was der PC hat. Auch mit **Windows-Taste + A**.
+* **Design „Supernova“:** Hintergrundbild für Tag und Nacht (wechselt mit dem hellen und dunklen Design), runde
+  Glas-Fenster, runde Knöpfe und Eingabefelder (Plasma-Design `novaos3`), Anmeldebildschirm und Begrüßung nach dem Anmelden
+  mit demselben Bild, Sperrbildschirm, Schriftzug „NovaOS 3“ im Startbildschirm.
+* **Widget „Nova System“:** Prozessor, Arbeitsspeicher und Festplatte als Ringe, statt zwei Plasma-Widgets, die bei der
+  ersten Anmeldung leer blieben.
+* **Willkommenskarte** für NovaOS 3.
+* **Vorhandene Benutzer** werden einmal vor dem Start des Desktops umgestellt (`nova-look-3`): nur was noch von NovaOS
+  stammt, eigene Bilder, Designs und Widget-Plätze bleiben. Die alte Anordnung liegt als Sicherung in
+  `~/.local/state/novaos/layout-before-novaos3`.
+* **Von NovaOS 1 direkt zu NovaOS 3** ist möglich. Wer `novaos-3` entfernt, hat wieder NovaOS 2.
+
 ## NovaOS als App (PC 0.1.1.102)
 
 * **„Als App installieren“:** Knopf auf der NovaOS-Website (nur sichtbar, wenn sie in NovaOS läuft) und

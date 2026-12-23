@@ -12,6 +12,7 @@ names its file (…/index.html), so the site works from file:// in Nova Browser
 from __future__ import annotations
 
 import argparse
+import datetime
 import html
 import os
 import random
@@ -31,8 +32,15 @@ def edition_of(version: str) -> str:
     try:
         n = int(version.split(".")[-1])
     except ValueError:
-        return "NovaOS 2"
-    return "NovaOS 2" if n >= 98 else "NovaOS"
+        return "NovaOS 3"
+    return "NovaOS 3" if n >= 103 else "NovaOS 2" if n >= 98 else "NovaOS"
+
+
+def build_day() -> str:
+    """The day of the build (SOURCE_DATE_EPOCH: the same page again from the same sources)."""
+    stamp = os.environ.get("SOURCE_DATE_EPOCH")
+    day = datetime.datetime.fromtimestamp(int(stamp), datetime.timezone.utc) if stamp else datetime.datetime.now()
+    return day.strftime("%d.%m.%Y")
 
 
 def resolve_updates(version: str) -> list[dict]:
@@ -41,6 +49,8 @@ def resolve_updates(version: str) -> list[dict]:
         u = dict(u)
         if u["version"] == "auto":
             u["version"] = version or "neu"
+        if u["date"] == "auto":
+            u["date"] = build_day()
         out.append(u)
     return out
 
@@ -118,30 +128,55 @@ def build_index(updates: list[dict]) -> str:
                      for g in C.GUIDES[:4])
     faq = "".join(f'<details class="faq reveal"><summary>{E(q)}</summary><p>{E(a)}</p></details>' for q, a in C.FAQ)
     body = f"""
-<section class="hero">
-  <div class="stars s1"></div><div class="stars s2"></div><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
-  <div class="hero-in">
-    <div class="hero-text">
-      <span class="eyebrow reveal">Jetzt verfügbar · kostenlos</span>
-      <h1 class="reveal">NovaOS <span class="grad">2</span></h1>
-      <p class="lead reveal">„Nebula“ – schneller, schöner und voller neuer Ideen. Mit Nova Disk, dem neuen Nova Store
-      und einer runden Glas-Taskleiste.</p>
-      <div class="cta reveal">
-        <a class="btn primary" href="updates/aktuell.html">Was ist neu</a>
-        <a class="btn ghost" href="anleitungen/novaos-2.html">NovaOS 2 holen</a>
-      </div>
-      <a class="install-app nova-only reveal" href="novaos-app:install-website">{icon("novaos", rel)}<span><b>Als App installieren</b>
-        Immer in der Taskleiste – ein Klick, fertig</span></a>
+<section class="n3-hero">
+  <img class="n3-bg" src="{rel}assets/shots/supernova.jpg" alt="">
+  <div class="n3-in">
+    <span class="n3-state reveal">Jetzt verfügbar · kostenlos</span>
+    <h1 class="reveal">NovaOS <span>3</span></h1>
+    <p class="n3-name reveal">Supernova</p>
+    <p class="n3-lead reveal">WLAN, Bluetooth, Lautstärke und Helligkeit mit einem Klick. Dazu ein neues Design für Tag und
+    Nacht und ein schnellerer Start.</p>
+    <div class="cta reveal">
+      <a class="btn light" href="anleitungen/novaos-3.html">NovaOS 3 holen</a>
+      <a class="btn ghost" href="updates/aktuell.html">Was ist neu</a>
     </div>
-    <div class="hero-visual reveal">
-      <div class="window">{shot("card", rel, "Willkommen bei NovaOS 2")}</div>
-    </div>
+    <a class="install-app nova-only reveal" href="novaos-app:install-website">{icon("novaos", rel)}<span><b>Als App installieren</b>
+      Immer in der Taskleiste – ein Klick, fertig</span></a>
   </div>
 </section>
 
 <section class="sec">
-  <div class="sec-head reveal"><span class="eyebrow">NovaOS 2</span><h2>Alles neu. Alles schöner.</h2>
-  <p>Die wichtigsten Neuerungen auf einen Blick.</p></div>
+  <div class="sec-head reveal"><h2>Das ist neu in NovaOS 3</h2></div>
+  <div class="bento">
+    <article class="tile t-wide control reveal">
+      <div class="tile-text"><h3>Kontrollzentrum</h3>
+      <p>Alles, was du oft brauchst, an einem Ort: WLAN, Bluetooth, Nachtlicht, Helligkeit, Lautstärke und mehr.
+      Ein Klick auf die Symbole neben der Uhr genügt. Oder Windows-Taste + A.</p>
+      <a class="more" href="anleitungen/kontrollzentrum.html">So funktioniert es →</a></div>
+      {shot("control3tall", rel, "Das Kontrollzentrum von NovaOS 3", "control-shot")}
+    </article>
+    <article class="tile t-tall reveal">
+      <div class="tile-text"><h3>Design „Supernova“</h3>
+      <p>Ein Bild für den Tag, eins für die Nacht. NovaOS wechselt es mit dem hellen und dunklen Design.</p></div>
+      <div class="daynight">{shot("day3", rel, "NovaOS 3 mit hellem Design", "")}{shot("night3", rel, "NovaOS 3 mit dunklem Design", "")}</div>
+    </article>
+    <article class="tile t-half dark reveal">
+      <div class="tile-text"><h3>Neuer Startbildschirm</h3>
+      <p>Ein Ring aus Lichtern zeigt, wie weit der Start ist. Bei Updates stehen die Prozente direkt darunter.</p></div>
+      {shot("boot3", rel, "Der Startbildschirm von NovaOS 3", "fill-shot")}
+    </article>
+    <article class="tile t-half reveal">
+      <div class="tile-text"><h3>Schneller und stabiler</h3>
+      <ul class="checks"><li>Beim Anmelden startet weniger im Hintergrund.</li>
+      <li>Ist der Arbeitsspeicher voll, schließt NovaOS das größte Programm. Der PC bleibt bedienbar.</li>
+      <li>„Über NovaOS“ zeigt, wie lange der letzte Start gedauert hat.</li>
+      <li>Kalender und andere Widgets bleiben an ihrem Platz, auch mit einem anderen Bildschirm.</li></ul></div>
+    </article>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sec-head reveal"><h2>Und das gehört dazu</h2></div>
   <div class="bento">
     <article class="tile t-wide reveal">
       <div class="tile-text">{icon("disk", rel, "ico-lg")}<h3>Nova Disk</h3>
@@ -150,19 +185,9 @@ def build_index(updates: list[dict]) -> str:
       {shot("disk", rel, "Nova Disk", "tile-shot")}
     </article>
     <article class="tile t-tall reveal">
-      <div class="tile-text">{icon("store", rel, "ico-lg")}<h3>Der neue Nova Store</h3>
+      <div class="tile-text">{icon("store", rel, "ico-lg")}<h3>Nova Store</h3>
       <p>App des Tages, bunte Kategorien und Web-Apps wie Claude, ChatGPT und WhatsApp.</p></div>
       {shot("store", rel, "Nova Store", "tile-shot")}
-    </article>
-    <article class="tile t-half reveal">
-      <div class="tile-text">{icon("novaos", rel, "ico-lg")}<h3>Runde Taskleiste</h3>
-      <p>Ein schwebendes Glas-Dock mit runden Ecken – die aktive App leuchtet.</p></div>
-      {shot("dock", rel, "Runde Taskleiste", "tile-shot")}
-    </article>
-    <article class="tile t-half nebula reveal">
-      <div class="tile-text"><h3>Design „Nebula“</h3>
-      <p>Neues Hintergrundbild in Hell und Dunkel, neuer Start- und Anmeldebildschirm.</p></div>
-      <div class="nebula-art"><div class="stars s1"></div><span class="planet"></span></div>
     </article>
     <article class="tile reveal"><div class="tile-text">{icon("browser", rel, "ico-lg")}<h3>Nova Browser</h3>
       <p>Privat und schnell: blockiert Tracker, nur HTTPS – mit dieser Website eingebaut.</p></div></article>
@@ -204,8 +229,8 @@ def build_index(updates: list[dict]) -> str:
   {faq}
 </section>
 """
-    return page("NovaOS 2 – schnell, schön und frei", body, rel, "start",
-                "NovaOS 2 „Nebula“: das freie Betriebssystem mit Nova Disk, Nova Store und runder Glas-Taskleiste.")
+    return page("NovaOS 3 – schnell, schön und frei", body, rel, "start",
+                "NovaOS 3 „Supernova“: das freie Betriebssystem mit Kontrollzentrum, neuem Design für Tag und Nacht, Nova Disk und Nova Store.")
 
 
 # ------------------------------------------------------------------ updates
@@ -235,8 +260,13 @@ def build_update(u: dict, prev_u: dict | None, next_u: dict | None) -> str:
     rel = "../"
     hl = "".join(f'<div class="hl-card reveal">{icon(k, rel, "ico-lg")}<h3>{E(t)}</h3><p>{E(d)}</p></div>'
                  for k, t, d in u["highlights"])
-    changes = "".join(f'<li>{E(c)}</li>' for c in u["changes"])
-    steps = "".join(f'<li><span class="num">{i}</span><p>{s}</p></li>' for i, s in enumerate(C.INSTALL_UPDATE, 1))
+    groups = u.get("groups") or [("", u["changes"])]      # a long list has headings
+    changes = "".join((f"<h3>{E(name)}</h3>" if name else "") + '<ul class="checks">' + "".join(f"<li>{E(c)}</li>" for c in items)
+                      + "</ul>" for name, items in groups)
+    link = (f'<div class="cta reveal"><a class="btn primary" href="{rel}{u["link"][0]}">{E(u["link"][1])}</a></div>'
+            if u.get("link") else "")
+    steps = "".join(f'<li><span class="num">{i}</span><p>{s}</p></li>'
+                    for i, s in enumerate(C.INSTALL_UPDATE + u.get("install_more", []), 1))
     img = f'<div class="update-shot reveal">{shot(u["image"], rel, u["title"])}</div>' if u.get("image") else ""
     pager = '<nav class="pager">'
     if next_u:
@@ -254,7 +284,7 @@ def build_update(u: dict, prev_u: dict | None, next_u: dict | None) -> str:
     <span class="eyebrow reveal">{E(edition_of(u['version']))} · Build {E(u['version'])} · {E(u['date'])}</span>
     <h1 class="reveal">{E(u['title'])}</h1>
     <p class="lead reveal">{E(u['tagline'])}</p>
-    <div class="tags reveal">{chips(u['tags'])}</div>
+    <div class="tags reveal">{chips(u['tags'])}</div>{link}
   </div>
 </section>
 <section class="sec">
@@ -264,7 +294,7 @@ def build_update(u: dict, prev_u: dict | None, next_u: dict | None) -> str:
 </section>
 <section class="sec narrow">
   <div class="two">
-    <div class="panel reveal"><h2>Alle Änderungen</h2><ul class="checks">{changes}</ul></div>
+    <div class="panel reveal"><h2>Alle Änderungen</h2>{changes}</div>
     <div class="panel reveal"><h2>So installierst du das Update</h2><ol class="steps compact">{steps}</ol>
       <a class="more" href="../anleitungen/aktualisieren.html">Ausführliche Anleitung →</a></div>
   </div>
@@ -289,7 +319,7 @@ def build_guides_index() -> str:
 <section class="sec"><div class="guides all">{cards}</div></section>
 <section class="sec narrow"><div class="sec-head reveal"><h2>Häufige Fragen</h2></div>{faq}</section>
 """
-    return page("Anleitungen – NovaOS", body, rel, "guides", "Anleitungen für NovaOS: installieren, aktualisieren, NovaOS 2, WLAN, Dateien retten.")
+    return page("Anleitungen – NovaOS", body, rel, "guides", "Anleitungen für NovaOS: installieren, aktualisieren, NovaOS 3, Kontrollzentrum, WLAN, Dateien retten.")
 
 
 def build_guide(g: dict) -> str:

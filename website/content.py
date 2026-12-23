@@ -1,8 +1,8 @@
 """Content of the NovaOS website: updates (newest first), guides and the start page.
 
-Updates: one entry per published PC update. The newest one may have the version "auto":
-build.py fills in the build number of the packages (0.1.1.<commits>) - when the next update
-is written, give it its fixed number.
+Updates: one entry per published PC update. The newest one may have the version and the date "auto":
+build.py fills in the build number of the packages (0.1.1.<commits>) and the day of the build - when
+the next update is written, give it its fixed number and date.
 """
 
 ONLINE = "https://superali99-tech.github.io/Hanse-1-Betriebssystem-/"
@@ -27,6 +27,13 @@ ICONS = {
 
 # screenshots -> copied by build.py
 SHOTS = {
+    "supernova": "website/img/supernova.jpg",
+    "get3": "docs/screenshots/nova3/01-software-update-novaos3-holen.jpg",
+    "boot3": "docs/screenshots/nova3/03-startbildschirm.jpg",
+    "day3": "docs/screenshots/nova3/05-schreibtisch-tag.jpg",
+    "night3": "docs/screenshots/nova3/06-schreibtisch-nacht.jpg",
+    "control3": "docs/screenshots/nova3/07-kontrollzentrum.jpg",
+    "control3tall": "docs/screenshots/nova3/09-kontrollzentrum-hoch.jpg",
     "card": "website/img/novaos2-card.jpg",
     "store": "docs/screenshots/nova2/04-nova-store-neu.png",
     "disk": "docs/screenshots/nova2/06-nova-disk-speicher-analysieren.png",
@@ -48,6 +55,44 @@ INSTALL_UPDATE = [
 UPDATES = [
     {
         "version": "auto",
+        "date": "auto",
+        "title": "NovaOS 3 „Supernova“",
+        "tagline": "Das bisher größte Update für NovaOS – kostenlos, deine Dateien und Apps bleiben.",
+        "tags": ["NovaOS 3", "Neue Funktion", "Design", "Schneller"],
+        "image": "day3",
+        "link": ("anleitungen/novaos-3.html", "NovaOS 3 holen"),
+        "install_more": ["Für NovaOS 3 danach in <b>Software-Update</b> auf <b>NovaOS 3 holen</b> klicken."],
+        "highlights": [
+            ("settings", "Kontrollzentrum", "WLAN, Bluetooth, Lautstärke, Helligkeit, Nachtlicht und mehr: ein Klick auf die Symbole neben der Uhr oder Windows-Taste + A."),
+            ("novaos", "Design „Supernova“", "Ein Hintergrundbild für den Tag und eins für die Nacht, runde Glas-Fenster und ein neuer Anmeldebildschirm."),
+            ("updates", "Neuer Startbildschirm", "Sterne, ein Lichtblitz und ein Ring aus Lichtern. Er zeigt, wie weit der Start oder ein Update ist."),
+            ("about", "Schneller und stabiler", "Beim Anmelden startet weniger im Hintergrund. Und wird der Arbeitsspeicher knapp, bleibt der PC bedienbar."),
+        ],
+        "groups": [
+            ("Mit NovaOS 3", [
+                "Kontrollzentrum in der Taskleiste: WLAN, Bluetooth, dunkles Design, Nachtlicht, „Nicht stören“, Energiesparen, „Wach bleiben“, Flugmodus, Bildschirmfoto, Helligkeit, Lautstärke, Musik und Akku – angezeigt wird nur, was dein PC hat",
+                "Windows-Taste + A öffnet das Kontrollzentrum",
+                "Hintergrundbild „Supernova“ für Tag und Nacht, auch auf dem Sperrbildschirm",
+                "Runde Glas-Fenster für Startmenü, Hinweise und Widgets, runde Knöpfe und Eingabefelder",
+                "Neuer Anmeldebildschirm und neue Begrüßung nach dem Anmelden",
+                "Widget „Nova System“: Prozessor, Arbeitsspeicher und Festplatte auf einen Blick",
+                "Willkommenskarte für NovaOS 3",
+            ]),
+            ("Für alle NovaOS-Versionen", [
+                "Neuer Startbildschirm, auch beim Herunterfahren und bei Updates",
+                "Beim Anmelden startet weniger im Hintergrund",
+                "Schutz vor dem Einfrieren: ist der Arbeitsspeicher voll, schließt NovaOS das größte Programm, Browser-Tabs zuerst",
+                "„Über NovaOS“ zeigt die Dauer des letzten Starts, den belegten Arbeitsspeicher und „Start-Details“",
+                "Verschlüsselte Laufwerke: Passwort-Abfrage beim Start mit Eingabefeld und Hinweis auf die Feststelltaste",
+                "Kalender, Prozessor und Wetter bleiben an ihrem Platz, auch mit anderem Bildschirm oder größerer Schrift",
+                "Behoben: Text auf dem Startbildschirm war bei Updates nicht zu sehen",
+                "Behoben: Die Schrift auf dem Anmeldebildschirm war viel zu fett",
+                "Behoben: „Updates installiert“ wurde auf langsamen PCs manchmal nicht angezeigt",
+            ]),
+        ],
+    },
+    {
+        "version": "0.1.1.102",
         "date": "27.11.2026",
         "title": "NovaOS als App",
         "tagline": "Die NovaOS-Website mit einem Klick als App – immer in der Taskleiste.",
@@ -276,6 +321,40 @@ GUIDES = [
                  "Unter „Neu in NovaOS“ führt <b>Alle Details ansehen</b> zur Seite des Updates."],
     },
     {
+        "slug": "novaos-3",
+        "icon": "novaos",
+        "title": "NovaOS 3 holen",
+        "summary": "Das große Upgrade – kostenlos, deine Dateien und Apps bleiben.",
+        "time": "ca. 15–30 Min.",
+        "image": "get3",
+        "steps": [
+            ("Erst alle Updates installieren", "<b>Systemeinstellungen → System → Software-Update</b> öffnen, auf <b>Nach Updates suchen</b> und dann auf <b>Alle Updates installieren</b> klicken. Danach neu starten."),
+            ("NovaOS 3 holen", "Öffne Software-Update noch einmal. Auf der Karte <b>NovaOS 3</b> klickst du auf <b>NovaOS 3 holen</b> und gibst dein Passwort ein."),
+            ("Warten", "NovaOS lädt alles im Hintergrund herunter. Du kannst weiterarbeiten."),
+            ("Neu starten und installieren", "Bei „NovaOS 3 ist bereit“ klickst du auf <b>Neu starten und installieren</b>. Der Startbildschirm zeigt, wie weit die Installation ist. Der PC startet danach von selbst noch einmal."),
+            ("Willkommen bei NovaOS 3", "Nach dem Anmelden begrüßt dich die NovaOS-3-Karte. Probiere gleich das Kontrollzentrum aus: <b>Windows-Taste + A</b>."),
+        ],
+        "warning": "Den PC während der Installation nicht ausschalten. Laptop am besten ans Ladegerät anschließen.",
+        "tips": ["Es geht auch direkt von NovaOS 1 zu NovaOS 3.", "Speichere vor dem Neustart deine Arbeit.",
+                 "Du musst nicht umsteigen: NovaOS 1 und 2 bekommen weiter Updates."],
+    },
+    {
+        "slug": "kontrollzentrum",
+        "icon": "settings",
+        "title": "Das Kontrollzentrum",
+        "summary": "WLAN, Bluetooth, Lautstärke und mehr mit einem Klick.",
+        "time": "2 Min.",
+        "image": "control3",
+        "steps": [
+            ("Öffnen", "Klicke in der Taskleiste auf die Symbole neben der Uhr oder drücke <b>Windows-Taste + A</b>."),
+            ("Ein- und ausschalten", "Ein Klick auf eine Kachel schaltet sie ein oder aus. Eingeschaltete Kacheln leuchten."),
+            ("Netzwerk oder Gerät wählen", "Der kleine <b>Pfeil</b> auf der Kachel öffnet die Liste mit WLAN-Netzen, Bluetooth-Geräten oder den Einstellungen für das Nachtlicht."),
+            ("Helligkeit und Lautstärke", "Ziehe die Regler. Ein Klick auf das Lautsprecher-Symbol schaltet stumm, der Pfeil daneben zeigt alle Lautsprecher und Mikrofone."),
+            ("Bildschirmfoto, Einstellungen, Sperren, Ausschalten", "Dafür gibt es oben rechts vier runde Knöpfe."),
+        ],
+        "tips": ["Das Kontrollzentrum gehört zu NovaOS 3.", "Es zeigt nur, was dein PC hat – ohne Bluetooth zum Beispiel keine Bluetooth-Kachel."],
+    },
+    {
         "slug": "novaos-2",
         "icon": "welcome",
         "title": "NovaOS 2 holen",
@@ -371,8 +450,10 @@ GUIDES = [
 FAQ = [
     ("Werden meine Windows-Dateien übernommen?",
      "Nein. Bei „Festplatte löschen“ wird alles gelöscht. Sichere wichtige Dateien vorher."),
-    ("Kostet NovaOS etwas?", "Nein. NovaOS und alle Updates – auch NovaOS 2 – sind kostenlos."),
+    ("Kostet NovaOS etwas?", "Nein. NovaOS und alle Updates – auch NovaOS 3 – sind kostenlos."),
     ("Wie bekomme ich Updates?", "Über Software-Update in den Systemeinstellungen. NovaOS sucht auch selbst alle 14 Tage."),
-    ("Bleiben meine Dateien bei NovaOS 2?", "Ja. Dateien, Einstellungen und Apps bleiben."),
+    ("Bleiben meine Dateien bei NovaOS 3?", "Ja. Dateien, Einstellungen und Apps bleiben. Wichtige Dateien solltest du "
+     "trotzdem immer zusätzlich sichern, zum Beispiel auf einem USB-Stick."),
+    ("Muss ich auf NovaOS 3 umsteigen?", "Nein. Du entscheidest selbst. NovaOS 1 und 2 bekommen weiter Updates."),
     ("Worauf basiert NovaOS?", "Auf Debian 13 und KDE Plasma 6 – stabil, sicher und frei."),
 ]
