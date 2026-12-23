@@ -209,6 +209,7 @@ Getestet mit den fertigen Paketen aus einem lokalen, signierten Update-Kanal in 
 | Sperren und Entsperren, Abmelden, Ausschalten-Ansicht | ✅ | Sperrbild ⚠️ → behoben: weiße Uhr auf hellem Bild schlecht lesbar → immer das Nachtbild |
 | Neuer Benutzer: erste und zweite Anmeldung, Assistent (alle 6 Seiten) | ✅ | 1366×768 Englisch, 1600×900 Deutsch |
 | Umstieg eines NovaOS-2-Benutzers | ⚠️ → behoben | Kalender, Wetter und Anzeigen lagen seit der zweiten Anmeldung links oben übereinander (alter Fehler) → stehen jetzt rechts; Plätze für 41 Bildschirmgrößen und Skalierungen gespeichert |
+| Zwei Bildschirme: neuer Benutzer, Umstieg von NovaOS 2, zweiter Bildschirm erst später | ✅ | zwei virtuelle Bildschirme unter Wayland: Dock und Anzeigen auf dem Hauptbildschirm, das Hintergrundbild auf beiden |
 | Eigenes Hintergrundbild, selbst angeordnete Anzeigen, eigenes Plasma-Design | ✅ | bleiben unverändert (Unit-Tests) |
 | Hell und dunkel wechseln: Kontrollzentrum, Willkommenskarte, Systemeinstellungen | ⚠️ → behoben | die erste Seite der Systemeinstellungen bot „Breeze“ an → jetzt „NovaOS“ und „NovaOS Dunkel“ |
 | „Nova System“: Prozessor, Speicher, Festplatte | ⚠️ → behoben | direkt nach der Anmeldung waren die Ringe kurz klein in der Ecke → sie blenden in der richtigen Größe ein; ein Klick öffnet den Nova Task Manager |
@@ -242,7 +243,7 @@ Anfragen ins Internet, keine kaputten Bilder ✅. Task Manager ⚠️ → behobe
 abgeschnittene Spaltentitel. **Unit-Tests:** 226 bestanden ✅; Tests und Paketbau auch in einer Umgebung wie auf GitHub
 (Ubuntu 24.04) ✅.
 
-**Nicht getestet:** ein echter PC (Startzeit, Grafikkarten, mehrere Monitore), echtes WLAN und Bluetooth samt Koppeln
+**Nicht getestet:** ein echter PC (Startzeit, Grafikkarten, echte Monitore), echtes WLAN und Bluetooth samt Koppeln
 neuer Geräte, echter Akku und echte Bildschirmhelligkeit, echte Lautsprecher und Mikrofone, Start eines wirklich
 verschlüsselten Laufwerks (nur die Anzeige des Passwortfelds), Aufwachen aus der Bereitschaft.
 
