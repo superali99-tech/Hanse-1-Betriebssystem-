@@ -24,6 +24,7 @@ VERSION = "1"
 CONTROL_CENTER = "org.novaos.controlcenter"
 SYSTEM = "org.novaos.system"
 WALLPAPER = "file:///usr/share/wallpapers/NovaSupernova/"
+LOCK_SCREEN = WALLPAPER + "contents/images_dark/3840x2160.jpg"   # always the night, like the login: the clock is white
 OLD_WALLPAPERS = ("NovaAurora", "NovaNebula", "/wallpapers/Next")
 THEME = "novaos3"
 OLD_THEMES = ("", "default", "breeze-light", "breeze-dark", "novaos")
@@ -123,10 +124,10 @@ def add_control_center(ini: Ini) -> bool:
     return False
 
 
-def new_wallpaper(ini: Ini, group: tuple[str, ...]) -> None:
+def new_wallpaper(ini: Ini, group: tuple[str, ...], picture: str = WALLPAPER) -> None:
     image = ini.get(group, "Image") or ""
     if not image or any(old in image for old in OLD_WALLPAPERS):
-        ini.set(group, "Image", WALLPAPER)
+        ini.set(group, "Image", picture)
 
 
 def spots(width: int, height: int) -> dict[str, tuple[int, int, int, int]]:
@@ -264,9 +265,9 @@ def main() -> int:
     ini = Ini(read(rc))
     group = ("Greeter",) + IMAGE
     before = ini.get(group, "Image")
-    new_wallpaper(ini, group)
+    new_wallpaper(ini, group, LOCK_SCREEN)
     if ini.get(group, "Image") != before:
-        ini.set(group, "PreviewImage", WALLPAPER)
+        ini.set(group, "PreviewImage", LOCK_SCREEN)
         write(rc, ini.text())
 
     write(marker, VERSION + "\n")

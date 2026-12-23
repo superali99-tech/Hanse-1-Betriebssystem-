@@ -17,8 +17,8 @@ NovaButton {
     implicitWidth: 160
     implicitHeight: 64
     Layout.fillWidth: true
-    leftPadding: 12
-    rightPadding: moreText !== "" ? 4 : 12
+    leftPadding: 10
+    rightPadding: moreText !== "" ? 3 : 12
     Accessible.checkable: true
     Accessible.checked: on
     Accessible.description: subtitle
@@ -38,12 +38,12 @@ NovaButton {
         focused: tile.visualFocus
     }
     contentItem: RowLayout {
-        spacing: 10
+        spacing: 8       // "Nicht verbunden" has to fit next to the arrow
 
         Rectangle {
-            implicitWidth: 38
-            implicitHeight: 38
-            radius: 19
+            implicitWidth: 36
+            implicitHeight: 36
+            radius: 18
             color: Qt.alpha(tile.ink, tile.on ? 0.22 : 0.09)
             Kirigami.Icon {
                 anchors.centerIn: parent
@@ -86,7 +86,7 @@ NovaButton {
         }
         RoundButton {
             visible: tile.moreText !== ""
-            implicitWidth: 34
+            implicitWidth: 30
             implicitHeight: 34
             flat: true
             focusPolicy: Qt.NoFocus   // keyboard: arrow right on the tile

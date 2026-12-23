@@ -39,8 +39,8 @@ write_theme() {
 	fi
 }
 if [ "$(theme_of_user)" = novaos3 ] && [ ! -d /usr/share/plasma/desktoptheme/novaos3 ]; then
-	write_theme novaos            # NovaOS 3 was removed again
-	rm -f "$STATE/look-3"         # and would set up its design anew
+	write_theme novaos            # NovaOS 3 was removed again: the design of NovaOS 2,
+	rm -f "$STATE/look-3" "$STATE/look-edition"   # and NovaOS 3 would set up its own anew
 fi
 if [ -d /usr/share/plasma/desktoptheme/novaos ] && [ "$(cat "$STATE/look-theme" 2>/dev/null)" != novaos ]; then
 	case "$(theme_of_user)" in
@@ -55,6 +55,8 @@ fi
 
 EDITION=$(cat /usr/share/novaos/edition 2>/dev/null || echo 1)
 NEBULA="file:///usr/share/wallpapers/NovaNebula/"
+GONE=true       # the wallpaper of NovaOS 3 is not (or no longer) there
+[ -d /usr/share/wallpapers/NovaSupernova ] && GONE=false
 need_look=1
 [ "$(cat "$STATE/look-version" 2>/dev/null)" = "$VERSION" ] && need_look=0
 need_wall=0
@@ -72,7 +74,8 @@ for (var i = 0; i < ds.length; i++) {
     }
     d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
     var img = String(d.readConfig("Image", ""));
-    if (img == "" || img.indexOf("NovaAurora") >= 0 || img.indexOf("/wallpapers/Next") >= 0) {
+    if (img == "" || img.indexOf("NovaAurora") >= 0 || img.indexOf("/wallpapers/Next") >= 0 ||
+            ('$GONE' && img.indexOf("NovaSupernova") >= 0)) {
         d.writeConfig("Image", "'"$NEBULA"'");
     }
 }'
@@ -106,8 +109,8 @@ lockscreen_nebula() {
 	for w in kwriteconfig6 kwriteconfig5; do command -v $w >/dev/null 2>&1 && break; w=""; done
 	[ -n "$r" ] && [ -n "$w" ] || return 0
 	cur=$($r --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image 2>/dev/null)
-	case "$cur" in
-		""|*NovaAurora*|*/wallpapers/Next*)
+	case "$GONE$cur" in
+		true|false|*NovaAurora*|*/wallpapers/Next*|true*NovaSupernova*)
 			$w --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General \
 				--key Image "$NEBULA" 2>/dev/null
 			$w --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General \

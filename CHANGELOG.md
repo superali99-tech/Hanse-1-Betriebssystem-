@@ -40,14 +40,15 @@ normalen Update und gilt für alle NovaOS-Versionen, der Rest im neuen Paket `no
   was der PC hat. Auch mit **Windows-Taste + A**.
 * **Design „Supernova“:** Hintergrundbild für Tag und Nacht (wechselt mit dem hellen und dunklen Design), runde
   Glas-Fenster, runde Knöpfe und Eingabefelder (Plasma-Design `novaos3`), Anmeldebildschirm und Begrüßung nach dem Anmelden
-  mit demselben Bild, Sperrbildschirm, Schriftzug „NovaOS 3“ im Startbildschirm.
+  mit demselben Bild, Sperrbildschirm (immer das Nachtbild, damit die weiße Uhr gut lesbar ist), Schriftzug „NovaOS 3“
+  im Startbildschirm.
 * **Widget „Nova System“:** Prozessor, Arbeitsspeicher und Festplatte als Ringe, statt zwei Plasma-Widgets, die bei der
   ersten Anmeldung leer blieben.
 * **Willkommenskarte** für NovaOS 3.
 * **Vorhandene Benutzer** werden einmal vor dem Start des Desktops umgestellt (`nova-look-3`): nur was noch von NovaOS
   stammt, eigene Bilder, Designs und Widget-Plätze bleiben. Die alte Anordnung liegt als Sicherung in
   `~/.local/state/novaos/layout-before-novaos3`.
-* **Von NovaOS 1 direkt zu NovaOS 3** ist möglich. Wer `novaos-3` entfernt, hat wieder NovaOS 2.
+* **Von NovaOS 1 direkt zu NovaOS 3** ist möglich. Wer `novaos-3` entfernt, hat wieder NovaOS 2, auch mit dessen Bild.
 
 ## NovaOS als App (PC 0.1.1.102)
 

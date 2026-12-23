@@ -72,7 +72,7 @@ UPDATES = [
             ("Mit NovaOS 3", [
                 "Kontrollzentrum in der Taskleiste: WLAN, Bluetooth, dunkles Design, Nachtlicht, „Nicht stören“, Energiesparen, „Wach bleiben“, Flugmodus, Bildschirmfoto, Helligkeit, Lautstärke, Musik und Akku – angezeigt wird nur, was dein PC hat",
                 "Windows-Taste + A öffnet das Kontrollzentrum",
-                "Hintergrundbild „Supernova“ für Tag und Nacht, auch auf dem Sperrbildschirm",
+                "Hintergrundbild „Supernova“ für Tag und Nacht, passend dazu der Sperrbildschirm",
                 "Runde Glas-Fenster für Startmenü, Hinweise und Widgets, runde Knöpfe und Eingabefelder",
                 "Neuer Anmeldebildschirm und neue Begrüßung nach dem Anmelden",
                 "Widget „Nova System“: Prozessor, Arbeitsspeicher und Festplatte auf einen Blick",

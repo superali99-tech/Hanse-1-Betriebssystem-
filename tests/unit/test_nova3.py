@@ -217,7 +217,8 @@ def test_look_once_per_user(tmp_path, theme, after):
     ini = look.Ini((conf / "plasmarc").read_text())
     assert ini.get(("Theme",), "name") == after
     lock = look.Ini((conf / "kscreenlockerrc").read_text())
-    assert lock.get(("Greeter",) + look.IMAGE, "Image") == look.WALLPAPER
+    assert lock.get(("Greeter",) + look.IMAGE, "Image") == look.LOCK_SCREEN
+    assert os.path.isfile(os.path.join(PKG, "root", look.LOCK_SCREEN.replace("file:///", "")))
     state = tmp_path / ".local" / "state" / "novaos"
     assert (state / "layout-before-novaos3").read_text() == LAYOUT
     assert look.CONTROL_CENTER in (conf / look.LAYOUT).read_text()
@@ -529,3 +530,35 @@ def test_numbers_and_task_manager_in_german():
     for column, title in enumerate(tm.ProcessModel.COLUMNS):
         assert page.view.columnWidth(column) > page.view.fontMetrics().horizontalAdvance(title)
     app.processEvents()
+
+
+@pytest.mark.parametrize("removed", [True, False])
+def test_back_to_novaos_2(tmp_path, removed):
+    """NovaOS 3 was removed: dock design and pictures of NovaOS 2 come back at the next login."""
+    share, home, tools = tmp_path / "share", tmp_path / "home", tmp_path / "bin"
+    for folder in ("wallpapers/NovaNebula", "plasma/desktoptheme/novaos", "novaos"):
+        (share / folder).mkdir(parents=True)
+    if not removed:
+        (share / "wallpapers/NovaSupernova").mkdir()
+        (share / "plasma/desktoptheme/novaos3").mkdir()
+    (share / "novaos/edition").write_text("2\n")
+    state, conf = home / ".local/state/novaos", home / ".config"
+    state.mkdir(parents=True)
+    conf.mkdir()
+    tools.mkdir()
+    for name, text in {"look-3": "1", "look-edition": "2", "look-version": "4", "look-theme": "novaos"}.items():
+        (state / name).write_text(text + "\n")
+    (conf / "plasmarc").write_text("[Theme]\nname=novaos3\n")
+    for name, text in {"busctl": f'[ "$2" = call ] && echo "$@" >> {tmp_path}/plasma', "kreadconfig6": f"echo '{look.LOCK_SCREEN}'",
+                       "kwriteconfig6": f'echo "$@" >> {tmp_path}/lock; exit 1', "plasma-apply-desktoptheme": "exit 1"}.items():
+        (tools / name).write_text(f"#!/bin/sh\n{text}\n")
+        (tools / name).chmod(0o755)
+    script = open(os.path.join(ROOT, "packages/novaos-desktop/root/usr/libexec/novaos/nova-look-update"), encoding="utf-8").read()
+    subprocess.run(["sh", "-c", script.replace("/usr/share/", f"{share}/")], timeout=20, check=True,
+                   env={"HOME": str(home), "PATH": f"{tools}:/usr/bin:/bin"})
+    if removed:
+        assert "name=novaos\n" in (conf / "plasmarc").read_text() and not (state / "look-3").exists()
+        assert '(true && img.indexOf("NovaSupernova") >= 0)' in (tmp_path / "plasma").read_text()
+        assert "NovaNebula" in (tmp_path / "lock").read_text() and (state / "look-edition").read_text() == "2\n"
+    else:
+        assert "novaos3" in (conf / "plasmarc").read_text() and not (tmp_path / "plasma").exists()
