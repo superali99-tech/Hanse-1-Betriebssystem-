@@ -38,7 +38,7 @@ NovaButton {
         focused: tile.visualFocus
     }
     contentItem: RowLayout {
-        spacing: 8       // "Nicht verbunden" has to fit next to the arrow
+        spacing: 8
 
         Rectangle {
             implicitWidth: 36
@@ -81,12 +81,14 @@ NovaButton {
                 opacity: tile.on ? 0.9 : 0.7
                 elide: Text.ElideRight
                 font: Kirigami.Theme.smallFont
+                fontSizeMode: Text.HorizontalFit     // a little smaller first, then "..."
+                minimumPointSize: 7
                 textFormat: Text.PlainText
             }
         }
         RoundButton {
             visible: tile.moreText !== ""
-            implicitWidth: 30
+            implicitWidth: 28       // "Nicht verbunden" has to fit next to it
             implicitHeight: 34
             flat: true
             focusPolicy: Qt.NoFocus   // keyboard: arrow right on the tile

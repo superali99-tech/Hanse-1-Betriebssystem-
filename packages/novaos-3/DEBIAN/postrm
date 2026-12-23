@@ -2,7 +2,7 @@
 set -e
 if [ "$1" = remove ] || [ "$1" = abort-install ]; then
 	for d in org.novaos.desktop org.novaos.desktop.dark; do   # see preinst
-		for f in defaults splash/Splash.qml; do
+		for f in defaults splash/Splash.qml previews/preview.png previews/fullscreenpreview.jpg; do
 			f="/usr/share/plasma/look-and-feel/$d/contents/$f"
 			dpkg-divert --package novaos-3 --remove --rename --divert "$f.novaos2" "$f" >/dev/null
 		done

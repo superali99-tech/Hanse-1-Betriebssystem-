@@ -8,6 +8,7 @@ import re
 import subprocess
 import time
 import types
+from pathlib import Path
 
 import pytest
 
@@ -296,8 +297,12 @@ def test_package(built):
         assert "[plasmarc][Theme]\nname=novaos3\n" in text and "Image=NovaSupernova" in text
         assert (base / "splash/Splash.qml").exists()
         files = [os.path.relpath(p, base) for p in base.rglob("*") if p.is_file()]
-        assert sorted(files) == ["defaults", "splash/Splash.qml"]
+        assert sorted(files) == ["defaults", "previews/fullscreenpreview.jpg", "previews/preview.png", "splash/Splash.qml"]
         assert d in preinst and d in postrm and all(f in preinst and f in postrm for f in files)
+        assert (Path(ROOT) / "packages/novaos-desktop/root/usr/share/plasma/look-and-feel" / d).is_dir()
+    with open(os.path.join(ROOT, "packages/novaos-desktop/root/etc/xdg/kdeglobals"), encoding="utf-8") as fh:
+        colours = fh.read()     # the first page of the settings offers these two
+    assert "\nDefaultLightLookAndFeel=org.novaos.desktop\nDefaultDarkLookAndFeel=org.novaos.desktop.dark\n" in colours
     assert not list(built.rglob("__pycache__"))
     # login screen: dark round glass, read before the settings of the desktop
     conf = (built / "etc/sddm.conf.d/20-novaos-3.conf").read_text()
@@ -532,8 +537,8 @@ def test_numbers_and_task_manager_in_german():
     app.processEvents()
 
 
-@pytest.mark.parametrize("removed", [True, False])
-def test_back_to_novaos_2(tmp_path, removed):
+@pytest.mark.parametrize("removed,file", [(True, "plasmarc"), (True, "kdedefaults/plasmarc"), (False, "plasmarc")])
+def test_back_to_novaos_2(tmp_path, removed, file):
     """NovaOS 3 was removed: dock design and pictures of NovaOS 2 come back at the next login."""
     share, home, tools = tmp_path / "share", tmp_path / "home", tmp_path / "bin"
     for folder in ("wallpapers/NovaNebula", "plasma/desktoptheme/novaos", "novaos"):
@@ -544,11 +549,11 @@ def test_back_to_novaos_2(tmp_path, removed):
     (share / "novaos/edition").write_text("2\n")
     state, conf = home / ".local/state/novaos", home / ".config"
     state.mkdir(parents=True)
-    conf.mkdir()
+    (conf / "kdedefaults").mkdir(parents=True)
     tools.mkdir()
     for name, text in {"look-3": "1", "look-edition": "2", "look-version": "4", "look-theme": "novaos"}.items():
         (state / name).write_text(text + "\n")
-    (conf / "plasmarc").write_text("[Theme]\nname=novaos3\n")
+    (conf / file).write_text("[Theme]\nname=novaos3\n")     # the second one: chosen in the settings
     for name, text in {"busctl": f'[ "$2" = call ] && echo "$@" >> {tmp_path}/plasma', "kreadconfig6": f"echo '{look.LOCK_SCREEN}'",
                        "kwriteconfig6": f'echo "$@" >> {tmp_path}/lock; exit 1', "plasma-apply-desktoptheme": "exit 1"}.items():
         (tools / name).write_text(f"#!/bin/sh\n{text}\n")
@@ -557,7 +562,7 @@ def test_back_to_novaos_2(tmp_path, removed):
     subprocess.run(["sh", "-c", script.replace("/usr/share/", f"{share}/")], timeout=20, check=True,
                    env={"HOME": str(home), "PATH": f"{tools}:/usr/bin:/bin"})
     if removed:
-        assert "name=novaos\n" in (conf / "plasmarc").read_text() and not (state / "look-3").exists()
+        assert "name=novaos\n" in (conf / file).read_text() and not (state / "look-3").exists()
         assert '(true && img.indexOf("NovaSupernova") >= 0)' in (tmp_path / "plasma").read_text()
         assert "NovaNebula" in (tmp_path / "lock").read_text() and (state / "look-edition").read_text() == "2\n"
     else:

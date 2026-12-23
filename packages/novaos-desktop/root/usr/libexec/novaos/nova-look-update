@@ -38,9 +38,11 @@ write_theme() {
 		printf '[Theme]\nname=%s\n' "$1" > "$CONF/plasmarc"
 	fi
 }
-if [ "$(theme_of_user)" = novaos3 ] && [ ! -d /usr/share/plasma/desktoptheme/novaos3 ]; then
-	write_theme novaos            # NovaOS 3 was removed again: the design of NovaOS 2,
-	rm -f "$STATE/look-3" "$STATE/look-edition"   # and NovaOS 3 would set up its own anew
+CHOSEN="$CONF/kdedefaults/plasmarc"     # written by Plasma when a design is chosen in the settings
+if [ ! -d /usr/share/plasma/desktoptheme/novaos3 ] && cat "$CONF/plasmarc" "$CHOSEN" 2>/dev/null | grep -qx name=novaos3; then
+	[ "$(theme_of_user)" != novaos3 ] || write_theme novaos   # NovaOS 3 was removed again: design of NovaOS 2,
+	[ ! -f "$CHOSEN" ] || sed -i 's/^name=novaos3$/name=novaos/' "$CHOSEN"
+	rm -f "$STATE/look-3" "$STATE/look-edition"               # and NovaOS 3 would set up its own anew
 fi
 if [ -d /usr/share/plasma/desktoptheme/novaos ] && [ "$(cat "$STATE/look-theme" 2>/dev/null)" != novaos ]; then
 	case "$(theme_of_user)" in

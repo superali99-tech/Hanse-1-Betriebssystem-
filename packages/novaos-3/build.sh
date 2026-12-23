@@ -42,6 +42,7 @@ EOT
 LOOKS=usr/share/plasma/look-and-feel
 for d in org.novaos.desktop org.novaos.desktop.dark; do
 	mkdir -p "$STAGE/$LOOKS/$d/contents/splash"
+	cp -r "$NOVAOS_ROOT/packages/novaos-3/previews/$d" "$STAGE/$LOOKS/$d/contents/previews"   # shown in the settings
 	sed -e '/^\[plasmarc\]/,/^$/ s/^name=.*/name=novaos3/' -e 's/^Image=.*/Image=NovaSupernova/' \
 		"$NOVAOS_ROOT/packages/novaos-desktop/root/$LOOKS/$d/contents/defaults" > "$STAGE/$LOOKS/$d/contents/defaults"
 	cp "$NOVAOS_ROOT/packages/novaos-3/splash/Splash.qml" "$STAGE/$LOOKS/$d/contents/splash/Splash.qml"

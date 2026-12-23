@@ -85,6 +85,7 @@ UPDATES = [
                 "„Über NovaOS“ zeigt die Dauer des letzten Starts, den belegten Arbeitsspeicher und „Start-Details“",
                 "Verschlüsselte Laufwerke: Passwort-Abfrage beim Start mit Eingabefeld und Hinweis auf die Feststelltaste",
                 "Kalender, Prozessor und Wetter bleiben an ihrem Platz, auch mit anderem Bildschirm oder größerer Schrift",
+                "Systemeinstellungen: die erste Seite bietet „NovaOS“ und „NovaOS Dunkel“ an statt der KDE-Standarddesigns",
                 "Behoben: Text auf dem Startbildschirm war bei Updates nicht zu sehen",
                 "Behoben: Die Schrift auf dem Anmeldebildschirm war viel zu fett",
                 "Behoben: „Updates installiert“ wurde auf langsamen PCs manchmal nicht angezeigt",

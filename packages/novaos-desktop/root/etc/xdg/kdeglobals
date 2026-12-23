@@ -1,5 +1,7 @@
 [KDE]
 LookAndFeelPackage=org.novaos.desktop
+DefaultLightLookAndFeel=org.novaos.desktop
+DefaultDarkLookAndFeel=org.novaos.desktop.dark
 widgetStyle=Breeze
 SingleClick=false
 AnimationDurationFactor=0.85

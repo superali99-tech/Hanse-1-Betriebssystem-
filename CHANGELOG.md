@@ -29,6 +29,8 @@ normalen Update und gilt für alle NovaOS-Versionen, der Rest im neuen Paket `no
   Der Fortschritt ist durchgehend deutsch, und der Knopf ist nach einer abgebrochenen Passwort-Frage wieder frei.
   Die Erinnerung heißt jetzt „NovaOS 3 ist bereit“ statt „1 Updates sind bereit“ und kommt nicht mehr, während das
   Fenster offen ist; „Neu starten und installieren“ ist der farbige Knopf.
+* **Systemeinstellungen:** Die erste Seite („Schnelleinstellungen“) bietet jetzt „NovaOS“ und „NovaOS Dunkel“ an statt
+  „Breeze“ und „Breeze Dunkel“ – ein Klick darauf hätte das NovaOS-Design ersetzt. Mit NovaOS 3 mit echten Vorschaubildern.
 * **Nova Task Manager:** Status auf Deutsch („läuft“, „wartet“), Zahlen mit Komma, keine abgeschnittenen Spaltentitel.
 * **Nova-Apps:** kein schwarzer Streifen mehr neben der Bildlaufleiste.
 
