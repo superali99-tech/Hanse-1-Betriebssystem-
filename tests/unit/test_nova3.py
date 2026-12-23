@@ -6,6 +6,8 @@ import json
 import os
 import re
 import subprocess
+import time
+import types
 
 import pytest
 
@@ -358,7 +360,8 @@ def test_fonts_are_written_for_qt6():
 
 @pytest.fixture
 def fake_notify(tmp_path, monkeypatch):
-    """A notify-send that fails as often as the file "fail" says (the desktop is not ready yet)."""
+    """A notify-send that fails as often as the file "fail" says, and a desktop that is not ready
+    as often as the file "starting" says."""
     um = pytest.importorskip("novaos.updates.main")
     tool = tmp_path / "bin" / "notify-send"
     tool.parent.mkdir()
@@ -371,9 +374,17 @@ cat {tmp_path}/answer 2>/dev/null
 exit 0
 """)
     tool.chmod(0o755)
+    bus = tmp_path / "bin" / "busctl"
+    bus.write_text(f"""#!/bin/sh
+n=$(cat {tmp_path}/starting 2>/dev/null || echo 0)
+[ "$n" -gt 0 ] && {{ echo $((n - 1)) > {tmp_path}/starting; exit 1; }}
+echo 'as 3 "body" "actions" "inhibitions"'
+""")
+    bus.chmod(0o755)
     monkeypatch.setenv("PATH", f"{tool.parent}:/usr/bin:/bin")
     pauses = []
-    monkeypatch.setattr(um.time, "sleep", pauses.append)
+    # only the pauses of the notifier itself, not those inside of subprocess
+    monkeypatch.setattr(um, "time", types.SimpleNamespace(sleep=pauses.append, time=time.time))
     return um, tmp_path, pauses
 
 
@@ -385,6 +396,12 @@ def test_notification_waits_for_the_desktop(fake_notify):
     assert um._notify("Titel", "Text", {"open": "Ansehen"}, lambda: seen.append(1)) == "open"
     assert seen == [1] and len((folder / "calls").read_text().splitlines()) == 3 and pauses == [0, 15, 30]
     assert "-A open=Ansehen Titel Text" in (folder / "calls").read_text()
+    # the desktop is still starting: notify-send would show the message without its button
+    (folder / "calls").unlink()
+    (folder / "starting").write_text("1")
+    pauses.clear()
+    assert um._notify("Titel", "Text", {"open": "Ansehen"}) == "open"
+    assert len((folder / "calls").read_text().splitlines()) == 1 and pauses == [0, 15]
     # never shown: not remembered as shown either
     (folder / "fail").write_text("99")
     assert um._notify("Titel", "Text", shown=lambda: seen.append(2)) == "" and seen == [1]

@@ -582,6 +582,17 @@ def _restart_prompt() -> None:
         subprocess.Popen(["nova-updates"], start_new_session=True)
 
 
+def _notifications_ready() -> bool:
+    """The desktop can show notifications with buttons. While it is still starting (slow disk),
+    notify-send would leave the buttons out."""
+    cmd = ["busctl", "--user", "--timeout=20", "call", "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+           "org.freedesktop.Notifications", "GetCapabilities"]
+    try:
+        return '"actions"' in subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
 def _notify(title: str, body: str, actions: dict[str, str] | None = None, shown=lambda: None) -> str:
     """A notification; with actions it stays until it is answered (returns the chosen action).
     Right after the login the desktop may not be ready yet, for example with a slow disk: then it
@@ -591,6 +602,8 @@ def _notify(title: str, body: str, actions: dict[str, str] | None = None, shown=
         cmd += ["-u", "critical", "-w"] + [part for key, text in actions.items() for part in ("-A", f"{key}={text}")]
     for pause in (0, 15, 30, 60, 120):
         time.sleep(pause)
+        if not _notifications_ready():
+            continue
         try:
             proc = subprocess.Popen([*cmd, title, body], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         except OSError:
