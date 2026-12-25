@@ -25,7 +25,8 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 look3 = SourceFileLoader("nova_look_3", os.environ.get("NOVA_LOOK_3") or os.path.join(HERE, "nova-look-3")).load_module()
 Ini, read, write, applets, containments = look3.Ini, look3.read, look3.write, look3.applets, look3.containments
 
-VERSION = "1"
+VERSION = "2"        # 2: the control center has its key (Windows key + A) again
+CONTROL, KEY = "org.novaos.controlcenter", "Meta+A"
 LAYOUT = look3.LAYOUT
 UPDATE_SCRIPT = "/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/novaos-4.js"
 WALLPAPER = "file:///usr/share/wallpapers/NovaQuasar/"
@@ -95,6 +96,33 @@ def upgrade_layout(text: str) -> tuple[str, list[str], list[str]]:
             if plugin in WIDGETS:
                 ini.remove(("Containments", c, "Applets", applet))
     return ini.text(), new_pins(pins), panels
+
+
+def free_keys(text: str, layout: str) -> str:
+    """Shortcuts of widgets that are gone. As long as they are written down, Plasma refuses them to a new widget."""
+    ini, there = Ini(text), Ini(layout)
+    ids = {applet for c in containments(there) for applet in applets(there, c)}
+    for name, lines in ini.groups:
+        if name == ("plasmashell",):
+            lines[:] = [line for line in lines if not (line.startswith("activate widget ")
+                                                       and line.partition("=")[0].split()[-1] not in ids)]
+    return ini.text()
+
+
+def give_key(layout: str, shortcuts: str) -> tuple[str, str]:
+    """Windows key + A for the control center, unless something else has it (first version of NovaOS 4 Beta: nobody)."""
+    ini, keys = Ini(layout), Ini(shortcuts)
+    if any(KEY in line.partition("=")[2].partition(",")[0].split("\\t") for _name, lines in keys.groups for line in lines):
+        return layout, shortcuts
+    for c in containments(ini):
+        for applet, plugin in applets(ini, c).items():
+            if plugin == CONTROL:
+                ini.set(("Containments", c, "Applets", applet, "Shortcuts"), "global", KEY)
+                name = f"activate widget {applet}"
+                old = (keys.get(("plasmashell",), name) or ",none,").split(",", 2)
+                keys.set(("plasmashell",), name, ",".join([KEY, *old[1:]]))
+                return ini.text(), keys.text()
+    return layout, shortcuts
 
 
 def drop(ini: Ini, group: tuple[str, ...], key: str) -> None:
@@ -174,7 +202,16 @@ def main() -> int:
     conf = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
     state = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.join(home, ".local", "state"), "novaos")
     marker = os.path.join(state, "look-4")
-    if read(marker).strip() == VERSION:
+    had = read(marker).strip()
+    if had == VERSION:
+        return 0
+    if had == "1":      # has the new desktop already, only the key is missing
+        paths = [os.path.join(conf, name) for name in (LAYOUT, "kglobalshortcutsrc")]
+        old = [read(path) for path in paths]
+        for path, before, after in zip(paths, old, give_key(old[0], free_keys(old[1], old[0]))):
+            if before and after != before:
+                write(path, after)
+        write(marker, VERSION + "\n")
         return 0
 
     if not os.path.exists(marker) and "org.novaos.start" not in read(os.path.join(conf, LAYOUT)):
@@ -202,6 +239,7 @@ def main() -> int:
             ini.set(("Taskbar",), "launchers", ",".join(pins))
             write(os.path.join(conf, "novaos-4rc"), ini.text())
         change("plasmashellrc", shell_settings, panels)
+        change("kglobalshortcutsrc", free_keys, new)
     change("kdeglobals", colours)
     change("kwinrc", windows)
     change("plasmarc", plasma_theme)

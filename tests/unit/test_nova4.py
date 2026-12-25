@@ -158,6 +158,47 @@ def test_the_defaults_make_room():
     assert shell.get(("PlasmaViews", "Panel 20"), "floating") == "0"
 
 
+KEYS = """[kwin]
+Overview=Meta+W,Meta+W,Overview
+
+[plasmashell]
+activate application launcher=Meta\\tAlt+F1,Meta\\tAlt+F1,Launcher
+activate widget 26=Meta+A,none,Control center
+activate widget 7=none,none,Launcher
+"""
+
+
+def test_the_key_of_the_control_center():
+    """Windows key + A belonged to the control center of the old taskbar: Plasma gives it to the new one only if it is free."""
+    new = "[Containments][2]\nplugin=org.kde.panel\n\n[Containments][2][Applets][18]\nplugin=org.novaos.controlcenter\n"
+    free = look.free_keys(KEYS, new)
+    assert "activate widget" not in free and "Overview=Meta+W" in free and "activate application launcher=Meta" in free
+    # the first version of NovaOS 4 Beta left the key with the old one: the new one gets it
+    stuck = KEYS + "activate widget 18=,none,Control center\n"
+    layout, keys = look.give_key(new, look.free_keys(stuck, new))
+    assert Ini(layout).get(("Containments", "2", "Applets", "18", "Shortcuts"), "global") == "Meta+A"
+    assert Ini(keys).get(("plasmashell",), "activate widget 18") == "Meta+A,none,Control center" and "widget 26" not in keys
+    # chosen for something else by the user: stays there
+    mine = "[kwin]\nOverview=Meta+W\\tMeta+A,Meta+W,Overview\n"
+    assert look.give_key(new, mine) == (new, mine)
+
+
+def test_the_first_version_gets_only_the_key(home):
+    state = home / ".local" / "state" / "novaos"
+    state.mkdir(parents=True)
+    (state / "look-4").write_text("1\n")
+    conf = home / ".config"
+    (conf / look.LAYOUT).write_text("[Containments][2]\nplugin=org.kde.panel\n\n[Containments][2][Applets][18]\nplugin=org.novaos.controlcenter\n")
+    (conf / "kglobalshortcutsrc").write_text(KEYS)
+    before = state_of(home)
+    run(LOOK4, home)
+    after = state_of(home)
+    assert (state / "look-4").read_text().strip() == look.VERSION and not (state / "before-4").exists()
+    assert {n for n in after if after[n] != before[n]} == {look.LAYOUT, "kglobalshortcutsrc"}
+    assert "[Containments][2][Applets][18][Shortcuts]\nglobal=Meta+A" in after[look.LAYOUT]
+    assert look.VERSION in (PKG / "root/etc/xdg/plasma-workspace/env/novaos-4.sh").read_text().split("!=")[1][:3]
+
+
 def run(script: Path, home: Path) -> None:
     env = {"HOME": str(home), "PATH": "/usr/bin:/bin", "NOVA_LOOK_3": os.environ["NOVA_LOOK_3"]}
     done = subprocess.run(["python3", "-B", str(script)], env=env, timeout=30, capture_output=True, text=True)

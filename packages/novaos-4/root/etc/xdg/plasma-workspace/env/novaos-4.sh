@@ -7,7 +7,7 @@ if [ -d /usr/share/novaos/config-4 ]; then
 		*) export XDG_CONFIG_DIRS="/usr/share/novaos/config-4:${XDG_CONFIG_DIRS:-/etc/xdg}" ;;
 	esac
 	if [ -x /usr/libexec/novaos/nova-look-4 ] &&
-			[ "$(cat "${XDG_STATE_HOME:-$HOME/.local/state}/novaos/look-4" 2>/dev/null)" != 1 ]; then
+			[ "$(cat "${XDG_STATE_HOME:-$HOME/.local/state}/novaos/look-4" 2>/dev/null)" != 2 ]; then
 		timeout 10 /usr/libexec/novaos/nova-look-4 || true
 	fi
 fi

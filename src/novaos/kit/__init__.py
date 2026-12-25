@@ -395,6 +395,20 @@ class Window:
         self.engine.load(QUrl.fromLocalFile(qml))
         roots = self.engine.rootObjects()
         self.root = self.system.window = roots[0] if roots else None
+        if self.root is not None and self.root.screen() is not None:
+            fit(self.root, self.root.screen().geometry().size(), self.root.screen().availableGeometry().size())
+
+
+def fit(window, screen: QSize, free: QSize) -> None:
+    """On a small screen (or with everything enlarged) a window ends above the taskbar. Under Wayland an app does not
+    learn how much of the screen the taskbar takes, so the room for it and for the title bar is always left."""
+    wide, high = min(screen.width(), free.width()) - 24, min(screen.height() - 96, free.height() - 40)
+    if window.height() > high > 200:
+        window.setMinimumHeight(min(window.minimumHeight(), high))
+        window.setHeight(high)
+    if window.width() > wide > 300:
+        window.setMinimumWidth(min(window.minimumWidth(), wide))
+        window.setWidth(wide)
 
 
 def start(app_id: str, title: str, icon: str, qml: str, make_parts, fulfil=None, wish: str = "", ready=None) -> int:

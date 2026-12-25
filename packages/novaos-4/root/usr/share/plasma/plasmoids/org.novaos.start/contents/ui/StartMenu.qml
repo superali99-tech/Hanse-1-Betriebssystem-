@@ -255,7 +255,8 @@ FocusScope {
             id: pinned
             anchors { left: parent.left; right: parent.right; top: pinnedTitle.bottom }
             height: page.pinnedRows * cellHeight
-            cellWidth: page.cell
+            readonly property bool more: count > page.cols * page.pinnedRows     // then there is a scroll bar at the right
+            cellWidth: page.cell - (more ? 3 : 0)
             cellHeight: 94
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -264,7 +265,7 @@ FocusScope {
             property int moving: -1
             interactive: moving < 0
             moveDisplaced: Transition { NumberAnimation { properties: "x,y"; duration: 170; easing.type: Easing.OutCubic } }
-            PC3.ScrollBar.vertical: PC3.ScrollBar { visible: pinned.contentHeight > pinned.height + 1 }
+            PC3.ScrollBar.vertical: PC3.ScrollBar { visible: pinned.more }
             delegate: Item {
                 id: tile
                 required property int index
