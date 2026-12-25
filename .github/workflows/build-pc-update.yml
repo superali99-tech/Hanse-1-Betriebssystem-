@@ -47,7 +47,7 @@ jobs:
           # a broken third-party source preinstalled on the runner (e.g. packages.microsoft.com
           # answering 403) must not stop the build: the Ubuntu lists are what is needed
           sudo apt-get update -q || echo "::warning::apt-get update reported errors (third-party source) - continuing"
-          sudo apt-get install -y -q apt-utils rsync gnupg jq python3-pytest python3-yaml python3-icalendar python3-pyqt6 python3-pyqt6.qtqml python3-pyqt6.qtquick desktop-file-utils
+          sudo apt-get install -y -q apt-utils rsync gnupg jq python3-pytest python3-yaml python3-icalendar python3-pyqt6 python3-pyqt6.qtqml python3-pyqt6.qtquick python3-psutil desktop-file-utils
 
       - name: Tests
         run: python3 -m pytest -q tests/unit
@@ -57,15 +57,33 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: ./tools/pc_archive_key.sh "$RUNNER_TEMP/archive"
 
+      - name: Neo AI and the game (packages with version numbers of their own)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # They are large and seldom change: the version that is in the channel already is used again, byte for byte.
+          mkdir -p build/parts
+          file() { echo "$1_$(sed -n 's/^Version: //p' "packages/$1/DEBIAN/control")_$2.deb"; }
+          neo=$(file novaos-neo amd64); game=$(file novaos-perseid all)
+          for f in "$neo" "$game"; do
+            gh release download pc-update --repo "$GITHUB_REPOSITORY" --pattern "$f" --dir build/parts || echo "$f is not in the channel yet"
+          done
+          if [ ! -e "build/parts/$neo" ]; then
+            sudo apt-get install -y -q cmake ninja-build g++
+            packages/novaos-neo/engine.sh "$PWD/build/neo-engine"
+            echo "NOVAOS_NEO_ENGINE=$PWD/build/neo-engine" >> "$GITHUB_ENV"
+          fi
+
       - name: Build packages
         run: |
           . ./VERSION.sh
           V="${NOVAOS_VERSION}.$(git rev-list --count HEAD)"
           echo "V=$V" >> "$GITHUB_ENV"
           mkdir -p build/pc-update
-          # the installer is only needed on the ISO
-          # novaos-4 is not published yet: every package novaos-<number> in the channel is offered as a new edition
-          NOVAOS_DEB_VERSION="$V" NOVAOS_DEB_SKIP="novaos-installer novaos-4" ./tools/build-debs.sh build/pc-update
+          # the installer is only needed on the ISO; every package novaos-<number> in the channel is offered as a new edition
+          NOVAOS_DEB_VERSION="$V" NOVAOS_DEB_SKIP="novaos-installer" ./tools/build-debs.sh build/pc-update
+          for f in build/parts/*.deb; do [ ! -e "$f" ] || cp -p "$f" build/pc-update/; done
+          ls build/pc-update/novaos-neo_*.deb build/pc-update/novaos-perseid_*.deb   # novaos-4 needs them
           test -f "build/pc-update/novaos-archive-keyring_${V}_all.deb"
 
       - name: Signed apt source
@@ -105,7 +123,8 @@ jobs:
           fi
           old=$(gh release view "$R" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
           # packages first, then the index that lists them, the signed Release last
-          gh release upload "$R" build/pc-update/*.deb --clobber --repo "$GITHUB_REPOSITORY"
+          new=(); for f in build/pc-update/*.deb; do [ -e "build/parts/${f##*/}" ] || new+=("$f"); done   # those are there already
+          gh release upload "$R" "${new[@]}" --clobber --repo "$GITHUB_REPOSITORY"
           gh release upload "$R" build/pc-update/Packages build/pc-update/Packages.gz --clobber --repo "$GITHUB_REPOSITORY"
           gh release upload "$R" build/pc-update/Release build/pc-update/Release.gpg build/pc-update/InRelease \
             "$RUNNER_TEMP/novaos-update-einrichten.deb" "$RUNNER_TEMP/novaos-archive-key.asc" --clobber --repo "$GITHUB_REPOSITORY"

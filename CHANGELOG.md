@@ -1,5 +1,22 @@
 # Changelog
 
+## NovaOS 4 Beta „Quasar“ (25.12.2026)
+
+NovaOS 4 kommt als **freiwillige Beta** über den PC-Update-Kanal (Paket `novaos-4`, „NovaOS 4 Beta holen“). Wer sie nicht
+holt, behält sein NovaOS. „NovaOS 4 Beta verlassen“ im Update-Center führt zurück zu NovaOS 3; Dateien und Apps bleiben.
+
+* **Desktop:** Taskleiste unten über die ganze Breite, Startmenü mit Suche (Apps, Dateien, Einstellungen, Rechnen),
+  eigene Fensterrahmen, Symbole und Farben, Hintergrundbilder für hell und dunkel.
+* **Nova Einstellungen** (`nova-settings`): alle Einstellungen in einem Fenster, mit Suche.
+* **Update-Center** (`nova-updates`): Systemupdates laden im Hintergrund und werden beim Neustart installiert, Updates
+  ohne Neustart sofort. Apps aktualisieren sich einmal am Tag selbst (nicht über Mobilfunk). Verlauf aller Updates.
+* **Neo AI** (`nova-neo`, Paket `novaos-neo` mit llama.cpp): Chat, Texte und Befehle für den PC auf dem eigenen Rechner.
+  Fünf offene Modelle stehen zur Wahl; das gewählte wird einmal von huggingface.co geladen, danach geht es ohne Internet.
+* **PERSEID: STERNENFALL** (Paket `novaos-perseid`): das Spiel von NovaOS in einem eigenen Fenster, ohne Internet.
+* **Startbildschirm, Anmeldung und Begrüßung** im neuen Design, neues Willkommens-Fenster.
+* **Nova Store, Notizen, Kalender, Task Manager, Hilfe, Disk:** unter NovaOS 4 flach und in der Akzentfarbe.
+* Nicht getestet ist die Beta auf echten PCs mit WLAN, Bluetooth, Akku und Grafikkarte, siehe `docs/TESTBERICHT.md`.
+
 ## PC 0.1.1.140 (23.12.2026)
 
 * **„NovaOS 3 holen“ bricht nicht mehr ab** („NovaOS 3 could not be prepared (exit code 1)“): Lief gerade eine andere

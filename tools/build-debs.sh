@@ -16,7 +16,7 @@
 #                            the same as the PC update channel, build-pc-update.yml)
 #        NOVAOS_DEB_SKIP     package names to leave out, separated by spaces
 #        NOVAOS_NEO_ENGINE   folder with the compiled engine of Neo AI (packages/novaos-neo/engine.sh)
-#        NOVAOS_PERSEID_GAME folder with the built game (packages/novaos-perseid/build.sh)
+#        NOVAOS_PERSEID_GAME another folder with the built game (packages/novaos-perseid/build.sh)
 # A package whose build.sh exits with 77 is skipped (e.g. no archive key, engine or game given).
 set -euo pipefail
 

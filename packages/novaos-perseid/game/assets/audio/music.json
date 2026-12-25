@@ -1,0 +1,130 @@
+{
+ "boss": {
+  "a": "boss_a.mp3",
+  "b": "boss_b.mp3",
+  "bpb": 4,
+  "bpm": 100,
+  "len": 57.6,
+  "pre": 0.1
+ },
+ "epilog": {
+  "a": "epilog_a.mp3",
+  "bpb": 4,
+  "bpm": 72,
+  "len": 80.0,
+  "pre": 0.1
+ },
+ "finale": {
+  "a": "finale_a.mp3",
+  "bpb": 4,
+  "bpm": 144,
+  "len": 53.333333,
+  "pre": 0.1
+ },
+ "flug": {
+  "a": "flug_a.mp3",
+  "b": "flug_b.mp3",
+  "bpb": 4,
+  "bpm": 120,
+  "len": 64.0,
+  "pre": 0.1
+ },
+ "frei": {
+  "a": "frei_a.mp3",
+  "b": "frei_b.mp3",
+  "bpb": 4,
+  "bpm": 92,
+  "len": 83.478254,
+  "pre": 0.1
+ },
+ "hafen": {
+  "a": "hafen_a.mp3",
+  "b": "hafen_b.mp3",
+  "bpb": 4,
+  "bpm": 60,
+  "len": 64.0,
+  "pre": 0.1
+ },
+ "kampf": {
+  "a": "kampf_a.mp3",
+  "b": "kampf_b.mp3",
+  "bpb": 4,
+  "bpm": 138,
+  "len": 55.652177,
+  "pre": 0.1
+ },
+ "kassiopeia": {
+  "a": "kassiopeia_a.mp3",
+  "bpb": 3,
+  "bpm": 100,
+  "len": 57.6,
+  "pre": 0.1
+ },
+ "ketos": {
+  "a": "ketos_a.mp3",
+  "b": "ketos_b.mp3",
+  "bpb": 4,
+  "bpm": 72,
+  "len": 53.333333,
+  "pre": 0.1
+ },
+ "medusa": {
+  "a": "medusa_a.mp3",
+  "b": "medusa_b.mp3",
+  "bpb": 3.5,
+  "bpm": 126,
+  "len": 53.333333,
+  "pre": 0.1
+ },
+ "menue": {
+  "a": "menue_a.mp3",
+  "bpb": 4,
+  "bpm": 84,
+  "len": 91.428571,
+  "pre": 0.1
+ },
+ "nacht": {
+  "a": "nacht_a.mp3",
+  "b": "nacht_b.mp3",
+  "bpb": 4,
+  "bpm": 104,
+  "len": 73.846145,
+  "pre": 0.1
+ },
+ "sieg": {
+  "a": "sieg_a.mp3",
+  "bpb": 4,
+  "bpm": 96,
+  "len": 12.5,
+  "pre": 0.1
+ },
+ "stille": {
+  "a": "stille_a.mp3",
+  "bpb": 4,
+  "bpm": 50,
+  "len": 38.4,
+  "pre": 0.1
+ },
+ "titel": {
+  "a": "titel_a.mp3",
+  "bpb": 4,
+  "bpm": 80,
+  "len": 12.0,
+  "pre": 0.1
+ },
+ "tod": {
+  "a": "tod_a.mp3",
+  "bpb": 4,
+  "bpm": 60,
+  "len": 24.0,
+  "pre": 0.1
+ },
+ "turm": {
+  "a": "turm_a.mp3",
+  "b": "turm_b.mp3",
+  "bpb": 4,
+  "bpm": 126,
+  "len": 60.952381,
+  "pre": 0.1
+ }
+}

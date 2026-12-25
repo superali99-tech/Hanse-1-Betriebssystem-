@@ -38,3 +38,15 @@ Dialog nach einem Absturz ausdrücklich auswählen.
 Passwörter von Benutzerkonten werden ausschließlich als Hash (yescrypt/SHA-512) in
 `/etc/shadow` gespeichert; WLAN-Passwörter im KDE-Passwortspeicher (KWallet) bzw. von
 NetworkManager mit Root-Rechten.
+
+## NovaOS 4 Beta
+
+| Was | Wohin | Wann |
+|---|---|---|
+| Neo AI: Modell laden | huggingface.co (die gewählte Datei, ohne Konto und ohne Daten über dich) | einmal, wenn du ein Modell auswählst |
+| Neo AI: deine Fragen und Chats | nirgendwohin, das Modell läuft auf deinem PC; Chats liegen in `~/.local/share/novaos/neo` | – |
+| PERSEID: STERNENFALL | nirgendwohin, das Spiel hat keinen Internetzugang; Spielstand in `~/.local/share/novaos/perseid` | – |
+| Updates | wie bisher Debian, der NovaOS-Update-Kanal auf GitHub und Flathub | Suche nach eingestelltem Abstand, Apps einmal am Tag |
+
+Updates installieren geht in NovaOS 4 ohne Passwort, solange du angemeldet am PC sitzt. Neue NovaOS-Versionen holen oder
+verlassen und die Update-Einstellungen ändern geht weiter nur mit Passwort.

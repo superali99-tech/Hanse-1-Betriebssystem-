@@ -92,7 +92,6 @@ def build(tmp_path, **env):
 
 
 def test_package(tmp_path):
-    assert build(tmp_path)[0].returncode == 77           # no game given: skipped
     game = tmp_path / "game"
     (game / "assets").mkdir(parents=True)
     (game / "index.html").write_text("x")
@@ -122,3 +121,11 @@ def test_goes_with_novaos_4(name):
     assert name in (ROOT / "packages/novaos-4/DEBIAN/control").read_text(encoding="utf-8")
     skipped = (ROOT / "tools/build-iso.sh").read_text(encoding="utf-8")
     assert name in skipped and "novaos-4" in skipped
+
+
+def test_only_the_built_game_is_here():
+    """The source code of the game is in a repository of its own; the licences of what it uses come with it."""
+    game = os.path.join(ROOT, "packages", "novaos-perseid", "game")
+    files = [os.path.relpath(os.path.join(at, n), game) for at, _dirs, names in os.walk(game) for n in names]
+    assert "index.html" in files and "lizenzen.txt" in files
+    assert not [f for f in files if f.endswith((".ts", ".map", ".jks", ".py", ".env")) or os.path.basename(f).startswith((".", "package"))]

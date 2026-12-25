@@ -32,8 +32,8 @@ def edition_of(version: str) -> str:
     try:
         n = int(version.split(".")[-1])
     except ValueError:
-        return "NovaOS 3"
-    return "NovaOS 3" if n >= 103 else "NovaOS 2" if n >= 98 else "NovaOS"
+        return "NovaOS 4"
+    return "NovaOS 4" if n >= 145 else "NovaOS 3" if n >= 103 else "NovaOS 2" if n >= 98 else "NovaOS"
 
 
 def build_day() -> str:
@@ -143,6 +143,13 @@ def build_index(updates: list[dict]) -> str:
     <a class="install-app nova-only reveal" href="novaos-app:install-website">{icon("novaos", rel)}<span><b>Als App installieren</b>
       Immer in der Taskleiste – ein Klick, fertig</span></a>
   </div>
+</section>
+
+<section class="sec">
+  <div class="sec-head reveal"><h2>NovaOS 4 Beta „Quasar“ zum Ausprobieren</h2>
+    <p>Neue Taskleiste, neues Startmenü, neue Einstellungen, Neo AI und ein eigenes Spiel. Es ist eine Beta: Sichere vorher deine wichtigen Dateien.</p></div>
+  <img class="reveal" src="{rel}assets/shots/start4.jpg" alt="NovaOS 4 Beta: Startmenü und Taskleiste" style="width:100%;border-radius:18px;display:block">
+  <div class="cta reveal" style="margin-top:22px"><a class="btn" href="anleitungen/novaos-4.html">NovaOS 4 Beta holen</a></div>
 </section>
 
 <section class="sec">

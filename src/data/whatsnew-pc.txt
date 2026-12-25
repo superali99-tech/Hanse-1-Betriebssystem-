@@ -1,5 +1,11 @@
 # What's new in the current NovaOS PC update, shown in Nova Updates ("Deutsch|English").
-# "|<3" at the end of a line: only for computers that do not have NovaOS 3 yet.
+# "|<4" at the end of a line: only for computers that do not have NovaOS 4 yet.
+NovaOS 4 Beta „Quasar“ zum Ausprobieren: hier auf „NovaOS 4 Beta holen“ klicken – vorher wichtige Dateien sichern, es ist eine Beta|NovaOS 4 Beta "Quasar" to try out: click "Get NovaOS 4 Beta" on this page – back up important files first, it is a beta|<4
+Neue Taskleiste unten über die ganze Breite und neues Startmenü mit Suche (mit NovaOS 4)|New taskbar at the bottom from edge to edge and a new start menu with search (with NovaOS 4)
+Neue Einstellungen: alles in einem Fenster, mit Suche (mit NovaOS 4)|New settings: everything in one window, with search (with NovaOS 4)
+Neues Update-Center: Updates laden im Hintergrund, Apps aktualisieren sich selbst, mit Verlauf (mit NovaOS 4)|New update center: updates load in the background, apps update themselves, with a history (with NovaOS 4)
+Neo AI ist eingebaut: antwortet, schreibt Texte und stellt den PC ein, ohne Internet (mit NovaOS 4, einmal ein Modell laden)|Neo AI is built in: answers, writes texts and changes settings, without internet (with NovaOS 4, load a model once)
+Das Spiel PERSEID: STERNENFALL ist dabei (mit NovaOS 4)|The game PERSEID: STERNENFALL comes with it (with NovaOS 4)
 NovaOS 3 „Supernova“ ist da: hier auf „NovaOS 3 holen“ klicken – wird beim nächsten Neustart installiert, Dateien und Apps bleiben|NovaOS 3 "Supernova" is here: click "Get NovaOS 3" on this page – installed at the next restart, files and apps stay|<3
 Kontrollzentrum (mit NovaOS 3): WLAN, Bluetooth, Lautstärke, Helligkeit, Nachtlicht und mehr mit einem Klick – oder Windows-Taste + A|Control center (with NovaOS 3): WLAN, Bluetooth, volume, brightness, night light and more with one click – or Windows key + A
 Neuer Startbildschirm: Sterne, ein Lichtblitz und ein Ring, der zeigt, wie weit der Start oder ein Update ist|New start screen: stars, a flash of light and a ring that shows how far the start or an update is

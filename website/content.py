@@ -27,6 +27,7 @@ ICONS = {
 
 # screenshots -> copied by build.py
 SHOTS = {
+    "start4": "docs/screenshots/nova4/01-startmenue.jpg",
     "supernova": "website/img/supernova.jpg",
     "get3": "docs/screenshots/nova3/01-software-update-novaos3-holen.jpg",
     "boot3": "docs/screenshots/nova3/03-startbildschirm.jpg",
@@ -56,6 +57,40 @@ UPDATES = [
     {
         "version": "auto",
         "date": "auto",
+        "title": "NovaOS 4 Beta „Quasar“",
+        "tagline": "Alles neu: Taskleiste, Startmenü, Einstellungen, Updates, Neo AI und ein eigenes Spiel. Zum Ausprobieren.",
+        "tags": ["NovaOS 4", "Beta", "Neue Funktion", "Design"],
+        "image": "start4",
+        "link": ("anleitungen/novaos-4.html", "NovaOS 4 Beta holen"),
+        "install_more": ["Für NovaOS 4 Beta danach in <b>Software-Update</b> auf <b>NovaOS 4 Beta holen</b> klicken. Sichere vorher deine wichtigen Dateien: Es ist eine Beta."],
+        "highlights": [
+            ("novaos", "Taskleiste und Startmenü", "Die Taskleiste geht unten über die ganze Breite. Das Startmenü findet Apps, Dateien und Einstellungen und rechnet."),
+            ("settings", "Neue Einstellungen", "Alles in einem Fenster, mit Suche: Bildschirm, Ton, WLAN, Bluetooth, Apps, Speicher, Akku und mehr."),
+            ("updates", "Neues Update-Center", "Updates laden im Hintergrund und werden beim Neustart installiert. Apps aktualisieren sich von selbst."),
+            ("help", "Neo AI", "Neo beantwortet Fragen, schreibt Texte und stellt den PC ein. Neo läuft auf deinem PC, ohne Internet."),
+        ],
+        "groups": [
+            ("Mit NovaOS 4 Beta", [
+                "Taskleiste unten von Rand zu Rand, Startknopf in der Mitte oder links",
+                "Startmenü mit angehefteten Apps, allen Apps, zuletzt benutzten Dateien und Suche",
+                "Neue Einstellungen mit Suche statt vieler einzelner Fenster",
+                "Update-Center mit System, Apps und Verlauf; „NovaOS 4 Beta verlassen“ führt zurück zu NovaOS 3",
+                "Neo AI: lädt einmal ein offenes Modell (731 MB bis 4,6 GB) und antwortet dann ohne Internet",
+                "PERSEID: STERNENFALL, das Spiel von NovaOS, mit Tastatur und Maus oder Controller",
+                "Neue Symbole, Fensterrahmen, Farben und Hintergrundbilder, hell und dunkel, zehn Akzentfarben",
+                "Neuer Startbildschirm, neue Begrüßung nach dem Anmelden und ein neues Willkommens-Fenster",
+                "Nova Store, Notizen, Kalender, Task Manager und die anderen Nova-Apps im neuen Design",
+            ]),
+            ("Das solltest du wissen", [
+                "Es ist eine Beta: Es kann noch etwas schiefgehen. Sichere vorher deine wichtigen Dateien",
+                "Getestet ist sie in Testsystemen, noch nicht auf vielen echten PCs",
+                "Der Download ist größer als sonst, weil das Spiel und Neo AI dabei sind",
+            ]),
+        ],
+    },
+    {
+        "version": "0.1.1.138",
+        "date": "23.12.2026",
         "title": "NovaOS 3 „Supernova“",
         "tagline": "Das bisher größte Update für NovaOS – kostenlos, deine Dateien und Apps bleiben.",
         "tags": ["NovaOS 3", "Neue Funktion", "Design", "Schneller"],
@@ -328,6 +363,24 @@ GUIDES = [
         ],
         "tips": ["NovaOS sucht auch selbst alle 14 Tage und installiert beim nächsten Neustart.",
                  "Unter „Neu in NovaOS“ führt <b>Alle Details ansehen</b> zur Seite des Updates."],
+    },
+    {
+        "slug": "novaos-4",
+        "icon": "novaos",
+        "title": "NovaOS 4 Beta ausprobieren",
+        "summary": "Alles neu, noch in Arbeit – und so kommst du wieder zurück.",
+        "time": "ca. 20–40 Min.",
+        "image": "start4",
+        "steps": [
+            ("Wichtige Dateien sichern", "Kopiere Fotos, Dokumente und alles, was dir wichtig ist, auf einen USB-Stick oder eine andere Festplatte. Es ist eine Beta."),
+            ("Erst alle Updates installieren", "<b>Systemeinstellungen → System → Software-Update</b> öffnen, auf <b>Nach Updates suchen</b> und dann auf <b>Alle Updates installieren</b> klicken. Danach neu starten."),
+            ("NovaOS 4 Beta holen", "Öffne Software-Update noch einmal. Auf der Karte <b>NovaOS 4 Beta</b> klickst du auf <b>NovaOS 4 Beta holen</b> und gibst dein Passwort ein. NovaOS lädt alles im Hintergrund."),
+            ("Neu starten und installieren", "Bei „NovaOS 4 Beta ist bereit“ klickst du auf <b>Neu starten und installieren</b>. Der PC startet danach von selbst noch einmal."),
+            ("Neo AI einrichten", "Im Willkommens-Fenster suchst du ein Modell aus. Es wird einmal geladen, danach antwortet Neo ohne Internet."),
+        ],
+        "warning": "Den PC während der Installation nicht ausschalten. Laptop am besten ans Ladegerät anschließen.",
+        "tips": ["Zurück zu NovaOS 3: <b>Updates → NovaOS 4 Beta verlassen</b>. Deine Dateien und Apps bleiben.",
+                 "Du musst nicht umsteigen: NovaOS 1, 2 und 3 bekommen weiter Updates."],
     },
     {
         "slug": "novaos-3",

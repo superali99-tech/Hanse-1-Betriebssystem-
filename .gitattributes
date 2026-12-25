@@ -1,0 +1,2 @@
+# the built game (packages/novaos-perseid): stored as it is, not shown as a difference
+packages/novaos-perseid/game/** -text -diff linguist-vendored

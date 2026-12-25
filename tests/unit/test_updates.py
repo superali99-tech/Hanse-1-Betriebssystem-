@@ -43,8 +43,10 @@ def test_whatsnew_reads_german_or_english(tmp_path):
 def test_news_of_this_update():
     from novaos.updates.main import whatsnew
     path = os.path.join(os.path.dirname(__file__), "..", "..", "src", "data", "whatsnew-pc.txt")
-    with_2, with_3 = (whatsnew(path, german=True, have=n) for n in (2, 3))
-    assert "NovaOS 3 holen" in with_2[0] and not [n for n in with_3 if " holen“" in n]
+    with_2, with_3, with_4 = (whatsnew(path, german=True, have=n) for n in (2, 3, 4))
+    assert "NovaOS 4 Beta holen" in with_2[0] and "NovaOS 4 Beta holen" in with_3[0]
+    assert [n for n in with_2 if "NovaOS 3 holen" in n] and not [n for n in with_3 if "NovaOS 3 holen" in n]
+    assert not [n for n in with_4 if " holen“" in n]
     assert not [n for n in with_2 + whatsnew(path, german=False, have=1) if "|" in n or "<" in n]
 
 

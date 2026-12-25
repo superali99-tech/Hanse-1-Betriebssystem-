@@ -38,15 +38,15 @@ def test_site_builds_and_links_work(tmp_path):
         assert "auto" not in re.findall(r"Build ([\w.]+)", text)
         assert ">auto<" not in text and "· auto" not in text
     start = (out / "index.html").read_text(encoding="utf-8")
-    assert "NovaOS <span>3</span>" in start and "anleitungen/novaos-3.html" in start
+    assert "NovaOS <span>3</span>" in start and "anleitungen/novaos-3.html" in start and "anleitungen/novaos-4.html" in start
     newest = (out / "updates" / "aktuell.html").read_text(encoding="utf-8")
-    assert "NovaOS 3 · Build 0.1.1.200" in newest and "Mit NovaOS 3" in newest
+    assert "NovaOS 4 · Build 0.1.1.200" in newest and "Mit NovaOS 4" in newest
 
 
 def test_edition_and_day_of_an_update(monkeypatch):
     b = load_builder()
-    assert [b.edition_of(v) for v in ("0.1.1.97", "0.1.1.98", "0.1.1.102", "0.1.1.120", "neu")] == [
-        "NovaOS", "NovaOS 2", "NovaOS 2", "NovaOS 3", "NovaOS 3"]
+    assert [b.edition_of(v) for v in ("0.1.1.97", "0.1.1.98", "0.1.1.102", "0.1.1.120", "0.1.1.140", "0.1.1.150", "neu")] == [
+        "NovaOS", "NovaOS 2", "NovaOS 2", "NovaOS 3", "NovaOS 3", "NovaOS 4", "NovaOS 4"]
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1767225600")
     assert b.build_day() == "01.01.2026"
     assert b.resolve_updates("0.1.1.120")[0]["date"] == "01.01.2026"
