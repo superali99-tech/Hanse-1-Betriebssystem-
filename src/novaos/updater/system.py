@@ -89,7 +89,7 @@ class Updates(Part):
     def empty(self) -> dict:
         return {"ready": False, "state": "", "count": 0, "security": 0, "size": 0, "sizeText": "", "packages": [], "areas": [], "news": [],
                 "restart": True, "name": "NovaOS", "code": "", "build": "", "checked": "", "problem": "", "card": {}, "here": [],
-                "edition": 0, "days": 14, "daily": False, "next": "", "title": "", "failed": "", "live": False}
+                "edition": 0, "days": 14, "daily": False, "next": "", "title": "", "failed": False}
 
     def read(self) -> dict:
         from novaos.updates.main import novaos_build, whatsnew
@@ -105,7 +105,7 @@ class Updates(Part):
         days = scheduled.interval_days(cfg) if scheduled.is_yes(cfg["ENABLED"]) else 0
         coming = scheduled.next_check() if days else None
         return {
-            "state": state(packages, prepared, apt.reboot_required()),
+            "state": "live" if is_live_session() else state(packages, prepared, apt.reboot_required()),
             "count": prepared.get("count", 0) if prepared else len(packages),
             "security": prepared.get("security", 0) if prepared else sum(p["security"] for p in packages),
             "size": size, "sizeText": human_size(size) if size else "",
@@ -117,8 +117,7 @@ class Updates(Part):
             "problem": self._problem, "card": edition_card(None if prepared and prepared.get("title") else editions.available()),
             "here": whatsnew()[:6], "days": days, "daily": apt.auto_updates_enabled(),
             "title": (prepared or {}).get("title") or "",
-            "failed": "" if last.get("ok", True) or prepared else "; ".join(last.get("errors", [])),
-            "live": is_live_session(),
+            "failed": bool(packages) and not prepared and not last.get("ok", True),
         }
 
     @staticmethod

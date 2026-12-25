@@ -622,6 +622,10 @@ MESSAGES = {
     "History": "Verlauf",
     "Starting …": "Beginnt …",
     "Is being loaded": "Wird geladen",
+    "You are trying out NovaOS": "Du probierst NovaOS gerade aus",
+    "Updates come as soon as NovaOS is installed on this PC.": "Updates kommen, sobald NovaOS auf diesem PC installiert ist.",
+    "Not everything could be installed at the last restart. Please try it once more.":
+        "Beim letzten Neustart konnte nicht alles installiert werden. Bitte versuch es noch einmal.",
     "Is being installed": "Wird installiert",
     "Waiting for its turn": "Kommt gleich dran",
     "up to %1": "bis zu %1",

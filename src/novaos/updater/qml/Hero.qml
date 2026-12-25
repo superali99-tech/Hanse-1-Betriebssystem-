@@ -132,6 +132,7 @@ Item {
                 case "leave": return qsTr("Going back …")
                 case "ready": return root.d.title !== "" ? qsTr("%1 is ready").arg(root.d.title) : qsTr("The update is ready")
                 case "restart": return qsTr("Done – please restart")
+                case "live": return qsTr("You are trying out NovaOS")
                 }
                 return ""
             }
@@ -139,6 +140,7 @@ Item {
         Text {
             Layout.fillWidth: true
             Layout.maximumWidth: 420
+            Layout.alignment: root.wide ? Qt.AlignLeft : Qt.AlignHCenter
             horizontalAlignment: root.wide ? Text.AlignLeft : Text.AlignHCenter
             wrapMode: Text.WordWrap
             color: Qt.rgba(1, 1, 1, 0.82)
@@ -153,35 +155,39 @@ Item {
                 case "ready": return root.d.title !== "" ? qsTr("It is installed at the next restart. Your files and apps stay. Please save your work first.")
                                                          : qsTr("It is installed at the next restart and takes a few minutes. Please save your work first.")
                 case "restart": return qsTr("The updates are installed. NovaOS uses everything new after a restart.")
+                case "live": return qsTr("Updates come as soon as NovaOS is installed on this PC.")
                 case "search": return ""
                 }
                 return [root.job.text, root.job.left].filter(t => t).join("  ·  ")
             }
         }
         Text {
-            visible: root.d.problem !== "" && !root.working
+            visible: text !== "" && !root.working
             Layout.fillWidth: true
             Layout.maximumWidth: 420
+            Layout.alignment: root.wide ? Qt.AlignLeft : Qt.AlignHCenter
             horizontalAlignment: root.wide ? Text.AlignLeft : Text.AlignHCenter
             wrapMode: Text.WordWrap
             color: "#ffc46b"
             font.pixelSize: 13
-            text: root.d.problem
+            text: root.d.problem || (root.d.failed ? qsTr("Not everything could be installed at the last restart. Please try it once more.") : "")
         }
         Steps {
             visible: root.look === "load" || root.look === "ready" || root.look === "install" || root.look === "edition"
             Layout.fillWidth: true
             Layout.maximumWidth: 460
+            Layout.alignment: root.wide ? Qt.AlignLeft : Qt.AlignHCenter
             Layout.topMargin: 6
             names: root.look === "install" ? [qsTr("Fetch"), qsTr("Install"), qsTr("Done")] : [qsTr("Fetch"), qsTr("Restart"), qsTr("Install")]
             at: root.look === "ready" ? 1 : root.look === "install" ? Math.max(0, root.job.percent) / 50 : Math.max(0, root.job.percent) / 100
         }
-        Flow {
-            Layout.fillWidth: true
+        Grid {     // next to each other, in a narrow window one below the other
+            Layout.alignment: root.wide ? Qt.AlignLeft : Qt.AlignHCenter
             Layout.topMargin: 10
+            columns: root.wide ? 3 : 1
             spacing: 10
+            horizontalItemAlignment: Grid.AlignHCenter
             visible: !root.working && root.d.ready
-            layoutDirection: Qt.LeftToRight
             Push {
                 main: true
                 implicitHeight: 42

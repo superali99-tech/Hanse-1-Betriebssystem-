@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import datetime
+import importlib.util
 import os
+import subprocess
 
 from PyQt6.QtCore import QProcess, QSize, Qt, QTimer
 from PyQt6.QtGui import QIcon, QKeySequence, QShortcut
@@ -319,6 +321,15 @@ class StoreWindow(QMainWindow):
                 return
         self.nav.setCurrentRow(0)
 
+    def _updates_elsewhere(self, before: QListWidgetItem | None) -> bool:
+        """NovaOS 4: the updates of the apps are in the update center, the store stays where it is."""
+        if not importlib.util.find_spec("novaos.updater"):
+            return False
+        subprocess.Popen(["nova-updates", "--page", "apps"], start_new_session=True, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        QTimer.singleShot(0, lambda: self.nav.setCurrentItem(before or self.nav.item(0)))
+        return True
+
     def _nav_changed(self, item: QListWidgetItem | None, _prev=None) -> None:
         if item is None or not len(self.c.catalog):
             return
@@ -337,6 +348,8 @@ class StoreWindow(QMainWindow):
         elif key == "installed":
             self._fill_installed()
             self._set_page(self.installed_page)
+        elif key == "updates" and self._updates_elsewhere(_prev):
+            pass
         elif key == "updates":
             self._fill_updates()
             self._set_page(self.updates_page)

@@ -47,7 +47,7 @@ Page {
                     RowLayout {
                         anchors { left: parent.left; right: parent.right; margins: 16; verticalCenter: parent.verticalCenter }
                         spacing: 12
-                        Glyph { visible: item.modelData.app !== ""; name: item.modelData.app + "," + (item.modelData.app === "browser" ? "nova-browser," : "") + "application-x-executable"; size: 28 }
+                        Glyph { visible: item.modelData.app !== ""; name: item.modelData.app + ",application-x-executable"; size: 28 }
                         ColumnLayout {
                             id: what
                             spacing: 1

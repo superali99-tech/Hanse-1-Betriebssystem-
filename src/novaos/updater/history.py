@@ -142,7 +142,7 @@ def timeline(now: float | None = None) -> list[dict]:
     found = system(read_logs())[:60]
     for e in apps():
         found.append({"time": e["time"], "title": e["title"], "text": e.get("version", ""), "failed": False, "big": False,
-                      "app": e.get("id", "")})
+                      "app": ",".join(filter(None, (e.get("icon"), e.get("theme"), e.get("id"))))})
     found.sort(key=lambda e: -e["time"])
     return [{**e, "day": day(e["time"], now), "clock": datetime.datetime.fromtimestamp(e["time"]).strftime("%H:%M")}
             for e in found[:120]]

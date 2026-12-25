@@ -68,7 +68,7 @@ class Helper(QObject):
         if self._proc is not None:
             return False
         self.errors, self.log, self._then, self._since = [], [], then, 0.0
-        self._show(kind=kind, percent=-1, text="", left="", cancelled=False)
+        self._show(kind=kind, percent=-1, text="", left="")
         easy = WITHOUT_PASSWORD.get(args[0])
         self._proc = QProcess(self)
         self._proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)

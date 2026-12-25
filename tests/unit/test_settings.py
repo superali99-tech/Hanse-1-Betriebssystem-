@@ -211,6 +211,7 @@ def test_no_part_hides_something_of_its_base():
 
 
 # ------------------------------------------------------------------ the window
+@pytest.mark.alone
 @pytest.mark.skipif(QT_VERSION < 0x060800, reason="NovaOS has Qt 6.8")
 def test_every_page_opens(monkeypatch, tmp_path):
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
