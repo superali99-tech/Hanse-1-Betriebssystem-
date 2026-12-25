@@ -36,6 +36,21 @@ look() {   # ID SCHEME MODE MODUS
 }
 look org.novaos.quasar.dark QuasarDark Dark Dunkel
 look org.novaos.quasar QuasarLight Light Hell
+# boot screen "Quasar": its own animation and pictures, the parts of the password field from novaos-desktop
+P1="$NOVAOS_ROOT/packages/novaos-desktop/root/usr/share/plymouth/themes/novaos"
+P4="$STAGE/usr/share/plymouth/themes/novaos4"
+mkdir -p "$P4"
+cp "$P1"/{entry,lock,caps,light}.png "$SRC/boot/novaos4.script" "$P4/"
+cat > "$P4/novaos4.plymouth" <<EOT
+[Plymouth Theme]
+Name=NovaOS 4
+Description=NovaOS 4 boot screen "Quasar": a star with an orbit of light that shows the progress
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/novaos4
+ScriptFile=/usr/share/plymouth/themes/novaos4/novaos4.script
+EOT
 PY="$STAGE/usr/lib/python3/dist-packages/novaos"
 mkdir -p "$PY" "$STAGE/usr/bin"
 cp -r "$NOVAOS_ROOT"/src/novaos/{kit,settings,updater,neo} "$PY/"
