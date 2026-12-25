@@ -3,6 +3,8 @@
 Check completeness with:  python3 tools/extract-strings.py --missing de
 """
 
+from novaos.locale.de4 import MESSAGES as NEW_IN_4
+
 MESSAGES = {
     'APP OF THE DAY': 'APP DES TAGES',
     'Take a look': 'Ansehen',
@@ -609,3 +611,5 @@ MESSAGES = {
     "paused": "angehalten",
     "ended": "beendet",
 }
+
+MESSAGES.update(NEW_IN_4)

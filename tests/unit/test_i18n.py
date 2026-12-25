@@ -17,6 +17,7 @@ def test_all_strings_translated():
 def test_placeholders_preserved():
     for src, dst in MESSAGES.items():
         assert set(re.findall(r"\{\w+\}", src)) == set(re.findall(r"\{\w+\}", dst)), src
+        assert re.findall(r"%\d", src) == sorted(re.findall(r"%\d", dst)), src
 
 
 def test_amount(monkeypatch):

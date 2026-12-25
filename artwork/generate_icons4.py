@@ -253,6 +253,12 @@ def neo() -> str:
                      f'<path d="{star(64, 64, 60, .19)}" fill="url(#a)"/><circle cx="64" cy="64" r="17" fill="url(#c)"/>')
 
 
+def neo_sign() -> str:
+    """The same sign in one colour, for lists and buttons."""
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><g fill="#fcfcfc">'
+            f'<path d="{star(64, 64, 62, .2)}"/><g transform="rotate(45 64 64)" opacity=".55"><path d="{star(64, 64, 46, .2)}"/></g></g></svg>\n')
+
+
 APPS = {
     "nova-files": lambda: folder(f'<path d="{star(64, 79, 21, .17)}" fill="#fff"/>'),
     "nova-browser": browser, "nova-store": store, "nova-settings": settings, "nova-terminal": terminal, "nova-notes": notes,
@@ -329,6 +335,7 @@ def main() -> None:
     write(apps, "start-here-novaos4.svg", start())
     write(apps, "novaos4.svg", logo())
     write(apps, "nova-neo.svg", neo())
+    write(apps, "nova-neo-symbolic.svg", neo_sign())
     print(len(APPS) + 1, "apps,", len(PLACES), "places")
     if "--sheet" in sys.argv:
         sheet(sys.argv[sys.argv.index("--sheet") + 1])

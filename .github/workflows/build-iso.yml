@@ -30,7 +30,7 @@ jobs:
       - name: Install test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pytest python3-yaml python3-icalendar python3-pyqt6 desktop-file-utils
+          sudo apt-get install -y python3-pytest python3-yaml python3-icalendar python3-pyqt6 python3-pyqt6.qtqml python3-pyqt6.qtquick desktop-file-utils
       - name: Unit tests
         run: python3 -m pytest -q tests/unit
 

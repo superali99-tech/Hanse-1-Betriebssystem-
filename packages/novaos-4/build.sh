@@ -1,5 +1,6 @@
 #!/bin/bash
-# NovaOS 4: os-release of NovaOS 4 and the two global themes "NovaOS 4 Dark" and "NovaOS 4 Light" from look/.
+# NovaOS 4: os-release of NovaOS 4, the two global themes "NovaOS 4 Dark" and "NovaOS 4 Light" from look/ and the
+# apps that are new in NovaOS 4 (src/novaos/kit is what they are made of).
 set -euo pipefail
 STAGE="$1"
 SRC="$NOVAOS_ROOT/packages/novaos-4"
@@ -35,4 +36,16 @@ look() {   # ID SCHEME MODE MODUS
 }
 look org.novaos.quasar.dark QuasarDark Dark Dunkel
 look org.novaos.quasar QuasarLight Light Hell
+PY="$STAGE/usr/lib/python3/dist-packages/novaos"
+mkdir -p "$PY" "$STAGE/usr/bin"
+cp -r "$NOVAOS_ROOT/src/novaos/kit" "$NOVAOS_ROOT/src/novaos/settings" "$PY/"
+for app in settings; do
+	cat > "$STAGE/usr/bin/nova-$app" <<EOT
+#!/usr/bin/python3
+import sys
+from novaos.$app.main import main
+sys.exit(main())
+EOT
+	chmod 0755 "$STAGE/usr/bin/nova-$app"
+done
 find "$STAGE" -name __pycache__ -prune -exec rm -rf {} +

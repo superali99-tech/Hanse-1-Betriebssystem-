@@ -1,0 +1,20 @@
+module Nova
+Glyph 1.0 Glyph.qml
+Tile 1.0 Tile.qml
+Picture 1.0 Picture.qml
+Label 1.0 Label.qml
+Page 1.0 Page.qml
+Card 1.0 Card.qml
+Entry 1.0 Entry.qml
+Push 1.0 Push.qml
+Round 1.0 Round.qml
+Toggle 1.0 Toggle.qml
+Slide 1.0 Slide.qml
+Pick 1.0 Pick.qml
+Field 1.0 Field.qml
+Segments 1.0 Segments.qml
+Meter 1.0 Meter.qml
+Ring 1.0 Ring.qml
+Spinner 1.0 Spinner.qml
+Sheet 1.0 Sheet.qml
+Toast 1.0 Toast.qml

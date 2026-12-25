@@ -25,14 +25,19 @@ case "$1 $2" in
 			*Dark*) exec "$0" dark off ;;
 			*)      exec "$0" dark on ;;
 		esac ;;
-	"dark on")  exec plasma-apply-colorscheme NovaDark ;;
-	"dark off") exec plasma-apply-colorscheme NovaLight ;;
+	"dark on"|"dark off")
+		dark=""; scheme=NovaLight
+		[ "$2" = off ] || { dark=.dark; scheme=NovaDark; }
+		if [ -d "/usr/share/plasma/look-and-feel/org.novaos.quasar$dark" ]; then   # NovaOS 4: icons and wallpaper change, too
+			exec plasma-apply-lookandfeel -a "org.novaos.quasar$dark"
+		fi
+		exec plasma-apply-colorscheme "$scheme" ;;
 	"nightlight on"|"nightlight off")
 		on=false; [ "$2" = on ] && on=true
 		kwriteconfig6 --file kwinrc --group NightColor --key Mode Constant
 		kwriteconfig6 --notify --file kwinrc --group NightColor --key Active --type bool $on
 		busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true ;;
-	"settings ")   start systemsettings ;;
+	"settings ")   start "$(command -v nova-settings || echo systemsettings)" ;;
 	"screenshot ") sleep 0.4; start spectacle --region ;;
 	"pair ")       start bluedevil-wizard ;;
 	"tasks ")      start nova-taskmanager ;;

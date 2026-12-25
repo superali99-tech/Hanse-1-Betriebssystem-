@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""List all translatable _("...") and amount(n, "...", "...") strings of the Nova apps.
+"""List all translatable _("..."), amount(n, "...", "...") and - in QML - qsTr("...") strings of the Nova apps.
 
 Usage: tools/extract-strings.py [--missing de]
 Uses the Python parser, so only real string literals passed to them count.
 """
 import ast
+import json
 import os
+import re
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "novaos")
@@ -17,9 +19,12 @@ def strings() -> dict[str, list[str]]:
         if "locale" in dirpath:
             continue
         for f in files:
+            path = os.path.join(dirpath, f)
+            if f.endswith(".qml"):
+                for text in re.findall(r'\bqsTr\(("(?:[^"\\]|\\.)*")\)', open(path, encoding="utf-8").read()):
+                    found.setdefault(json.loads(text), []).append(os.path.relpath(path, ROOT))
             if not f.endswith(".py"):
                 continue
-            path = os.path.join(dirpath, f)
             tree = ast.parse(open(path, encoding="utf-8").read(), path)
             for node in ast.walk(tree):
                 if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):

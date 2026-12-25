@@ -324,6 +324,9 @@ def contrast(a: str, b: str) -> float:
     return (high + .05) / (low + .05)
 
 
+NOT_YET = {"nova-neo"}   # in the start menu already, the program follows
+
+
 @pytest.fixture(scope="module")
 def built(tmp_path_factory):
     stage = tmp_path_factory.mktemp("novaos-4")
@@ -355,6 +358,34 @@ def test_package(built):
     assert (built / "usr/share/kwin/decorations" / frame.get(group, "theme") / "contents/ui/main.qml").exists()
     assert "X" in frame.get(group, "ButtonsOnRight") and "M" in frame.get(group, "ButtonsOnLeft")
     assert not list(built.rglob("__pycache__"))
+
+
+def test_new_apps(built):
+    """They belong to NovaOS 4 alone: in novaos-apps they would come to everybody with NovaOS 3."""
+    modules = built / "usr/lib/python3/dist-packages/novaos"
+    old = (ROOT / "packages/novaos-apps/build.sh").read_text()
+    for name in sorted(p.name for p in modules.iterdir()):
+        assert f"--exclude 'novaos/{name}'" in old, name
+        assert (modules / name / "__init__.py").exists()
+    for page in (ROOT / "src/novaos/settings/qml").rglob("*.qml"):
+        assert (modules / "settings/qml" / page.relative_to(ROOT / "src/novaos/settings/qml")).exists()
+    entries = list((built / "usr/share/applications").glob("*.desktop"))
+    assert entries
+    for entry in entries:
+        program = Ini(entry.read_text(encoding="utf-8")).get(("Desktop Entry",), "Exec").split()[0]
+        if program not in NOT_YET:
+            assert os.access(built / "usr/bin" / program, os.X_OK), program
+
+
+def test_the_settings_of_the_desktop_step_back(monkeypatch, tmp_path):
+    import types
+    tool = types.ModuleType("rebrand4")
+    exec((ROOT / "packages/novaos-desktop/root/usr/lib/novaos/novaos-rebrand").read_text(), tool.__dict__)
+    monkeypatch.setattr(tool, "NOVAOS_4", str(tmp_path / "edition-4"))
+    assert tool.mapping()["systemsettings.desktop"][4] is False      # NovaOS 3: in the menu
+    (tmp_path / "edition-4").write_text("4")
+    assert tool.mapping()["systemsettings.desktop"][4] is True       # NovaOS 4: only behind the new settings app
+    assert set(tool.mapping()) == set(tool.MAPPING)
 
 
 def test_the_look_of_novaos_3_does_not_come_back():

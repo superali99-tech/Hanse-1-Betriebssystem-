@@ -23,6 +23,7 @@ APPS = "/usr/share/applications"
 ORIG = "/usr/share/novaos/rebrand/orig"
 PKG = "novaos-desktop"
 MARK = "X-NovaOS-Rebranded=true"
+NOVAOS_4 = "/usr/share/novaos/edition-4"
 
 # desktop file id: (new name, icon, generic name en, generic name de, hide)
 MAPPING = {
@@ -37,6 +38,14 @@ MAPPING = {
     # reachable via Ctrl+Esc / krunner).
     "org.kde.plasma-systemmonitor.desktop": ("System Monitor (KDE)", "utilities-system-monitor", "", "", True),
 }
+# NovaOS 4 has its own settings app; the one of the desktop is opened from there and need not be in the menu twice
+MAPPING_4 = {
+    "systemsettings.desktop": ("System Settings (KDE)", "systemsettings", "System Settings", "Systemeinstellungen", True),
+}
+
+
+def mapping() -> dict:
+    return {**MAPPING, **MAPPING_4} if os.path.exists(NOVAOS_4) else MAPPING
 
 
 def diverted(path: str) -> bool:
@@ -131,7 +140,7 @@ def _extra_lines(name, icon, generic_en, generic_de, hide, upstream_name) -> lis
 
 
 def apply() -> None:
-    for desktop_id, (name, icon, gen_en, gen_de, hide) in MAPPING.items():
+    for desktop_id, (name, icon, gen_en, gen_de, hide) in mapping().items():
         divert(desktop_id)
         orig = os.path.join(ORIG, desktop_id)
         target = os.path.join(APPS, desktop_id)
