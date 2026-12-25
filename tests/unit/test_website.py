@@ -38,9 +38,27 @@ def test_site_builds_and_links_work(tmp_path):
         assert "auto" not in re.findall(r"Build ([\w.]+)", text)
         assert ">auto<" not in text and "· auto" not in text
     start = (out / "index.html").read_text(encoding="utf-8")
-    assert "NovaOS <span>3</span>" in start and "anleitungen/novaos-3.html" in start and "anleitungen/novaos-4.html" in start
+    assert "NovaOS <span>4</span> <em>Beta</em>" in start and "anleitungen/novaos-3.html" in start and "anleitungen/novaos-4.html" in start
+    # everything that is new in NovaOS 4 Beta is on the start page, not only a selection
+    beta = next(u for u in b.C.UPDATES if u["title"].startswith("NovaOS 4 Beta „"))
+    for _name, items in beta["groups"]:
+        for item in items:
+            assert b.E(item) in start, item
+    # links to a place on the page lead to a place that is there
+    for page in pages:
+        text = (out / page).read_text(encoding="utf-8")
+        for ref in re.findall(r'href="([^"]*#[^"]+)"', text):
+            if ref.startswith("http"):
+                continue
+            name, spot = ref.split("#")
+            target = out / os.path.dirname(page) / name if name else out / page
+            assert f'id="{spot}"' in target.read_text(encoding="utf-8"), f"{page}: {ref}"
+    # an icon has the ending of what it is
+    for icon in (out / "assets" / "icons").iterdir():
+        data = icon.read_bytes()
+        assert data.startswith(b"\x89PNG") if icon.suffix == ".png" else b"<svg" in data, icon
     newest = (out / "updates" / "aktuell.html").read_text(encoding="utf-8")
-    assert "NovaOS 4 · Build 0.1.1.200" in newest and "Mit NovaOS 4" in newest
+    assert "NovaOS 4 · Build 0.1.1.200" in newest and b.E(b.C.UPDATES[0]["title"]) in newest
 
 
 def test_edition_and_day_of_an_update(monkeypatch):

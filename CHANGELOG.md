@@ -1,5 +1,16 @@
 # Changelog
 
+## NovaOS 4 Beta: erste Verbesserungen (26.12.2026)
+
+* **Website im Nova Browser:** Die Startseite zeigt NovaOS 4 Beta mit Bildern und allem, was neu ist. Neue Anleitungen für
+  NovaOS 4 Beta, Startmenü und Taskleiste und Neo AI. Auf einem PC mit NovaOS 4 steht dort „Auf diesem PC installiert“
+  statt „NovaOS 4 Beta holen“.
+* **Windows-Taste + A** öffnet wieder das Kontrollzentrum. Nach dem Umstieg von NovaOS 3 gehörte die Taste noch zum alten
+  Kontrollzentrum. Bei schon umgestellten PCs wird sie beim nächsten Anmelden repariert.
+* **Kleine Bildschirme:** Einstellungen, Updates, Neo AI und das Willkommens-Fenster werden nicht mehr höher als der Platz
+  über der Taskleiste.
+* **Startmenü:** Die rechte Spalte ist nicht mehr angeschnitten.
+
 ## NovaOS 4 Beta „Quasar“ (25.12.2026)
 
 NovaOS 4 kommt als **freiwillige Beta** über den PC-Update-Kanal (Paket `novaos-4`, „NovaOS 4 Beta holen“). Wer sie nicht

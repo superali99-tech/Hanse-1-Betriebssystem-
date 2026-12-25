@@ -6,6 +6,11 @@
   // opened from NovaOS itself (Nova Browser): show "Als App installieren" (novaos-app: link)
   if (location.protocol === "file:" && location.pathname.indexOf("/usr/share/novaos/website/") === 0) {
     root.classList.add("is-nova");
+    // NovaOS 4 leaves a small file beside the website (/usr/share/novaos/edition-4, it holds only a number)
+    var four = document.createElement("script");
+    four.onload = function () { root.classList.add("has-4"); };
+    four.src = "file:///usr/share/novaos/edition-4";
+    document.head.appendChild(four);
   }
 
   // fade elements in when they come into view (short and quick)

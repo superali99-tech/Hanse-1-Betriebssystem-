@@ -56,7 +56,7 @@ def resolve_updates(version: str) -> list[dict]:
 
 
 def icon(key: str, rel: str, cls: str = "ico") -> str:
-    return f'<img class="{cls}" src="{rel}assets/icons/{key}.svg" alt="" loading="lazy">'
+    return f'<img class="{cls}" src="{rel}assets/icons/{key}{os.path.splitext(C.ICONS[key])[1]}" alt="" loading="lazy">'
 
 
 def shot(key: str, rel: str, alt: str, cls: str = "shot") -> str:
@@ -69,7 +69,7 @@ def chips(tags: list[str]) -> str:
 
 
 def page(title: str, body: str, rel: str, active: str, description: str) -> str:
-    nav = [("index.html", "Start", "start"), ("updates/index.html", "Neuigkeiten", "updates"),
+    nav = [("index.html", "Start", "start"), ("index.html#neu", "NovaOS 4 Beta", "nova4"), ("updates/index.html", "Neuigkeiten", "updates"),
            ("anleitungen/index.html", "Anleitungen", "guides"), ("index.html#download", "Download", "download")]
     links = "".join(f'<a href="{rel}{h}" class="{"on" if k == active else ""}">{t}</a>' for h, t, k in nav)
     return f"""<!doctype html>
@@ -107,7 +107,6 @@ def page(title: str, body: str, rel: str, active: str, description: str) -> str:
       <a href="{rel}anleitungen/index.html">Anleitungen</a>
       <a href="{C.RELEASES}">Download</a>
       <a href="{C.GITHUB}">Quelltext</a>
-      <a href="{C.ONLINE}">Online-Version</a>
     </div>
   </div>
   <p class="fine">© 2026 NovaOS Project · Diese Seite lädt nichts aus dem Internet nach und setzt keine Cookies.</p>
@@ -122,87 +121,90 @@ def page(title: str, body: str, rel: str, active: str, description: str) -> str:
 def build_index(updates: list[dict]) -> str:
     rel = ""
     latest = updates[0]
+    beta = next(u for u in updates if u["title"].startswith("NovaOS 4 Beta „"))
     hl = "".join(f'<li>{icon(k, rel)}<div><b>{E(t)}</b><span>{E(d)}</span></div></li>' for k, t, d in latest["highlights"][:3])
+    everything = "".join(f'<div class="panel reveal"><h3>{E(name)}</h3><ul class="checks">' + "".join(f"<li>{E(x)}</li>" for x in items)
+                         + "</ul></div>" for name, items in beta["groups"] if "wissen" not in name)
+    know = "".join(f"<li>{E(x)}</li>" for name, items in beta["groups"] if "wissen" in name for x in items)
     guides = "".join(f'''<a class="guide-card reveal" href="anleitungen/{g["slug"]}.html">
         {icon(g["icon"], rel, "ico-lg")}<h3>{E(g["title"])}</h3><p>{E(g["summary"])}</p><span class="more">Lesen →</span></a>'''
                      for g in C.GUIDES[:4])
     faq = "".join(f'<details class="faq reveal"><summary>{E(q)}</summary><p>{E(a)}</p></details>' for q, a in C.FAQ)
     body = f"""
-<section class="n3-hero">
-  <img class="n3-bg" src="{rel}assets/shots/supernova.jpg" alt="">
-  <div class="n3-in">
-    <span class="n3-state reveal">Jetzt verfügbar · kostenlos</span>
-    <h1 class="reveal">NovaOS <span>3</span></h1>
-    <p class="n3-name reveal">Supernova</p>
-    <p class="n3-lead reveal">WLAN, Bluetooth, Lautstärke und Helligkeit mit einem Klick. Dazu ein neues Design für Tag und
-    Nacht und ein schnellerer Start.</p>
+<section class="top">
+  <img class="top-bg" src="{rel}assets/shots/quasar.jpg" alt="">
+  <div class="top-in">
+    <span class="top-state not-4 reveal">Jetzt zum Ausprobieren · kostenlos</span>
+    <span class="top-state only-4 reveal">✓ Auf diesem PC installiert</span>
+    <h1 class="reveal">NovaOS <span>4</span> <em>Beta</em></h1>
+    <p class="top-name reveal">Quasar</p>
+    <p class="top-lead reveal">Alles neu: Taskleiste, Startmenü, Einstellungen und Updates. Dazu Neo AI und ein eigenes Spiel.</p>
     <div class="cta reveal">
-      <a class="btn light" href="anleitungen/novaos-3.html">NovaOS 3 holen</a>
-      <a class="btn ghost" href="updates/aktuell.html">Was ist neu</a>
+      <a class="btn light" href="index.html#neu">Das ist alles neu</a>
+      <a class="btn ghost not-4" href="anleitungen/novaos-4.html">NovaOS 4 Beta holen</a>
+      <a class="btn ghost only-4" href="anleitungen/index.html">Anleitungen</a>
     </div>
     <a class="install-app nova-only reveal" href="novaos-app:install-website">{icon("novaos", rel)}<span><b>Als App installieren</b>
       Immer in der Taskleiste – ein Klick, fertig</span></a>
   </div>
 </section>
 
-<section class="sec">
-  <div class="sec-head reveal"><h2>NovaOS 4 Beta „Quasar“ zum Ausprobieren</h2>
-    <p>Neue Taskleiste, neues Startmenü, neue Einstellungen, Neo AI und ein eigenes Spiel. Es ist eine Beta: Sichere vorher deine wichtigen Dateien.</p></div>
-  <img class="reveal" src="{rel}assets/shots/start4.jpg" alt="NovaOS 4 Beta: Startmenü und Taskleiste" style="width:100%;border-radius:18px;display:block">
-  <div class="cta reveal" style="margin-top:22px"><a class="btn" href="anleitungen/novaos-4.html">NovaOS 4 Beta holen</a></div>
-</section>
-
-<section class="sec">
-  <div class="sec-head reveal"><h2>Das ist neu in NovaOS 3</h2></div>
+<section class="sec" id="neu">
+  <div class="sec-head reveal"><h2>Neu in NovaOS 4 Beta</h2></div>
   <div class="bento">
-    <article class="tile t-wide control reveal">
-      <div class="tile-text"><h3>Kontrollzentrum</h3>
-      <p>Alles, was du oft brauchst, an einem Ort: WLAN, Bluetooth, Nachtlicht, Helligkeit, Lautstärke und mehr.
-      Ein Klick auf die Symbole neben der Uhr genügt. Oder Windows-Taste + A.</p>
-      <a class="more" href="anleitungen/kontrollzentrum.html">So funktioniert es →</a></div>
-      {shot("control3tall", rel, "Das Kontrollzentrum von NovaOS 3", "control-shot")}
-    </article>
-    <article class="tile t-tall reveal">
-      <div class="tile-text"><h3>Design „Supernova“</h3>
-      <p>Ein Bild für den Tag, eins für die Nacht. NovaOS wechselt es mit dem hellen und dunklen Design.</p></div>
-      <div class="daynight">{shot("day3", rel, "NovaOS 3 mit hellem Design", "")}{shot("night3", rel, "NovaOS 3 mit dunklem Design", "")}</div>
-    </article>
-    <article class="tile t-half dark reveal">
-      <div class="tile-text"><h3>Neuer Startbildschirm</h3>
-      <p>Ein Ring aus Lichtern zeigt, wie weit der Start ist. Bei Updates stehen die Prozente direkt darunter.</p></div>
-      {shot("boot3", rel, "Der Startbildschirm von NovaOS 3", "fill-shot")}
+    <article class="tile t-full reveal">
+      <div class="tile-text wide-text"><h3>Taskleiste und Startmenü</h3>
+      <p>Die Taskleiste geht unten über die ganze Breite. Windows-Taste drücken und einfach lostippen: Das Startmenü findet Apps, Dateien und
+      Einstellungen und rechnet sogar.</p>
+      <a class="more" href="anleitungen/startmenue.html">So funktioniert es →</a></div>
+      {shot("start4", rel, "Der Desktop von NovaOS 4 Beta mit Startmenü und Taskleiste", "full-shot")}
     </article>
     <article class="tile t-half reveal">
-      <div class="tile-text"><h3>Schneller und stabiler</h3>
-      <ul class="checks"><li>Beim Anmelden startet weniger im Hintergrund.</li>
-      <li>Ist der Arbeitsspeicher voll, schließt NovaOS das größte Programm. Der PC bleibt bedienbar.</li>
-      <li>„Über NovaOS“ zeigt, wie lange der letzte Start gedauert hat.</li>
-      <li>Kalender und andere Widgets bleiben an ihrem Platz, auch mit einem anderen Bildschirm.</li></ul></div>
+      <div class="tile-text"><h3>Einstellungen</h3>
+      <p>Alles in einem Fenster, mit Suche. Hell oder dunkel, zehn Farben und viele Hintergrundbilder.</p></div>
+      {shot("settings4", rel, "Die neuen Einstellungen", "tile-shot")}
+    </article>
+    <article class="tile t-half reveal">
+      <div class="tile-text"><h3>Updates</h3>
+      <p>Das System lädt im Hintergrund und installiert beim Neustart. Apps aktualisieren sich von selbst.</p></div>
+      {shot("updates4", rel, "Das neue Update-Center", "tile-shot")}
+    </article>
+    <article class="tile t-wide reveal">
+      <div class="tile-text">{icon("neo", rel, "ico-lg")}<h3>Neo AI</h3>
+      <p>Frag etwas, lass dir einen Text schreiben oder sag „Lautstärke auf 45“. Neo denkt auf deinem PC: ohne Internet,
+      und deine Fragen verlassen ihn nicht.</p>
+      <a class="more" href="anleitungen/neo-ai.html">Neo AI einrichten →</a></div>
+      {shot("neo4", rel, "Neo AI beantwortet eine Frage", "tile-shot")}
+    </article>
+    <article class="tile t-tall reveal">
+      <div class="tile-text"><h3>Kontrollzentrum</h3>
+      <p>WLAN, Bluetooth, Helligkeit und Lautstärke: ein Klick neben der Uhr oder Windows-Taste + A.</p></div>
+      {shot("control4", rel, "Das Kontrollzentrum von NovaOS 4 Beta", "corner-shot")}
+    </article>
+    <article class="tile t-full game reveal">
+      {shot("perseid4", rel, "Das Spiel PERSEID: STERNENFALL", "game-shot")}
+      <div class="tile-text">{icon("perseid", rel, "ico-lg")}<h3>PERSEID: STERNENFALL</h3>
+      <p>Das Spiel von NovaOS ist eingebaut: ein Superhelden-Abenteuer mit offener Stadt, sechs Kapiteln und deutscher Sprachausgabe.
+      Mit Tastatur und Maus oder mit Controller.</p></div>
+    </article>
+    <article class="tile t-half reveal">
+      <div class="tile-text"><h3>Hell und dunkel</h3>
+      <p>Neue Symbole, Fenster und Farben. „Quasar“ gibt es für den Tag und für die Nacht.</p></div>
+      <div class="split">{shot("start4", rel, "NovaOS 4 Beta mit dunklem Design", "")}{shot("day4", rel, "NovaOS 4 Beta mit hellem Design", "light-half")}</div>
+    </article>
+    <article class="tile t-half dark reveal">
+      <div class="tile-text"><h3>Start und Anmeldung</h3>
+      <p>Neuer Startbildschirm, neuer Anmeldebildschirm und ein Willkommens-Fenster, das dir alles zeigt.</p></div>
+      {shot("boot4", rel, "Der Startbildschirm von NovaOS 4 Beta", "fill-shot")}
     </article>
   </div>
 </section>
 
 <section class="sec">
-  <div class="sec-head reveal"><h2>Und das gehört dazu</h2></div>
-  <div class="bento">
-    <article class="tile t-wide reveal">
-      <div class="tile-text">{icon("disk", rel, "ico-lg")}<h3>Nova Disk</h3>
-      <p>Sieh, was deine Festplatte füllt, prüfe deine Laufwerke und rette gelöschte Fotos, Videos und Dokumente –
-      auch von USB-Sticks und SD-Karten.</p><a class="more" href="anleitungen/dateien-retten.html">So rettest du Dateien →</a></div>
-      {shot("disk", rel, "Nova Disk", "tile-shot")}
-    </article>
-    <article class="tile t-tall reveal">
-      <div class="tile-text">{icon("store", rel, "ico-lg")}<h3>Nova Store</h3>
-      <p>App des Tages, bunte Kategorien und Web-Apps wie Claude, ChatGPT und WhatsApp.</p></div>
-      {shot("store", rel, "Nova Store", "tile-shot")}
-    </article>
-    <article class="tile reveal"><div class="tile-text">{icon("browser", rel, "ico-lg")}<h3>Nova Browser</h3>
-      <p>Privat und schnell: blockiert Tracker, nur HTTPS – mit dieser Website eingebaut.</p></div></article>
-    <article class="tile reveal"><div class="tile-text">{icon("updates", rel, "ico-lg")}<h3>Software-Update</h3>
-      <p>Updates beim Neustart, mit Fortschritt – und zu jedem Update alle Details.</p></div></article>
-    <article class="tile reveal"><div class="tile-text">{icon("about", rel, "ico-lg")}<h3>Sicher &amp; frei</h3>
-      <p>Debian 13 als Fundament, keine Werbung, keine Telemetrie.</p></div></article>
-  </div>
+  <div class="sec-head reveal"><h2>Alles, was neu ist</h2></div>
+  <div class="all-new">{everything}</div>
+  <div class="callout warn reveal"><b>Gut zu wissen</b><ul>{know}</ul></div>
+  <p class="center not-4 reveal"><a class="btn primary" href="anleitungen/novaos-4.html">NovaOS 4 Beta holen</a></p>
 </section>
 
 <section class="sec">
@@ -216,18 +218,40 @@ def build_index(updates: list[dict]) -> str:
 </section>
 
 <section class="sec">
-  <div class="sec-head reveal"><span class="eyebrow">Hilfe</span><h2>Anleitungen</h2><p>Schritt für Schritt erklärt.</p></div>
+  <div class="sec-head reveal"><h2>Lieber ohne Beta?</h2></div>
+  <a class="older reveal" href="anleitungen/novaos-3.html">
+    <img src="{rel}assets/shots/supernova.jpg" alt="" loading="lazy">
+    <div><h3>NovaOS 3 „Supernova“</h3><p>Die fertige Version mit Kontrollzentrum und schnellerem Start.</p><span class="more">NovaOS 3 holen →</span></div>
+  </a>
+</section>
+
+<section class="sec">
+  <div class="sec-head reveal"><h2>Und das gehört dazu</h2></div>
+  <div class="bento">
+    <article class="tile reveal"><div class="tile-text">{icon("disk", rel, "ico-lg")}<h3>Nova Disk</h3>
+      <p>Sieh, was deine Festplatte füllt, und rette gelöschte Fotos, Videos und Dokumente.</p>
+      <a class="more" href="anleitungen/dateien-retten.html">So rettest du Dateien →</a></div></article>
+    <article class="tile reveal"><div class="tile-text">{icon("store", rel, "ico-lg")}<h3>Nova Store</h3>
+      <p>Tausende Apps und Web-Apps wie Claude, ChatGPT und WhatsApp.</p>
+      <a class="more" href="anleitungen/apps.html">Apps installieren →</a></div></article>
+    <article class="tile reveal"><div class="tile-text">{icon("browser", rel, "ico-lg")}<h3>Nova Browser</h3>
+      <p>Privat und schnell: blockiert Tracker, nur HTTPS – mit dieser Website eingebaut.</p></div></article>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sec-head reveal"><h2>Anleitungen</h2><p>Schritt für Schritt erklärt.</p></div>
   <div class="guides">{guides}</div>
   <p class="center reveal"><a class="btn ghost" href="anleitungen/index.html">Alle Anleitungen</a></p>
 </section>
 
 <section class="sec" id="download">
-  <div class="sec-head reveal"><span class="eyebrow">Download</span><h2>Hol dir NovaOS</h2></div>
+  <div class="sec-head reveal"><h2>Hol dir NovaOS</h2></div>
   <div class="dl">
     <a class="dl-card reveal" href="{C.RELEASES}">{icon("install", rel, "ico-lg")}<h3>NovaOS für deinen PC</h3>
-      <p>ISO-Datei für einen USB-Stick – 64-Bit-PCs mit UEFI oder BIOS.</p><span class="more">Zum Download →</span></a>
+      <p>ISO-Datei für einen USB-Stick – 64-Bit-PCs mit UEFI oder BIOS. NovaOS 4 Beta holst du danach als Update.</p><span class="more">Zum Download →</span></a>
     <a class="dl-card reveal" href="anleitungen/aktualisieren.html">{icon("updates", rel, "ico-lg")}<h3>Schon installiert?</h3>
-      <p>Hol dir das neueste Update über Software-Update.</p><span class="more">So geht's →</span></a>
+      <p>Hol dir das neueste Update in Nova Updates.</p><span class="more">So geht's →</span></a>
   </div>
 </section>
 
@@ -236,8 +260,8 @@ def build_index(updates: list[dict]) -> str:
   {faq}
 </section>
 """
-    return page("NovaOS 3 – schnell, schön und frei", body, rel, "start",
-                "NovaOS 3 „Supernova“: das freie Betriebssystem mit Kontrollzentrum, neuem Design für Tag und Nacht, Nova Disk und Nova Store.")
+    return page("NovaOS 4 Beta – alles neu", body, rel, "start",
+                "NovaOS 4 Beta „Quasar“: neue Taskleiste, neues Startmenü, neue Einstellungen, neue Updates, Neo AI und das Spiel PERSEID: STERNENFALL.")
 
 
 # ------------------------------------------------------------------ updates
@@ -249,7 +273,7 @@ def build_updates_index(updates: list[dict]) -> str:
         items.append(f"""<a class="tl-item reveal" href="{E(u['version'])}.html">
       <div class="tl-dot"></div>
       <div class="tl-meta"><span class="ver">Build {E(u['version'])}</span><span class="date">{E(u['date'])}</span></div>
-      <div class="tl-card"><div class="tl-top">{new}{chips(u['tags'])}</div>
+      <div class="tl-card">{shot(u["image"], rel, u["title"], "tl-shot") if u.get("image") and u["title"].startswith("NovaOS ") else ""}<div class="tl-top">{new}{chips(u['tags'])}</div>
         <h3>{E(u['title'])}</h3><p>{E(u['tagline'])}</p><span class="more">Alle Details →</span></div>
     </a>""")
     body = f"""
@@ -326,7 +350,7 @@ def build_guides_index() -> str:
 <section class="sec"><div class="guides all">{cards}</div></section>
 <section class="sec narrow"><div class="sec-head reveal"><h2>Häufige Fragen</h2></div>{faq}</section>
 """
-    return page("Anleitungen – NovaOS", body, rel, "guides", "Anleitungen für NovaOS: installieren, aktualisieren, NovaOS 3, Kontrollzentrum, WLAN, Dateien retten.")
+    return page("Anleitungen – NovaOS", body, rel, "guides", "Anleitungen für NovaOS: NovaOS 4 Beta, Startmenü, Neo AI, Updates, Installation, WLAN, Dateien retten.")
 
 
 def build_guide(g: dict) -> str:
@@ -400,10 +424,11 @@ def build(out: str, version: str = "") -> list[str]:
     shutil.copyfile(os.path.join(SITE, "site.js"), os.path.join(out, "assets", "site.js"))
     files.append("assets/site.js")
     for key, src in C.ICONS.items():
-        dst = os.path.join(out, "assets", "icons", key + ".svg")
+        ext = os.path.splitext(src)[1]
+        dst = os.path.join(out, "assets", "icons", key + ext)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(os.path.join(ROOT, src), dst)
-        files.append(f"assets/icons/{key}.svg")
+        files.append(f"assets/icons/{key}{ext}")
     for key, src in C.SHOTS.items():
         ext = os.path.splitext(src)[1]
         dst = os.path.join(out, "assets", "shots", key + ext)

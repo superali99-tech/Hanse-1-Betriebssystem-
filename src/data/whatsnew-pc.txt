@@ -1,6 +1,9 @@
 # What's new in the current NovaOS PC update, shown in Nova Updates ("Deutsch|English").
 # "|<4" at the end of a line: only for computers that do not have NovaOS 4 yet.
 NovaOS 4 Beta „Quasar“ zum Ausprobieren: hier auf „NovaOS 4 Beta holen“ klicken – vorher wichtige Dateien sichern, es ist eine Beta|NovaOS 4 Beta "Quasar" to try out: click "Get NovaOS 4 Beta" on this page – back up important files first, it is a beta|<4
+Die NovaOS-Website im Nova Browser zeigt jetzt NovaOS 4 Beta: alle Neuerungen mit Bildern, dazu neue Anleitungen|The NovaOS website in Nova Browser now shows NovaOS 4 Beta: everything that is new with pictures, and new guides
+Windows-Taste + A öffnet wieder das Kontrollzentrum (mit NovaOS 4)|Windows key + A opens the control center again (with NovaOS 4)
+Fenster passen auf kleine Bildschirme, und im Startmenü ist nichts mehr angeschnitten (mit NovaOS 4)|Windows fit on small screens, and nothing is cut off in the start menu any more (with NovaOS 4)
 Neue Taskleiste unten über die ganze Breite und neues Startmenü mit Suche (mit NovaOS 4)|New taskbar at the bottom from edge to edge and a new start menu with search (with NovaOS 4)
 Neue Einstellungen: alles in einem Fenster, mit Suche (mit NovaOS 4)|New settings: everything in one window, with search (with NovaOS 4)
 Neues Update-Center: Updates laden im Hintergrund, Apps aktualisieren sich selbst, mit Verlauf (mit NovaOS 4)|New update center: updates load in the background, apps update themselves, with a history (with NovaOS 4)
