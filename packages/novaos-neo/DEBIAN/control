@@ -1,0 +1,18 @@
+Package: novaos-neo
+Version: 1.0.0
+Section: misc
+Priority: optional
+Architecture: amd64
+Maintainer: NovaOS Project <novaos@localhost>
+Nova-Edition: 4
+Depends: libc6 (>= 2.38), libgcc-s1 (>= 3.0), libstdc++6 (>= 13.1), util-linux
+Nova-News: Neo AI läuft auf deinem PC
+ Antwortet ohne Internet, deine Fragen bleiben bei dir
+Nova-News-En: Neo AI runs on your PC
+ Answers without internet, your questions stay with you
+Description: engine of Neo AI, the assistant of NovaOS
+ Runs open language models on the processor of this PC, without internet:
+ llama-server of llama.cpp with variants for all 64-bit processors. It is only
+ started by Neo AI and listens to nobody but the user.
+ .
+ The app itself comes with novaos-4, the models are downloaded in the app.

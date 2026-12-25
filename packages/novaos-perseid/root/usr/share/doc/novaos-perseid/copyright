@@ -1,0 +1,11 @@
+PERSEID: STERNENFALL is the game of the NovaOS Project. It comes with NovaOS free of charge. Its source code is not
+part of this package.
+
+What the game contains from other people, with their licences: /usr/share/novaos-perseid/game/lizenzen.txt
+(three.js, sounds, voices, fonts, textures, figures) and "Mitwirkende" in the menu of the game.
+
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+
+The window of the game (/usr/bin/nova-perseid) is part of NovaOS:
+https://github.com/superali99-tech/Hanse-1-Betriebssystem-

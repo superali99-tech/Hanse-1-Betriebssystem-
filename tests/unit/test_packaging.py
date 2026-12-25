@@ -34,7 +34,8 @@ def test_shell_syntax(path):
                          ids=lambda p: p.split("/")[-3])
 def test_control_fields(control):
     text = open(control, encoding="utf-8").read()
-    for field in ("Package:", "Version: @VERSION@", "Architecture:", "Maintainer:", "Description:", "Depends:"):
+    own = control.split("/")[-3] in ("novaos-neo", "novaos-perseid")     # big and seldom new: a number of their own
+    for field in ("Package:", "Version: 1" if own else "Version: @VERSION@", "Architecture:", "Maintainer:", "Description:", "Depends:"):
         assert field in text, field
 
 

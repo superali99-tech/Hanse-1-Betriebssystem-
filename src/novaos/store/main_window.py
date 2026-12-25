@@ -475,7 +475,7 @@ class StoreWindow(QMainWindow):
 
         # NovaOS apps that are part of the system (Nova Browser): always here, "Update" when one is waiting
         sec = Section(_("NovaOS apps"), _("Part of NovaOS – updates appear here and under “Updates”."))
-        for a in system_apps.SYSTEM_APPS:
+        for a in system_apps.here():
             sec.add(self._system_tile(a))
         lay.addWidget(sec)
 
@@ -595,7 +595,7 @@ class StoreWindow(QMainWindow):
 
     def _system_loaded(self, items) -> None:
         self.sys_updates = items or []
-        self.sys_versions = {a.key: system_apps.installed_version(a) for a in system_apps.SYSTEM_APPS}
+        self.sys_versions = {a.key: system_apps.installed_version(a) for a in system_apps.here()}
         self._updates_changed()
         if self.stack.currentWidget() is self.home_page:
             self._refresh_home()

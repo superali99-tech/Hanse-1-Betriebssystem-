@@ -1,0 +1,8 @@
+The engine of Neo AI is llama-server of llama.cpp, https://github.com/ggml-org/llama.cpp
+(the exact version: /usr/lib/novaos-neo/VERSION). MIT licence: LICENSE-llama.cpp in this folder.
+It contains cpp-httplib (LICENSE-cpp-httplib) and JSON for Modern C++ (LICENSE-jsonhpp), both MIT.
+
+How it is compiled: packages/novaos-neo/engine.sh in
+https://github.com/superali99-tech/Hanse-1-Betriebssystem-
+
+The language models are not part of this package. Neo AI shows the maker and the licence of every model.

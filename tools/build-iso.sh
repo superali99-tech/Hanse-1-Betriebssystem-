@@ -44,7 +44,8 @@ die() { printf '\033[1;31m[novaos] ERROR:\033[0m %s\n' "$*" >&2; exit 1; }
 
 if [ "$SKIP_DEBS" -eq 0 ]; then
 	log "Building NovaOS packages (novaos-*.deb)"
-	"$ROOT/tools/build-debs.sh" "$DEBDIR"
+	# NovaOS 4 Beta is not on the ISO: whoever wants it gets it in the update center
+	NOVAOS_DEB_SKIP="${NOVAOS_DEB_SKIP:-novaos-4 novaos-neo novaos-perseid}" "$ROOT/tools/build-debs.sh" "$DEBDIR"
 fi
 
 if [ "$PURGE" -eq 1 ] && [ -d "$WORKDIR" ]; then

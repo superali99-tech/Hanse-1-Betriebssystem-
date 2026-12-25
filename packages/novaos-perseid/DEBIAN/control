@@ -1,0 +1,19 @@
+Package: novaos-perseid
+Version: 1.0.0
+Section: games
+Priority: optional
+Architecture: all
+Maintainer: NovaOS Project <novaos@localhost>
+Nova-Edition: 4
+Depends: python3, python3-pyqt6, python3-pyqt6.qtwebengine
+Nova-News: PERSEID: STERNENFALL ist in NovaOS eingebaut
+ Eigenes Fenster und Vollbild (F11), läuft ohne Internet
+ Der Spielstand bleibt auf deinem PC
+Nova-News-En: PERSEID: STERNENFALL is built into NovaOS
+ Own window and full screen (F11), runs without internet
+ The saved game stays on your PC
+Description: PERSEID: STERNENFALL - the game of NovaOS
+ Fly through the city of Seriphos and stop the machines of KEPHEUS: six
+ chapters and free flight, with keyboard and mouse or with a controller.
+ .
+ The game runs in a window of its own (Qt WebEngine) and needs no internet.

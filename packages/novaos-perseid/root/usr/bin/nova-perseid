@@ -1,0 +1,221 @@
+#!/usr/bin/python3
+"""PERSEID: STERNENFALL - the game of NovaOS in a window of its own.
+
+The game is a web page with WebGL. It comes completely with this package and is shown by Qt WebEngine without a web
+server: the page has the address perseid://spiel/, everything else - the whole internet - is closed for it. F11 switches
+between full screen and window, Alt+F4 ends the game. The saved game is in ~/.local/share/novaos/perseid."""
+
+import mimetypes
+import os
+import sys
+
+from PyQt6 import sip
+from PyQt6.QtCore import QCoreApplication, QEvent, QFile, QIODevice, QLocale, QObject, Qt, QTimer, QUrl
+from PyQt6.QtGui import QCursor, QIcon, QKeySequence, QShortcut
+from PyQt6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QMainWindow, QPushButton
+
+GAME = "/usr/share/novaos-perseid/game"
+APP = "org.novaos.Perseid"
+START = QUrl("perseid://spiel/index.html")
+LOOK = """
+QMainWindow { background: #060a14; }
+QLabel#hint, QFrame#bar { background: rgba(8, 12, 24, 225); color: #e8edf8; border: 1px solid rgba(255, 255, 255, 45); border-radius: 14px; }
+QLabel#hint { padding: 11px 22px; font-size: 14px; }
+QPushButton { background: transparent; color: #e8edf8; border: 0; border-radius: 9px; padding: 8px 18px; font-size: 14px; }
+QPushButton:hover { background: rgba(255, 255, 255, 38); }
+"""
+GERMAN = QLocale.system().language() == QLocale.Language.German
+TYPES = {".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".json": "application/json", ".mp3": "audio/mpeg",
+         ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain"}
+
+# a graphics card that Chromium does not know may be used all the same: without it the game would be a slide show
+os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--ignore-gpu-blocklist --enable-gpu-rasterization --autoplay-policy=no-user-gesture-required")
+
+from PyQt6.QtWebEngineCore import (QWebEnginePage, QWebEngineProfile, QWebEngineSettings, QWebEngineUrlRequestInterceptor,  # noqa: E402
+                                   QWebEngineUrlRequestJob, QWebEngineUrlScheme, QWebEngineUrlSchemeHandler)
+from PyQt6.QtWebEngineWidgets import QWebEngineView  # noqa: E402
+
+
+def file_of(path: str, base: str = "") -> str:
+    """The file of an address, never one outside the game."""
+    base = base or GAME
+    file = os.path.realpath(os.path.join(base, path.lstrip("/") or "index.html"))
+    return file if file.startswith(os.path.realpath(base) + os.sep) and os.path.isfile(file) else ""
+
+
+class Files(QWebEngineUrlSchemeHandler):
+    def requestStarted(self, job):  # noqa: N802 - Qt API
+        file = file_of(job.requestUrl().path())
+        data = QFile(file, job)
+        if job.requestMethod() != b"GET" or not file or not data.open(QIODevice.OpenModeFlag.ReadOnly):
+            job.fail(QWebEngineUrlRequestJob.Error.UrlNotFound)
+            return
+        kind = TYPES.get(os.path.splitext(file)[1].lower()) or mimetypes.guess_type(file)[0] or "application/octet-stream"
+        job.reply(kind.encode(), data)
+
+
+class Closed(QWebEngineUrlRequestInterceptor):
+    """The game needs no internet and gets none."""
+
+    def interceptRequest(self, info):  # noqa: N802 - Qt API
+        if info.requestUrl().scheme() not in ("perseid", "blob", "data"):
+            info.block(True)
+
+
+class Page(QWebEnginePage):
+    def acceptNavigationRequest(self, url, kind, main):  # noqa: N802 - Qt API
+        return url.scheme() == "perseid"
+
+    def javaScriptConsoleMessage(self, level, text, line, source):  # noqa: N802 - Qt API
+        if level == QWebEnginePage.JavaScriptConsoleMessageLevel.ErrorMessageLevel:
+            print(f"{os.path.basename(source)}:{line}: {text}", file=sys.stderr)
+
+
+class Game(QMainWindow):
+    def __init__(self, full: bool):
+        super().__init__()
+        self.setWindowTitle("PERSEID: STERNENFALL")
+        self.setStyleSheet(LOOK)
+        self.falls = 0
+        self.resize(1280, 720)
+        folder = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "novaos", "perseid")
+        self.profile = QWebEngineProfile("perseid", self)
+        self.profile.setPersistentStoragePath(folder)
+        self.profile.setCachePath(os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "novaos-perseid"))
+        self.profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.MemoryHttpCache)
+        self.files, self.closed = Files(self), Closed(self)
+        self.profile.installUrlSchemeHandler(b"perseid", self.files)
+        self.profile.setUrlRequestInterceptor(self.closed)
+        self.page = Page(self.profile, self)
+        use = self.page.settings()
+        W = QWebEngineSettings.WebAttribute
+        for name, on in ((W.FullScreenSupportEnabled, True), (W.PlaybackRequiresUserGesture, False), (W.WebGLEnabled, True),
+                         (W.Accelerated2dCanvasEnabled, True), (W.LocalStorageEnabled, True), (W.ShowScrollBars, False),
+                         (W.JavascriptCanOpenWindows, False), (W.PluginsEnabled, False)):
+            use.setAttribute(name, on)
+        self.page.setBackgroundColor(Qt.GlobalColor.black)
+        self.page.fullScreenRequested.connect(self.wish)
+        self.page.permissionRequested.connect(self.allow)
+        self.page.renderProcessTerminated.connect(self.fell)
+        self.view = QWebEngineView(self)
+        self.view.setPage(self.page)
+        self.view.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
+        self.setCentralWidget(self.view)
+        self.hint = QLabel("F11: Vollbild an und aus   ·   Alt + F4: Spiel beenden" if GERMAN
+                           else "F11: full screen on and off   ·   Alt + F4: end the game", self)
+        self.hint.setObjectName("hint")
+        self.hint.adjustSize()
+        self.hint.hide()
+        self.bar = QFrame(self)      # comes when the mouse touches the upper edge in full screen
+        self.bar.setObjectName("bar")
+        row = QHBoxLayout(self.bar)
+        row.setContentsMargins(6, 6, 6, 6)
+        for text, job in (("Im Fenster spielen" if GERMAN else "Play in a window", self.switch), ("Spiel beenden" if GERMAN else "End the game", self.close)):
+            push = QPushButton(text, self.bar)
+            push.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            push.clicked.connect(job)
+            row.addWidget(push)
+        self.bar.adjustSize()
+        self.bar.hide()
+        self.edge = QTimer(self, interval=200)
+        self.edge.timeout.connect(self.look)
+        self.edge.start()
+        self.dark = _awake()
+        for keys, job in (("F11", self.switch), ("Alt+Return", self.switch), ("Ctrl+Q", self.close)):
+            short = QShortcut(QKeySequence(keys), self)
+            short.setContext(Qt.ShortcutContext.ApplicationShortcut)
+            short.activated.connect(job)
+        self.showFullScreen() if full else self.showMaximized()
+        QTimer.singleShot(900, self.tell)
+        self.page.load(START)
+        self.view.setFocus()
+
+    def allow(self, asked) -> None:
+        """The mouse steers the view; camera, microphone and everything else stay closed."""
+        kind = type(asked).PermissionType
+        asked.grant() if asked.permissionType() == kind.MouseLock else asked.deny()
+
+    def fell(self, how, code) -> None:
+        """The game stopped working: start it again (the checkpoint is saved), but not for ever."""
+        self.falls += 1
+        print(f"the game ended unexpectedly ({how}, {code})", file=sys.stderr)
+        if self.falls <= 2:
+            QTimer.singleShot(700, lambda: self.page.load(START))
+            return
+        self.hint.setText("Das Spiel ist mehrmals abgestürzt. Beende es und stell in den Optionen die Grafik auf „Niedrig“." if GERMAN
+                          else "The game crashed several times. End it and set the graphics to “low” in the options.")
+        self.hint.adjustSize()
+        self.hint.move((self.width() - self.hint.width()) // 2, self.height() // 2)
+        self.hint.show()
+
+    def look(self) -> None:
+        """The bar at the upper edge, only in full screen and only while the mouse is there."""
+        at = self.mapFromGlobal(QCursor.pos())
+        near = self.isFullScreen() and self.isActiveWindow() and QApplication.overrideCursor() is None and 0 <= at.y() <= (70 if self.bar.isVisible() else 2)
+        if near and not self.bar.isVisible():
+            self.bar.move((self.width() - self.bar.width()) // 2, 10)
+            self.hint.hide()
+            self.bar.raise_()
+        self.bar.setVisible(near)
+
+    def wish(self, asked) -> None:
+        asked.accept()
+        self.showFullScreen() if asked.toggleOn() else self.showMaximized()
+
+    def switch(self) -> None:
+        if self.isFullScreen():
+            self.page.triggerAction(QWebEnginePage.WebAction.ExitFullScreen)
+            self.showMaximized()
+        else:
+            self.showFullScreen()
+            self.tell()
+
+    def tell(self) -> None:
+        if self.isFullScreen():
+            self.hint.move((self.width() - self.hint.width()) // 2, 26)
+            self.hint.show()
+            self.hint.raise_()
+            QTimer.singleShot(5000, self.hint.hide)
+
+
+def _awake() -> QObject | None:
+    """As long as the game runs the screen does not switch off (a controller moves no mouse)."""
+    try:
+        from PyQt6.QtDBus import QDBusConnection, QDBusInterface
+
+        face = QDBusInterface("org.freedesktop.ScreenSaver", "/ScreenSaver", "org.freedesktop.ScreenSaver", QDBusConnection.sessionBus())
+        if face.isValid():
+            face.call("Inhibit", "PERSEID", "Spiel" if GERMAN else "Game")
+            return face
+    except ImportError:
+        pass
+    return None
+
+
+def main() -> int:
+    scheme = QWebEngineUrlScheme(b"perseid")
+    scheme.setSyntax(QWebEngineUrlScheme.Syntax.Host)
+    F = QWebEngineUrlScheme.Flag
+    scheme.setFlags(F.SecureScheme | F.CorsEnabled | F.FetchApiAllowed)
+    QWebEngineUrlScheme.registerScheme(scheme)
+    app = QApplication(sys.argv)
+    app.setApplicationName("Perseid")
+    app.setApplicationDisplayName("PERSEID: STERNENFALL")
+    app.setDesktopFileName(APP)
+    app.setWindowIcon(QIcon.fromTheme("nova-perseid"))
+    if not os.path.isfile(os.path.join(GAME, "index.html")):
+        print("The game files are missing. Please install novaos-perseid again.", file=sys.stderr)
+        return 1
+    game = Game("--window" not in sys.argv)
+    code = app.exec()
+    # page before profile, and both before the end of the program: only then the saved game is written completely
+    game.hide()
+    sip.delete(game.view)
+    sip.delete(game.page)
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    sip.delete(game.profile)
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

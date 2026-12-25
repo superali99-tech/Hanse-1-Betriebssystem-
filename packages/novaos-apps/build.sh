@@ -8,7 +8,7 @@ PY="$STAGE/usr/lib/python3/dist-packages"
 mkdir -p "$PY"
 # packages of their own: Nova Disk (novaos-disk, NovaOS 2) and the apps that are new in NovaOS 4 (novaos-4)
 rsync -a --exclude '__pycache__' --exclude '*.pyc' --exclude 'novaos/disk' --exclude 'novaos/kit' \
-	--exclude 'novaos/settings' --exclude 'novaos/updater' "$SRC/novaos" "$PY/"
+	--exclude 'novaos/settings' --exclude 'novaos/updater' --exclude 'novaos/neo' "$SRC/novaos" "$PY/"
 
 mkdir -p "$STAGE/usr/bin"
 for app in store:store updates:updates notes:notes calendar:calendar taskmanager:taskmanager \

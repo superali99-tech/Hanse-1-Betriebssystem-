@@ -11,6 +11,7 @@ import os
 import subprocess
 from dataclasses import dataclass, field
 
+from novaos.common.sysinfo import edition
 from novaos.updates import apt
 
 
@@ -23,6 +24,7 @@ class SystemApp:
     summary_de: str = ""
     summary_en: str = ""
     open_cmd: tuple[str, ...] = ()
+    edition: int = 0            # only from this NovaOS on
 
     def summary(self, german: bool) -> str:
         return self.summary_de if german else self.summary_en
@@ -33,12 +35,25 @@ SYSTEM_APPS = (
               "Schneller, privater Browser von NovaOS – blockiert Tracker, nur HTTPS",
               "Fast, private browser of NovaOS – blocks trackers, HTTPS only",
               ("firefox-esr", "firefox")),
+    SystemApp("neo", "Neo AI", "nova-neo", ("novaos-neo",),
+              "Deine KI, die ohne Internet auf diesem PC läuft",
+              "Your AI that runs on this PC without internet",
+              ("nova-neo",), 4),
+    SystemApp("perseid", "PERSEID: STERNENFALL", "nova-perseid", ("novaos-perseid",),
+              "Das Spiel von NovaOS: Flieg durch Seriphos und halte KEPHEUS auf",
+              "The game of NovaOS: fly through Seriphos and stop KEPHEUS",
+              ("nova-perseid",), 4),
 )
+
+
+def here() -> list[SystemApp]:
+    """The apps of the NovaOS that runs on this PC."""
+    return [a for a in SYSTEM_APPS if a.edition <= edition()]
 
 
 def search(query: str) -> list[SystemApp]:
     q = query.strip().lower()
-    return [a for a in SYSTEM_APPS if q and (q in a.name.lower() or q in a.key or (a.key == "browser" and q in ("firefox", "internet")))]
+    return [a for a in here() if q and (q in a.name.lower() or q in a.key or (a.key == "browser" and q in ("firefox", "internet")))]
 
 
 def installed_version(app: SystemApp) -> str:
@@ -81,7 +96,7 @@ def pending(upgradable: list[apt.PackageUpdate]) -> list[Pending]:
     """NovaOS apps with an update waiting, from the list of upgradable packages."""
     by_name = {u.name: u for u in upgradable}
     result = []
-    for app in SYSTEM_APPS:
+    for app in here():
         ups = [by_name[p] for p in app.packages if p in by_name]
         if ups:
             result.append(Pending(app, [u.name for u in ups], ups[0].new, any(u.security for u in ups)))
@@ -113,7 +128,9 @@ def with_new_packages(found: list[Pending], policy_of=policy) -> list[Pending]:
     """A NovaOS app whose own package is not installed yet but available (e.g. novaos-browser,
     new in 0.1.1.92) is an update too: installing it brings the new version."""
     have = {p.app.key for p in found}
-    for app in SYSTEM_APPS:
+    for app in here():
+        if app.edition:         # came with NovaOS 4: whoever removed the game does not get it back by itself
+            continue
         main = app.packages[0]
         installed, candidate = policy_of(main)
         if candidate and not installed:

@@ -45,3 +45,14 @@ def test_nova_browser_found_by_search_and_has_texts():
     assert system_apps.search("") == [] and system_apps.search("xyz") == []
     a = system_apps.SYSTEM_APPS[0]
     assert a.summary(True) and a.summary(False) and a.open_cmd[0] == "firefox-esr"
+
+
+def test_neo_and_the_game_only_on_novaos_4(monkeypatch):
+    ups = parse_upgradable("Listing...\nnovaos-neo/stable 1.0.1 amd64 [upgradable from: 1.0.0]\nnovaos-perseid/stable 1.1.0 all [upgradable from: 1.0.0]\n")
+    for number, keys in ((2, []), (3, []), (4, ["neo", "perseid"])):
+        monkeypatch.setattr(system_apps, "edition", lambda number=number: number)
+        assert [p.app.key for p in system_apps.pending(ups)] == keys
+        assert [a.key for a in system_apps.here()] == ["browser", *keys]
+        assert [a.key for a in system_apps.search("perseid")] == [k for k in keys if k == "perseid"]
+        # a removed game is not an update: it would come back by itself
+        assert [p.app.key for p in system_apps.with_new_packages([], policy_of=lambda pkg: ("", "1"))] == ["browser"]

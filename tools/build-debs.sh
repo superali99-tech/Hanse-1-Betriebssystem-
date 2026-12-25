@@ -2,7 +2,8 @@
 # Build the NovaOS Debian packages from packages/<name>/ into an output dir.
 #
 # Layout of a package source directory:
-#   packages/<name>/DEBIAN/control      (Version: is filled in from VERSION.sh)
+#   packages/<name>/DEBIAN/control      (Version: @VERSION@ is filled in from VERSION.sh; packages that
+#                                       seldom change have a number of their own: novaos-neo, novaos-perseid)
 #   packages/<name>/DEBIAN/{postinst,prerm,postrm,triggers,conffiles}  optional
 #   packages/<name>/root/...            files installed into /
 #   packages/<name>/build.sh            optional: run before packing, gets the
@@ -14,7 +15,9 @@
 # Env:   NOVAOS_DEB_VERSION  package version (default: NOVAOS_VERSION.<number of commits>,
 #                            the same as the PC update channel, build-pc-update.yml)
 #        NOVAOS_DEB_SKIP     package names to leave out, separated by spaces
-# A package whose build.sh exits with 77 is skipped (e.g. no archive key given).
+#        NOVAOS_NEO_ENGINE   folder with the compiled engine of Neo AI (packages/novaos-neo/engine.sh)
+#        NOVAOS_PERSEID_GAME folder with the built game (packages/novaos-perseid/build.sh)
+# A package whose build.sh exits with 77 is skipped (e.g. no archive key, engine or game given).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -73,8 +76,9 @@ for src in "$ROOT"/packages/*/; do
 	( cd "$stage" && find . -path ./DEBIAN -prune -o -type f -print0 | sort -z | \
 		xargs -0 -r md5sum | sed 's| \./| |' > DEBIAN/md5sums )
 	arch=$(awk -F': *' '$1=="Architecture"{print $2}' "$stage/DEBIAN/control")
-	dpkg-deb --root-owner-group -Zxz --build "$stage" "$OUT/${name}_${DEB_VERSION}_${arch}.deb" >/dev/null
-	echo "    -> $OUT/${name}_${DEB_VERSION}_${arch}.deb"
+	version=$(awk -F': *' '$1=="Version"{print $2}' "$stage/DEBIAN/control")
+	dpkg-deb --root-owner-group -Zxz --build "$stage" "$OUT/${name}_${version}_${arch}.deb" >/dev/null
+	echo "    -> $OUT/${name}_${version}_${arch}.deb"
 done
 
 echo "Built $(ls "$OUT"/novaos-*.deb 2>/dev/null | wc -l) package(s) in $OUT"

@@ -4,8 +4,8 @@ Section: misc
 Priority: optional
 Architecture: all
 Maintainer: NovaOS Project <novaos@localhost>
-Depends: novaos-3 (>= @VERSION@), novaos-base (>= @VERSION@), novaos-desktop (>= @VERSION@), novaos-apps (>= @VERSION@), python3, plasma-desktop, plasma-workspace, kwin-common, qml6-module-org-kde-kirigami, qml6-module-org-kde-kwindowsystem, qml6-module-org-kde-coreaddons, qml6-module-org-kde-plasma-plasma5support, qml6-module-qtquick-layouts, qml6-module-qtquick-shapes, libkf6config-bin, python3-pyqt6.qtqml, python3-pyqt6.qtquick, python3-gi, python3-psutil, qml6-module-qtquick, qml6-module-qtquick-window, qml6-module-qtquick-templates, qml6-module-qtquick-dialogs, libkscreen-bin, network-manager, systemsettings, pulseaudio-utils, bluez, libnotify-bin
-Recommends: baloo6, power-profiles-daemon, upower
+Depends: novaos-3 (>= @VERSION@), novaos-base (>= @VERSION@), novaos-desktop (>= @VERSION@), novaos-apps (>= @VERSION@), python3, plasma-desktop, plasma-workspace, kwin-common, qml6-module-org-kde-kirigami, qml6-module-org-kde-kwindowsystem, qml6-module-org-kde-coreaddons, qml6-module-org-kde-plasma-plasma5support, qml6-module-qtquick-layouts, qml6-module-qtquick-shapes, libkf6config-bin, python3-pyqt6.qtqml, python3-pyqt6.qtquick, python3-gi, python3-psutil, qml6-module-qtquick, qml6-module-qtquick-window, qml6-module-qtquick-templates, qml6-module-qtquick-dialogs, libkscreen-bin, network-manager, systemsettings, pulseaudio-utils, bluez, libnotify-bin, libglib2.0-bin, poppler-utils, util-linux, novaos-neo (>= 1.0)
+Recommends: novaos-perseid, baloo6, power-profiles-daemon, upower
 Nova-Card: NovaOS 4 Beta „Quasar“ – alles neu
  Taskleiste unten über die ganze Breite, neues Startmenü mit Suche
  Neue Einstellungen, neues Update-Center, neue Symbole und Fenster

@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=PERSEID: STERNENFALL
+GenericName=Action game
+GenericName[de]=Actionspiel
+Comment=Fly through the city of Seriphos and stop the machines of KEPHEUS
+Comment[de]=Flieg durch die Stadt Seriphos und halte die Automaten von KEPHEUS auf
+Exec=nova-perseid
+Icon=nova-perseid
+Terminal=false
+Categories=Game;ActionGame;
+Keywords=Spiel;Game;Held;Action;Perseid;Sternenfall;Zocken;
+StartupWMClass=org.novaos.Perseid
+StartupNotify=true
+Actions=window;
+
+[Desktop Action window]
+Name=Play in a window
+Name[de]=Im Fenster spielen
+Exec=nova-perseid --window
