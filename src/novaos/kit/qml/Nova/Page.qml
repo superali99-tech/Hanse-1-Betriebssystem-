@@ -10,11 +10,12 @@ Flickable {
     property string parentTitle
     property alias extra: extra.data            // at the right of the title
     property int widest: 880
+    readonly property bool headed: title !== ""
     default property alias content: column.data
     signal back()
 
     contentWidth: width
-    contentHeight: column.implicitHeight + head.height + 56
+    contentHeight: column.implicitHeight + column.y + 30
     boundsBehavior: Flickable.StopAtBounds
     flickableDirection: Flickable.VerticalFlick
     clip: true
@@ -40,6 +41,7 @@ Flickable {
 
     RowLayout {
         id: head
+        visible: root.headed
         x: root.side
         y: 26
         width: root.width - 2 * root.side
@@ -68,8 +70,7 @@ Flickable {
     ColumnLayout {
         id: column
         x: root.side
-        anchors.top: head.bottom
-        anchors.topMargin: 20
+        y: root.headed ? head.y + head.height + 20 : 4
         width: root.width - 2 * root.side
         spacing: 16
     }

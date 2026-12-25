@@ -22,7 +22,7 @@ from PyQt6.QtQml import QQmlApplicationEngine
 from PyQt6.QtQuick import QQuickImageProvider
 from PyQt6.QtWidgets import QApplication
 
-from novaos.common.app import already_open, create_app, only_window, run
+from novaos.common.app import _session_ends, already_open, back_again, create_app, notify, only_window, run
 from novaos.common.i18n import _
 from novaos.common.style import mix
 
@@ -314,6 +314,25 @@ class System(QObject):
     """Small things every window may ask for."""
 
     toast = pyqtSignal(str)
+    going_on = None      # set by an app that works on without its window: () -> (title, text) or None
+    window = None
+
+    @pyqtSlot(result=bool)
+    def mayClose(self) -> bool:    # noqa: N802
+        """For ``onClosing``: False while something is being installed. The window is hidden then, and a message
+        says that the work goes on; ``back`` brings it back at the end."""
+        busy = self.going_on() if self.going_on else None
+        QApplication.setQuitOnLastWindowClosed(not busy)
+        if not busy:
+            return True
+        self.window.hide()
+        if not _session_ends():
+            notify(*busy)
+        return False
+
+    def back(self, show: bool = True) -> None:
+        if self.window is not None and not self.window.isVisible():
+            back_again(_Front(self.window), show)
 
     @pyqtSlot(str)
     @pyqtSlot(str, list)
@@ -375,12 +394,12 @@ class Window:
                 part.failed.connect(self.system.toast)
         self.engine.load(QUrl.fromLocalFile(qml))
         roots = self.engine.rootObjects()
-        self.root = roots[0] if roots else None
+        self.root = self.system.window = roots[0] if roots else None
 
 
-def start(app_id: str, title: str, icon: str, qml: str, make_parts, fulfil=None, wish: str = "") -> int:
+def start(app_id: str, title: str, icon: str, qml: str, make_parts, fulfil=None, wish: str = "", ready=None) -> int:
     """Open the window ``qml``. ``make_parts`` builds what QML can use, ``fulfil(window, wish)`` answers a wish of the
-    command line, also one of a second start."""
+    command line, also one of a second start; ``ready(window)`` connects the parts with each other."""
     os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")   # our own look, not one of the desktop on top
     sys.excepthook = lambda *what: traceback.print_exception(*what)   # one fault must not close the whole window
     app = create_app(app_id, title, icon)
@@ -390,6 +409,8 @@ def start(app_id: str, title: str, icon: str, qml: str, make_parts, fulfil=None,
     window = Window(app, qml, make_parts())
     if window.root is None:
         return 1
+    if ready:
+        ready(window)
     answer = (lambda text: fulfil(window, text)) if fulfil else (lambda text: None)
     only_window(app_id, _Front(window.root), answer)
     if wish:

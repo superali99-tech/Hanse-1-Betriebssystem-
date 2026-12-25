@@ -37,7 +37,7 @@ FocusScope {
         pinned.positionViewAtBeginning();
         search.clear();
         search.forceActiveFocus();
-        updateCheck.run("test -L /system-update && echo yes || echo no");
+        updateCheck.run("test -e /var/lib/novaos/updates/prepared && echo yes || echo no");
     }
     function start(model, index) {
         if (model?.trigger(index, "", null)) {
@@ -543,14 +543,14 @@ FocusScope {
             id: powerList
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
             spacing: 1
-            PowerRow { visible: page.updateReady; strong: true; icon.name: "system-software-update-symbolic"; text: page.menu.tr("Aktualisieren und neu starten", "Update and restart"); onClicked: page.leave(() => page.menu.session.requestReboot()) }
-            PowerRow { visible: page.updateReady; strong: true; icon.name: "system-shutdown-symbolic"; text: page.menu.tr("Aktualisieren und herunterfahren", "Update and shut down"); onClicked: page.leave(() => page.menu.run("nova-power update-off")) }
+            PowerRow { visible: page.updateReady; strong: true; icon.name: "system-software-update-symbolic"; text: page.menu.tr("Aktualisieren und neu starten", "Update and restart"); onClicked: page.leave(() => page.menu.run("/usr/libexec/novaos/nova-power update-restart")) }
+            PowerRow { visible: page.updateReady; strong: true; icon.name: "system-shutdown-symbolic"; text: page.menu.tr("Aktualisieren und herunterfahren", "Update and shut down"); onClicked: page.leave(() => page.menu.run("/usr/libexec/novaos/nova-power update-off")) }
             Rectangle { visible: page.updateReady; Layout.fillWidth: true; Layout.margins: 5; implicitHeight: 1; color: Kirigami.Theme.textColor; opacity: 0.12 }
             PowerRow { visible: page.menu.session?.canLock ?? false; icon.name: "system-lock-screen-symbolic"; text: page.menu.tr("Sperren", "Lock"); onClicked: page.leave(() => page.menu.session.lock()) }
             PowerRow { visible: page.menu.session?.canSuspend ?? false; icon.name: "system-suspend-symbolic"; text: page.menu.tr("Energie sparen", "Sleep"); onClicked: page.leave(() => page.menu.session.suspend()) }
             PowerRow { visible: page.menu.session?.canLogout ?? false; icon.name: "system-log-out-symbolic"; text: page.menu.tr("Abmelden", "Log out"); onClicked: page.leave(() => page.menu.session.requestLogout()) }
-            PowerRow { visible: page.menu.session?.canReboot ?? false; icon.name: "system-reboot-symbolic"; text: page.menu.tr("Neu starten", "Restart"); onClicked: page.leave(() => page.menu.session.requestReboot()) }
-            PowerRow { visible: page.menu.session?.canShutdown ?? false; icon.name: "system-shutdown-symbolic"; text: page.menu.tr("Herunterfahren", "Shut down"); onClicked: page.leave(() => page.menu.session.requestShutdown()) }
+            PowerRow { visible: page.menu.session?.canReboot ?? false; icon.name: "system-reboot-symbolic"; text: page.menu.tr("Neu starten", "Restart"); onClicked: page.leave(() => page.updateReady ? page.menu.run("/usr/libexec/novaos/nova-power restart") : page.menu.session.requestReboot()) }
+            PowerRow { visible: page.menu.session?.canShutdown ?? false; icon.name: "system-shutdown-symbolic"; text: page.menu.tr("Herunterfahren", "Shut down"); onClicked: page.leave(() => page.updateReady ? page.menu.run("/usr/libexec/novaos/nova-power off") : page.menu.session.requestShutdown()) }
         }
     }
     function leave(action) {

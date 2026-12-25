@@ -1,0 +1,12 @@
+[Unit]
+Description=NovaOS: update the apps of the Nova Store
+# not on the login screen (its user is a system user) and not on the live medium
+ConditionUser=!@system
+ConditionKernelCommandLine=!boot=live
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/nova-updates --apps
+Nice=15
+IOSchedulingClass=idle

@@ -1,0 +1,27 @@
+#!/bin/sh
+# Updates without the password question (NovaOS 4): searches for the signed updates of this computer's own update
+# sources, loads and installs them - what NovaOS does by itself every few days. There is nothing to choose here, that is
+# why the person in front of the PC may do it (org.novaos.updates.now.policy). Everything else goes through
+# nova-apt-helper and needs the password. Runs as root through pkexec.
+#   search | prepare (load, install at the restart) | install (at once)
+#   restart | off | later   what happens to loaded updates when the computer goes down now: install and start again,
+#                           install and switch off, or do not install them this time
+helper=/usr/libexec/novaos/nova-apt-helper
+dir=/var/lib/novaos/updates
+[ $# = 1 ] || exit 2
+case $1 in
+search) exec $helper refresh ;;
+prepare) exec $helper prepare ;;
+install) exec $helper upgrade ;;
+restart | off | later) ;;
+*) exit 2 ;;
+esac
+[ -e $dir/prepared ] || exit 0
+rm -f $dir/then-off
+if [ "$1" = later ]; then
+	# nova-repair links it again at the next start: the restart after that installs the updates
+	[ "$(readlink /system-update)" != $dir/prepared ] || rm -f /system-update
+	exit 0
+fi
+[ "$1" != off ] || : >$dir/then-off
+[ -e /system-update ] || [ -L /system-update ] || ln -s $dir/prepared /system-update

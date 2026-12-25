@@ -31,6 +31,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 
 from novaos.common.i18n import _
@@ -40,6 +41,7 @@ STATE_DIR = "/var/lib/novaos/updates"
 PREPARED = STATE_DIR + "/prepared"
 LAST_CHECK = STATE_DIR + "/last-check"
 LAST_RESULT = STATE_DIR + "/last-result"
+THEN_OFF = STATE_DIR + "/then-off"      # "update and shut down": switch off after the installation (nova-update-now)
 SYSTEM_UPDATE = "/system-update"
 REPAIR = "/usr/libexec/novaos/nova-repair"
 DEFAULTS = {"ENABLED": "yes", "INTERVAL_DAYS": "14", "FLATPAK": "yes"}
@@ -178,20 +180,58 @@ def _run(cmd: list[str]) -> int:
     return subprocess.run(cmd, env=_env()).returncode
 
 
-def _apt(args: list[str]) -> subprocess.CompletedProcess:
+def _apt(args: list[str], report=None) -> subprocess.CompletedProcess:
     """apt-get. By itself it waits only for the lock of dpkg. When another update search is using the package lists or
-    the downloads it gives up at once - so try again until that has finished."""
+    the downloads it gives up at once - so try again until that has finished. report(percent, text): how far the
+    download is."""
     end = time.monotonic() + WAIT
     while True:
         print("+ apt-get", " ".join(args), flush=True)
-        done = subprocess.run(["apt-get", *args], env=_env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                              text=True, errors="replace")
+        done = _apt_loading(args, report) if report else subprocess.run(
+            ["apt-get", *args], env=_env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
         if done.returncode != 0 or "-s" not in args:
             print(done.stdout, end="", flush=True)
         if done.returncode == 0 or not LOCKED.search(done.stdout) or time.monotonic() > end:
             return done
         print("Waiting for another installation", flush=True)
         time.sleep(PAUSE)
+
+
+def _apt_loading(args: list[str], report) -> subprocess.CompletedProcess:
+    r, w = os.pipe()
+    proc = subprocess.Popen(["apt-get", "-o", f"APT::Status-Fd={w}", *args], env=_env(), pass_fds=(w,), stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, errors="replace")
+    os.close(w)
+    said: list[str] = []
+    log = threading.Thread(target=lambda: said.append(proc.stdout.read()))
+    log.start()
+    with os.fdopen(r, "r", errors="replace") as status:
+        for line in status:   # dlstatus:3:41.7:Retrieving file 3 of 12
+            parts = line.rstrip("\n").split(":", 3)
+            if len(parts) == 4 and parts[0] == "dlstatus":
+                try:
+                    report(float(parts[2]), "Download: " + parts[3])
+                except ValueError:
+                    pass
+    log.join()
+    return subprocess.CompletedProcess(proc.args, proc.wait(), "".join(said))
+
+
+class _Report:
+    """Lines "PROGRESS 41 Download: ..." for nova-apt-helper (nova-scheduled-update ... --progress)."""
+
+    def __init__(self, on: bool):
+        self.on, self.last = on, ""
+
+    def __call__(self, pct: float, text: str) -> None:
+        line = f"PROGRESS {pct:.0f} {text}"
+        if self.on and line != self.last:
+            self.last = line
+            print(line, flush=True)
+
+    def part(self, lo: int, hi: int):
+        """For one step that takes the bar from lo to hi."""
+        return (lambda pct, text: self(lo + (hi - lo) * pct / 100, text)) if self.on else None
 
 
 def _complete() -> int:
@@ -219,6 +259,22 @@ def clear_prepared() -> None:
         pass
 
 
+def tidy_prepared() -> None:
+    """After an installation: what is installed already does not wait for the restart any more."""
+    info = pending()
+    if not info or info.get("install"):       # an ordered edition stays ordered
+        return
+    sim = _apt(["-s", *APT_OPTS, "--fix-broken", "full-upgrade"])
+    if sim.returncode != 0:
+        return
+    left = parse_simulation(sim.stdout)
+    if not left and not info.get("apps"):
+        clear_prepared()
+    elif len(left) != len(info.get("packages") or []):
+        write_json(PREPARED, {**info, "packages": left, "count": len(left) + len(info.get("apps") or []),
+                              "security": sum(1 for p in left if p["security"])})
+
+
 def _system_flatpak_updates() -> list[str]:
     try:
         from novaos.store.flatpak_backend import FlatpakBackend
@@ -229,10 +285,13 @@ def _system_flatpak_updates() -> list[str]:
         return []
 
 
-def check(force: bool = False, install: list[str] | None = None, title: str = "") -> int:
+def check(force: bool = False, install: list[str] | None = None, title: str = "", again: bool = False,
+          with_apps: bool = True, progress: bool = False) -> int:
     """Search, download, prepare for the next restart. install: extra packages to put on the
-    system at that restart (e.g. ["novaos-3"] for "NovaOS 3 holen"); title for the boot screen."""
+    system at that restart (e.g. ["novaos-3"] for "NovaOS 3 holen"); title for the boot screen.
+    again: also when updates are waiting already - newer ones may have come in the meantime."""
     install = list(install or [])
+    report = _Report(progress)
     cfg = read_config()
     if not is_yes(cfg["ENABLED"]) and not force and not install:
         print("automatic update check is disabled in", CONF)
@@ -242,9 +301,12 @@ def check(force: bool = False, install: list[str] | None = None, title: str = ""
         return 0
     os.makedirs(STATE_DIR, mode=0o755, exist_ok=True)
     if os.path.exists(PREPARED) and not install:
-        link_system_update()
-        print("updates are already downloaded and wait for a restart")
-        return 0
+        if not again:
+            link_system_update()
+            print("updates are already downloaded and wait for a restart")
+            return 0
+        waiting = pending() or {}      # a new NovaOS that was ordered stays ordered
+        install, title = list(waiting.get("install") or []), waiting.get("title") or ""
     now = time.time()
     days = interval_days(cfg)
     if not force and not is_due(read_timestamp(LAST_CHECK), now, days):
@@ -253,13 +315,15 @@ def check(force: bool = False, install: list[str] | None = None, title: str = ""
         return 0
 
     # "NovaOS 3 holen" only needs its own packages: a broken source of another program must not stop it
+    report(2, "Refreshing package lists")
     if _apt(["-q", "update"]).returncode != 0 and not install:
         print("apt-get update failed (offline?) - trying again tomorrow", flush=True)
         return 1
+    report(6, "Preparing the update")
     sim = _apt(["-s", *APT_OPTS, "--fix-broken", "full-upgrade"])
     packages = parse_simulation(sim.stdout) if sim.returncode == 0 else []
-    if sim.returncode != 0 or (packages and _apt([*APT_OPTS, "--fix-broken", "--download-only",
-                                                  "full-upgrade"]).returncode != 0):
+    if sim.returncode != 0 or (packages and _apt([*APT_OPTS, "--fix-broken", "--download-only", "full-upgrade"],
+                                                 report.part(6, 50 if install else 96)).returncode != 0):
         if not install:
             print("downloading the updates failed - trying again tomorrow", flush=True)
             return 1
@@ -270,17 +334,19 @@ def check(force: bool = False, install: list[str] | None = None, title: str = ""
             return 1
         extra = [p for p in parse_simulation(sim2.stdout) if p["name"] not in {q["name"] for q in packages}]
         packages += extra
-        if _apt([*APT_OPTS, "--fix-broken", "--download-only", "install", *install]).returncode != 0:
+        if _apt([*APT_OPTS, "--fix-broken", "--download-only", "install", *install],
+                report.part(50 if packages != extra else 6, 96)).returncode != 0:
             print("downloading failed", flush=True)
             return 1
     apps: list[str] = []
-    if is_yes(cfg["FLATPAK"]) and shutil.which("flatpak"):
+    if with_apps and is_yes(cfg["FLATPAK"]) and shutil.which("flatpak"):
         apps = _system_flatpak_updates()
         if apps and _run(["flatpak", "update", "--system", "--no-deploy", "--noninteractive", "-y"]) != 0:
             print("flatpak: download failed - apps are updated next time", flush=True)
             apps = []
     write_timestamp(LAST_CHECK, now)
     if not packages and not apps and not install:
+        clear_prepared()
         print("the system is up to date")
         return 0
     write_json(PREPARED, {
@@ -352,6 +418,9 @@ def install_offline() -> int:
     except OSError:
         pass
     info = pending() or {}
+    off = os.path.exists(THEN_OFF)
+    if off:   # only this one time, also when the power fails now
+        os.unlink(THEN_OFF)
     splash = Splash(info.get("title", ""))
     splash.progress(0)
     _complete()   # apt refuses to work after a power failure in the middle of an installation
@@ -378,15 +447,18 @@ def install_offline() -> int:
         os.unlink(PREPARED)
     except FileNotFoundError:
         pass
-    if info.get("title") and not errors:
+    if off:
+        splash.message(_("Done – the computer switches off now …") if not errors else
+                       _("Some updates could not be installed – the computer switches off now …"))
+    elif info.get("title") and not errors:
         splash.message(_("{title} is installed – restarting …").format(title=info["title"]))
     else:
         splash.message(_("Updates installed – restarting …") if not errors else
                        _("Some updates could not be installed – restarting …"))
     time.sleep(3)
     os.sync()
-    subprocess.run(["systemctl", "reboot", "--no-block"])
-    return 0 if not errors else 1
+    subprocess.run(["systemctl", "poweroff" if off else "reboot", "--no-block"])
+    return 0 if off or not errors else 1   # an error would restart the computer (FailureAction)
 
 
 def status() -> int:
@@ -412,13 +484,15 @@ def main(argv: list[str] | None = None) -> int:
         print("must run as root", file=sys.stderr)
         return 1
     if cmd == "check":
-        return check(force="--force" in args)
+        return check(force="--force" in args, again="--again" in args, with_apps="--system" not in args,
+                     progress="--progress" in args)
     if cmd == "offline":
         return install_offline()
-    if cmd == "edition" and len(args) == 2 and re.fullmatch(r"[1-9][0-9]?", args[1]):
+    if cmd == "edition" and len(args) in (2, 3) and re.fullmatch(r"[1-9][0-9]?", args[1]):
         # "NovaOS 3 holen": download it and everything else, install it at the next restart
-        return check(force=True, install=["novaos-" + args[1]], title="NovaOS " + args[1])
-    print("usage: nova-scheduled-update [status|check [--force]|offline|edition NUMBER]", file=sys.stderr)
+        return check(force=True, install=["novaos-" + args[1]], title="NovaOS " + args[1], progress="--progress" in args)
+    print("usage: nova-scheduled-update [status|check [--force] [--again] [--system] [--progress]|offline|"
+          "edition NUMBER [--progress]]", file=sys.stderr)
     return 2
 
 

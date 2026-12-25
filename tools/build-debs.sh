@@ -6,7 +6,9 @@
 #   packages/<name>/DEBIAN/{postinst,prerm,postrm,triggers,conffiles}  optional
 #   packages/<name>/root/...            files installed into /
 #   packages/<name>/build.sh            optional: run before packing, gets the
-#                                       staging root as $1 (e.g. to copy src/)
+#                                       staging root as $1 (e.g. to copy src/);
+#                                       writes more control fields into
+#                                       $1/DEBIAN/control.more
 #
 # Usage: ./tools/build-debs.sh [OUTDIR]   (default: build/debs)
 # Env:   NOVAOS_DEB_VERSION  package version (default: NOVAOS_VERSION.<number of commits>,
@@ -49,6 +51,10 @@ for src in "$ROOT"/packages/*/; do
 	fi
 	mkdir -p "$stage/DEBIAN"
 	cp -a "$src/DEBIAN/." "$stage/DEBIAN/"
+	if [ -f "$stage/DEBIAN/control.more" ]; then   # fields that build.sh has put together
+		cat "$stage/DEBIAN/control.more" >> "$stage/DEBIAN/control"
+		rm "$stage/DEBIAN/control.more"
+	fi
 	sed -i "s/@VERSION@/${DEB_VERSION}/g" "$stage/DEBIAN/control"
 	# Installed-Size in KiB
 	size=$(du -sk --exclude=DEBIAN "$stage" | cut -f1)

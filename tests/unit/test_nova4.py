@@ -367,6 +367,9 @@ def test_new_apps(built):
     for name in sorted(p.name for p in modules.iterdir()):
         assert f"--exclude 'novaos/{name}'" in old, name
         assert (modules / name / "__init__.py").exists()
+        for script in ("postinst", "prerm"):     # compiled when it comes, nothing left when it goes
+            loop = (ROOT / "packages/novaos-4/DEBIAN" / script).read_text().split("for app in ")[1].split(";")[0]
+            assert name in loop.split(), (name, script)
     for page in (ROOT / "src/novaos/settings/qml").rglob("*.qml"):
         assert (modules / "settings/qml" / page.relative_to(ROOT / "src/novaos/settings/qml")).exists()
     entries = list((built / "usr/share/applications").glob("*.desktop"))

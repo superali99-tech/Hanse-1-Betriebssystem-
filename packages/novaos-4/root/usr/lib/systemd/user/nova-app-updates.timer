@@ -1,0 +1,9 @@
+[Unit]
+Description=NovaOS: update the apps of the Nova Store once a day
+ConditionUser=!@system
+
+[Timer]
+# looks every few hours, updates once a day (novaos.updater.apps.background)
+OnStartupSec=12min
+OnUnitActiveSec=5h
+RandomizedDelaySec=20min

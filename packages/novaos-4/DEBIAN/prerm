@@ -1,8 +1,9 @@
 #!/bin/sh
 set -e
 if [ "$1" = remove ] || [ "$1" = deconfigure ]; then
-	find /usr/lib/python3/dist-packages/novaos/kit /usr/lib/python3/dist-packages/novaos/settings -name __pycache__ -type d \
-		-exec rm -rf {} + 2>/dev/null || true
+	for app in kit settings updater; do
+		find /usr/lib/python3/dist-packages/novaos/$app -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null || true
+	done
 	update-alternatives --remove novaos-login-background /usr/share/novaos/artwork/login-background-4.jpg >/dev/null 2>&1 || true
 fi
 exit 0

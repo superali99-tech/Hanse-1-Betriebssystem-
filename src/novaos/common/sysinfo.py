@@ -197,10 +197,10 @@ EDITION_FILE = "/usr/share/novaos/edition"   # novaos-2; novaos-3 has edition-3 
 
 
 def edition(path: str | None = None) -> int:
-    """The NovaOS generation on this computer: 3 after "NovaOS 3 holen" (package novaos-3),
+    """The NovaOS generation on this computer: 4 after "NovaOS 4 Beta holen" (package novaos-4), 3 after "NovaOS 3 holen" (novaos-3),
     2 after "NovaOS 2 holen" (novaos-2), else 1."""
     path = path or EDITION_FILE
-    for name in (path + "-3", path):
+    for name in (path + "-4", path + "-3", path):
         try:
             with open(name, encoding="utf-8") as fh:
                 return int(fh.read().strip().split(".")[0])

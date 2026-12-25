@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import html
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -673,7 +674,7 @@ def _window_open() -> bool:
                 args = fh.read().split(b"\0")
         except OSError:
             continue          # has just ended
-        if b"--notify" not in args and any(os.path.basename(a) == b"nova-updates" for a in args[:2]):
+        if not {b"--notify", b"--apps"} & set(args) and any(os.path.basename(a) == b"nova-updates" for a in args[:2]):
             return True
     return False
 
@@ -751,6 +752,10 @@ def notifier() -> int:
 def main() -> int:
     if "--notify" in sys.argv:
         return notifier()
+    if importlib.util.find_spec("novaos.updater"):   # NovaOS 4 has a window of its own (package novaos-4)
+        from novaos.updater.main import main as window
+
+        return window()
     app = create_app("org.novaos.Updates", _("Nova Updates"), "nova-updates")
     if already_open("org.novaos.Updates"):
         return 0

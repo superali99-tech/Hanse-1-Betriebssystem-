@@ -88,6 +88,7 @@ def progress_text(text: str) -> str:
         ("Waiting for another installation", _("Another installation is still running – it goes on right after that …")),
         ("Completing an interrupted installation", _("An installation that was cut off is being completed …")),
         ("Removing packages that are no longer needed", _("Tidying up …")),
+        ("Preparing the update", _("Getting ready …")),
         ("Preparing to configure ", _("Setting up {name}")),
         ("Preparing for removal of ", _("Removing {name}")),
         ("Preparing ", _("Preparing {name}")),

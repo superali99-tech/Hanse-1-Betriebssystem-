@@ -1,0 +1,19 @@
+#!/bin/sh
+# Restart and shut down while updates are waiting (start menu and update center of NovaOS 4):
+#   update-restart | update-off   install them now, then start again or switch off
+#   restart | off                 do not install them this time (the usual question of the desktop comes first)
+# The desktop closes the apps; one with an unsaved document can still say no.
+case $1 in
+update-restart) after=restart ask=Shutdown.logoutAndReboot last=reboot ;;
+update-off) after=off ask=Shutdown.logoutAndReboot last=reboot ;;
+restart) after=later ask=LogoutPrompt.promptReboot last=reboot ;;
+off) after=later ask=LogoutPrompt.promptShutDown last=poweroff ;;
+*)
+	echo "usage: nova-power update-restart|update-off|restart|off" >&2
+	exit 2
+	;;
+esac
+[ ! -e /var/lib/novaos/updates/prepared ] || pkexec /usr/libexec/novaos/nova-update-now $after
+service=${ask%.*}
+dbus-send --session --print-reply --reply-timeout=60000 --dest=org.kde.$service /$service org.kde.$ask \
+	>/dev/null 2>&1 || systemctl $last

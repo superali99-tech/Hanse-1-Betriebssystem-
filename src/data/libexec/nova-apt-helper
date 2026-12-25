@@ -13,7 +13,10 @@ Usage:
     nova-apt-helper install PKG...
     nova-apt-helper remove PKG...
     nova-apt-helper auto-updates on|off
+    nova-apt-helper prepare          (download all updates, install them at the next restart)
     nova-apt-helper edition NUMBER   (download NovaOS 3 ..., install it at the next restart)
+    nova-apt-helper leave NUMBER     (go back to the NovaOS before it)
+    nova-apt-helper search DAYS      (search by itself every DAYS days, 0 = never)
 
 An installation must never be cut off: it goes on when the window is closed or the user logs out, the
 computer waits for it when it is shut down, and what a power failure has cut off is repaired first.
@@ -31,6 +34,7 @@ PKG_RE = re.compile(r"^[a-z0-9][a-z0-9+.\-]*(:[a-z0-9]+)?$")
 PERIODIC = "/etc/apt/apt.conf.d/20novaos-periodic"
 REPAIR = "/usr/libexec/novaos/nova-repair"
 SCHEDULED = "/usr/libexec/novaos/nova-scheduled-update"
+CONF = "/etc/novaos/updates.conf"
 LOCKED = ("E: Could not get lock", "E: Unable to lock", "E: Unable to acquire")   # another program is using apt
 WAIT, PAUSE = 900, 5     # seconds: wait for it at most, try again after
 ENV = dict(os.environ, DEBIAN_FRONTEND="noninteractive", LC_ALL="C.UTF-8", PATH="/usr/sbin:/usr/bin:/sbin:/bin")
@@ -145,6 +149,63 @@ def run_apt_once(args: list[str], phase_weight: tuple[int, int]) -> tuple[int, b
     return proc.wait(), bool(locked)
 
 
+def prepare(name: str, args: list[str]) -> int:
+    """Download everything now (nova-scheduled-update ARGS), it is installed at the next restart."""
+    out("PROGRESS 1 Preparing " + name)
+    repair()
+    reasons = []
+    with subprocess.Popen([SCHEDULED, *args, "--progress"], env=ENV, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace") as proc:
+        for line in proc.stdout:
+            if line.startswith("PROGRESS "):
+                out(line)
+                continue
+            out("LOG " + line.rstrip())
+            if line.startswith("Waiting for another installation"):
+                out("PROGRESS 3 " + line.rstrip())
+                reasons.clear()
+            elif line.startswith("+ apt-get"):
+                reasons.clear()       # only what the last step says is the reason
+            elif re.match(r"E: |\w+Error: ", line):
+                reasons.append(line.rstrip())
+    if proc.returncode != 0:
+        for reason in reasons[:2] or ["%s could not be prepared (exit code %d)" % (name, proc.returncode)]:
+            out("ERROR " + reason)
+        return proc.returncode
+    out("PROGRESS 100 %s is ready" % name)
+    out("DONE")
+    return 0
+
+
+def packages_of(number: str) -> list[str]:
+    """novaos-4 and what came with it: packages with the field "Nova-Edition: 4"."""
+    res = subprocess.run(["dpkg-query", "-W", "-f=${db:Status-Status} ${Package} ${Nova-Edition}\n"], env=ENV,
+                         stdout=subprocess.PIPE, text=True)
+    rows = [line.split() for line in res.stdout.splitlines() if line.startswith("installed ")]
+    return [row[1] for row in rows if row[1] == "novaos-" + number or row[2:] == [number]]
+
+
+def set_search(days: int) -> None:
+    """ENABLED and INTERVAL_DAYS in updates.conf; everything else in it stays as it is."""
+    want = {"ENABLED": "yes" if days else "no"}
+    if days:
+        want["INTERVAL_DAYS"] = str(days)
+    try:
+        with open(CONF, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+    except FileNotFoundError:
+        lines = []
+    for i, line in enumerate(lines):
+        key = line.split("=")[0].strip()
+        if key in want:
+            lines[i] = f"{key}={want.pop(key)}"
+    lines += [f"{key}={value}" for key, value in want.items()]
+    with open(CONF + ".new", "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+    os.chmod(CONF + ".new", 0o644)
+    os.replace(CONF + ".new", CONF)
+
+
 def main() -> int:
     if os.geteuid() != 0:
         out("ERROR nova-apt-helper must run as root (via pkexec)")
@@ -153,35 +214,22 @@ def main() -> int:
         out("ERROR missing command")
         return 2
     cmd, args = sys.argv[1], sys.argv[2:]
-    if cmd in ("upgrade", "install", "remove", "edition"):
+    if cmd in ("upgrade", "install", "remove", "edition", "prepare", "leave"):
         leave_session()
+    if cmd == "prepare":
+        return prepare("the update", ["check", "--force", "--again", "--system"])
     if cmd == "edition":
         # "NovaOS 3 holen": download everything now, install it at the next restart
         if len(args) != 1 or not re.fullmatch(r"[1-9][0-9]?", args[0]):
             out("ERROR invalid edition")
             return 2
-        name = "NovaOS " + args[0]
-        out("PROGRESS 3 Preparing " + name)
-        repair()
-        reasons = []
-        with subprocess.Popen([SCHEDULED, "edition", args[0]], env=ENV, stdin=subprocess.DEVNULL,
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace") as proc:
-            for line in proc.stdout:
-                out("LOG " + line.rstrip())
-                if line.startswith("Waiting for another installation"):
-                    out("PROGRESS 3 " + line.rstrip())
-                    reasons.clear()
-                elif line.startswith("+ apt-get"):
-                    reasons.clear()       # only what the last step says is the reason
-                elif re.match(r"E: |\w+Error: ", line):
-                    reasons.append(line.rstrip())
-        if proc.returncode != 0:
-            for reason in reasons[:2] or ["%s could not be prepared (exit code %d)" % (name, proc.returncode)]:
-                out("ERROR " + reason)
-            return proc.returncode
-        out("PROGRESS 100 %s is ready" % name)
-        out("DONE")
-        return 0
+        return prepare("NovaOS " + args[0], ["edition", args[0]])
+    if cmd == "leave":
+        gone = packages_of(args[0]) if len(args) == 1 and re.fullmatch(r"[1-9][0-9]?", args[0]) else []
+        if not gone:
+            out("ERROR this edition is not installed")
+            return 2
+        cmd, args = "remove", gone
     if cmd == "refresh":
         out("PROGRESS 5 Refreshing package lists")
         end = time.monotonic() + WAIT
@@ -224,6 +272,14 @@ def main() -> int:
         if rc != 0:
             out(f"ERROR apt-get {cmd} failed (exit code {rc})")
             return rc
+        try:
+            from novaos.updates.scheduled import tidy_prepared
+
+            tidy_prepared()
+        except Exception as exc:  # noqa: BLE001
+            out(f"LOG could not look at the prepared updates: {exc}")
+    elif cmd == "search" and len(args) == 1 and re.fullmatch(r"[0-9]{1,3}", args[0]) and int(args[0]) <= 365:
+        set_search(int(args[0]))
     elif cmd == "auto-updates" and args and args[0] in ("on", "off"):
         val = "1" if args[0] == "on" else "0"
         with open(PERIODIC, "w", encoding="utf-8") as fh:

@@ -38,7 +38,7 @@ look org.novaos.quasar.dark QuasarDark Dark Dunkel
 look org.novaos.quasar QuasarLight Light Hell
 PY="$STAGE/usr/lib/python3/dist-packages/novaos"
 mkdir -p "$PY" "$STAGE/usr/bin"
-cp -r "$NOVAOS_ROOT/src/novaos/kit" "$NOVAOS_ROOT/src/novaos/settings" "$PY/"
+cp -r "$NOVAOS_ROOT"/src/novaos/{kit,settings,updater} "$PY/"
 for app in settings; do
 	cat > "$STAGE/usr/bin/nova-$app" <<EOT
 #!/usr/bin/python3
