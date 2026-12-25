@@ -1,0 +1,4 @@
+# Pinned apps in the start menu of NovaOS 4 (for new users)
+[General]
+Prepend=firefox-esr.desktop;org.novaos.Neo.desktop;org.kde.dolphin.desktop;org.novaos.Store.desktop;org.novaos.Settings.desktop;org.novaos.Perseid.desktop;org.novaos.Notes.desktop;org.novaos.Calendar.desktop;org.kde.gwenview.desktop;org.kde.haruna.desktop;org.kde.kcalc.desktop;org.kde.konsole.desktop;org.novaos.TaskManager.desktop;org.novaos.Disk.desktop;org.novaos.Updates.desktop;org.novaos.Help.desktop
+IgnoreDefaults=true

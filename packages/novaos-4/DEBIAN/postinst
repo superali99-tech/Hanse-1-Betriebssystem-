@@ -1,0 +1,18 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+	# the system is called NovaOS 4 now (novaos-base, novaos-2 and novaos-3 keep it like that on updates)
+	ln -sf /usr/lib/novaos/os-release-4 /usr/lib/os-release
+	if command -v plymouth-set-default-theme >/dev/null 2>&1 && [ -d /usr/share/plymouth/themes/novaos4 ]; then
+		plymouth-set-default-theme novaos4 || true
+		dpkg-trigger --no-await update-initramfs 2>/dev/null || true
+	fi
+	update-alternatives --install /usr/share/novaos/artwork/login-background-current.jpg \
+		novaos-login-background /usr/share/novaos/artwork/login-background-4.jpg 40 >/dev/null 2>&1 || true
+	# the new desktop starts with the next login (nova-look-4)
+	if [ -d /run ]; then
+		touch /run/reboot-required 2>/dev/null || true
+		echo novaos-4 >> /run/reboot-required.pkgs 2>/dev/null || true
+	fi
+fi
+exit 0

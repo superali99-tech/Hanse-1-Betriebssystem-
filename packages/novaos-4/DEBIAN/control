@@ -1,0 +1,22 @@
+Package: novaos-4
+Version: @VERSION@
+Section: misc
+Priority: optional
+Architecture: all
+Maintainer: NovaOS Project <novaos@localhost>
+Depends: novaos-3 (>= @VERSION@), novaos-base (>= @VERSION@), novaos-desktop (>= @VERSION@), novaos-apps (>= @VERSION@), python3, plasma-desktop, plasma-workspace, kwin-common, qml6-module-org-kde-kirigami, qml6-module-org-kde-kwindowsystem, qml6-module-org-kde-coreaddons, qml6-module-org-kde-plasma-plasma5support, qml6-module-qtquick-layouts, qml6-module-qtquick-shapes, libkf6config-bin
+Nova-Card: NovaOS 4 Beta „Quasar“ – alles neu
+ Taskleiste unten über die ganze Breite, neues Startmenü mit Suche
+ Neue Einstellungen, neues Update-Center, neue Symbole und Fenster
+ Neo AI ist eingebaut und antwortet ohne Internet
+Nova-Card-En: NovaOS 4 Beta “Quasar” – everything new
+ Taskbar at the bottom from edge to edge, new start menu with search
+ New settings, new update center, new icons and windows
+ Neo AI is built in and answers without internet
+Description: NovaOS 4 Beta "Quasar"
+ Turns NovaOS 3 into NovaOS 4 Beta. Installed with "NovaOS 4 Beta holen" in
+ the update center (at the next restart).
+  * taskbar at the bottom from edge to edge, start menu with search
+  * settings, update center and Neo AI
+  * window frames, icons, colours, boot screen and login screen "Quasar"
+ Removing this package goes back to NovaOS 3; files, apps and settings stay.

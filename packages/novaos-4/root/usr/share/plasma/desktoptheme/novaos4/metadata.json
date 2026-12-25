@@ -1,0 +1,19 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "NovaOS Project"
+            }
+        ],
+        "Category": "",
+        "Description": "Taskbar from edge to edge and clear glass for NovaOS 4 (based on Breeze)",
+        "Description[de]": "Taskleiste über die ganze Breite und klares Glas für NovaOS 4 (auf Basis von Breeze)",
+        "EnabledByDefault": true,
+        "Id": "novaos4",
+        "License": "LGPL",
+        "Name": "NovaOS 4",
+        "Version": "4.0",
+        "Website": "https://github.com/superali99-tech/Hanse-1-Betriebssystem-"
+    },
+    "X-Plasma-API": "5.0"
+}

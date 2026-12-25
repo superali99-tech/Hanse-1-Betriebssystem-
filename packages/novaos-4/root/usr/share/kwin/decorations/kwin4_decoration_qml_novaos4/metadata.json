@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "KWin/Decoration",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "NovaOS Project"
+            }
+        ],
+        "Description": "Window frame of NovaOS 4: round corners, wide buttons on the right",
+        "Description[de]": "Fensterrahmen von NovaOS 4: runde Ecken, breite Knöpfe rechts",
+        "Id": "kwin4_decoration_qml_novaos4",
+        "License": "GPL-3.0+",
+        "Name": "NovaOS 4",
+        "Version": "4.0"
+    },
+    "X-Plasma-API": "declarativeappletscript"
+}

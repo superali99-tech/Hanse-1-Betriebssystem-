@@ -1,0 +1,22 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "NovaOS Project"
+            }
+        ],
+        "Category": "Application Launchers",
+        "Description": "Start menu of NovaOS 4: search, pinned apps, all apps, recent files",
+        "Description[de]": "Startmenü von NovaOS 4: Suche, angeheftete Apps, alle Apps, zuletzt verwendete Dateien",
+        "Icon": "start-here-novaos4",
+        "Id": "org.novaos.start",
+        "License": "GPL-3.0+",
+        "Name": "Start",
+        "Version": "4.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.launchermenu"
+    ]
+}

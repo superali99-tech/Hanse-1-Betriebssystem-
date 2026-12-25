@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "NovaOS Project"
+            }
+        ],
+        "Category": "Windows and Tasks",
+        "Description": "Narrow strip at the end of the taskbar that shows the desktop",
+        "Description[de]": "Schmaler Streifen am Ende der Taskleiste, der den Desktop zeigt",
+        "Icon": "user-desktop",
+        "Id": "org.novaos.showdesktop",
+        "License": "GPL-3.0+",
+        "Name": "Show Desktop (strip)",
+        "Name[de]": "Desktop anzeigen (Streifen)",
+        "Version": "4.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

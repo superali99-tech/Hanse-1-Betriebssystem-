@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Neo AI
+GenericName=AI assistant
+GenericName[de]=KI-Assistent
+Comment=Ask, write and control the computer - works without internet
+Comment[de]=Fragen, schreiben und den PC steuern - funktioniert ohne Internet
+Exec=nova-neo
+Icon=nova-neo
+Terminal=false
+Categories=Qt;Utility;
+Keywords=KI;AI;Chat;Assistent;Nova;Neo;Frage;
+StartupWMClass=org.novaos.Neo
+StartupNotify=true

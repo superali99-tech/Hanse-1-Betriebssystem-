@@ -1,0 +1,221 @@
+#!/usr/bin/python3
+"""NovaOS 4 for one user - once, before Plasma starts.
+
+Started by /etc/xdg/plasma-workspace/env/novaos-4.sh at the beginning of the session. Plasma is not running
+yet, so its files can be changed safely and the desktop appears in the new design right away:
+
+* the old taskbar is taken out of the layout; Plasma then builds the new one (updates/novaos-4.js). The
+  apps that were pinned are pinned again.
+* the NovaOS widgets leave the desktop, everything else on it stays where it is
+* colours, icons, window frames, wallpaper and lock screen of NovaOS 3 make room for the defaults of NovaOS 4
+  (/usr/share/novaos/config-4); what the user has chosen personally stays
+
+All files are copied to ~/.local/state/novaos/before-4 first. nova-look-back uses them for the way back.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import sys
+from importlib.machinery import SourceFileLoader
+
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.realpath(__file__))
+look3 = SourceFileLoader("nova_look_3", os.environ.get("NOVA_LOOK_3") or os.path.join(HERE, "nova-look-3")).load_module()
+Ini, read, write, applets, containments = look3.Ini, look3.read, look3.write, look3.applets, look3.containments
+
+VERSION = "1"
+LAYOUT = look3.LAYOUT
+UPDATE_SCRIPT = "/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/novaos-4.js"
+WALLPAPER = "file:///usr/share/wallpapers/NovaQuasar/"
+OLD_WALLPAPERS = ("NovaAurora", "NovaNebula", "NovaSupernova", "/wallpapers/Next")
+OLD_THEMES = ("", "default", "breeze-light", "breeze-dark", "novaos", "novaos3")
+OLD_SCHEMES = ("", "NovaDark", "NovaLight", "BreezeDark", "BreezeLight", "BreezeClassic")
+OLD_LOOKS = ("", "org.novaos.desktop", "org.novaos.desktop.dark", "org.kde.breeze.desktop", "org.kde.breezedark.desktop")
+MENUS = ("org.kde.plasma.kickoff", "org.kde.plasma.kicker", "org.kde.plasma.kickerdash", "org.novaos.controlcenter")
+WIDGETS = ("org.kde.plasma.calendar", "org.novaos.system", "org.kde.plasma.weather", "org.kde.plasma.systemmonitor.cpu",
+           "org.kde.plasma.systemmonitor.memory")
+# apps that NovaOS 4 has in a new form
+NEW_APPS = {"applications:systemsettings.desktop": "applications:org.novaos.Settings.desktop",
+            "applications:kdesystemsettings.desktop": "applications:org.novaos.Settings.desktop"}
+NEO = "applications:org.novaos.Neo.desktop"
+FILES = (LAYOUT, "plasmashellrc", "plasmarc", "kdeglobals", "kwinrc", "kscreenlockerrc", "ksplashrc", "kglobalshortcutsrc", "novaos-4rc")
+
+
+def old_taskbars(ini: Ini) -> list[str]:
+    """Panels with the start menu or the control center of NovaOS; other panels are the user's own."""
+    return [c for c in containments(ini) if ini.get(("Containments", c), "plugin") == "org.kde.panel"
+            and any(plugin in MENUS for plugin in applets(ini, c).values())]
+
+
+def pinned_apps(ini: Ini, panel: str) -> list[str]:
+    for applet, plugin in applets(ini, panel).items():
+        if plugin in ("org.kde.plasma.icontasks", "org.kde.plasma.taskmanager"):
+            group = ("Containments", panel, "Applets", applet, "Configuration", "General")
+            return [x for x in (ini.get(group, "launchers") or "").split(",") if x]
+    return []
+
+
+def new_pins(pins: list[str]) -> list[str]:
+    """The same apps in the same order; Neo is new and gets the second place."""
+    out = []
+    for pin in pins:
+        pin = NEW_APPS.get(pin, pin)
+        if pin not in out:
+            out.append(pin)
+    if out and NEO not in out:
+        out.insert(1, NEO)
+    return out
+
+
+def upgrade_layout(text: str) -> tuple[str, list[str], list[str]]:
+    """(new text, pinned apps, removed panels)"""
+    ini = Ini(text)
+    panels = old_taskbars(ini)
+    pins: list[str] = []
+    for panel in panels:
+        pins = pins or pinned_apps(ini, panel)
+        for applet, plugin in applets(ini, panel).items():
+            if plugin == "org.kde.plasma.systemtray":      # its icons live in a containment of their own
+                group = ("Containments", panel, "Applets", applet, "Configuration")
+                inner = ini.get(group, "SystrayContainmentId")
+                if inner:
+                    ini.remove(("Containments", inner))
+        ini.remove(("Containments", panel))
+    for c in containments(ini):
+        if ini.get(("Containments", c), "plugin") not in ("org.kde.plasma.folder", "org.kde.desktopcontainment"):
+            continue
+        if (ini.get(("Containments", c), "wallpaperplugin") or "org.kde.image") == "org.kde.image":
+            group = ("Containments", c) + look3.IMAGE
+            image = ini.get(group, "Image") or ""
+            if not image or any(old in image for old in OLD_WALLPAPERS):
+                ini.set(group, "Image", WALLPAPER)
+        for applet, plugin in applets(ini, c).items():
+            if plugin in WIDGETS:
+                ini.remove(("Containments", c, "Applets", applet))
+    return ini.text(), new_pins(pins), panels
+
+
+def drop(ini: Ini, group: tuple[str, ...], key: str) -> None:
+    for name, lines in ini.groups:
+        if name == group:
+            lines[:] = [line for line in lines if not line.startswith(key + "=")]
+
+
+def shell_settings(text: str, panels: list[str]) -> str:
+    """Forget the look of the old taskbar and let Plasma run the script that builds the new one."""
+    ini = Ini(text)
+    for panel in panels:
+        ini.remove(("PlasmaViews", f"Panel {panel}"))
+    done = [x for x in (ini.get(("Updates",), "performed") or "").split(",") if x and x != UPDATE_SCRIPT]
+    if ini.get(("Updates",), "performed") is not None:
+        ini.set(("Updates",), "performed", ",".join(done))
+    return ini.text()
+
+
+def colours(text: str) -> str:
+    """Without own colours the defaults of NovaOS 4 count: scheme "Quasar Dark"."""
+    ini = Ini(text)
+    if (ini.get(("General",), "ColorScheme") or "") in OLD_SCHEMES:
+        for name in {n[0] for n in ini.names() if n}:
+            if name.startswith(("Colors:", "ColorEffects:")) or name == "WM":
+                keep = [line for line in dict(ini.groups).get((name,), []) if line.startswith("activeFont=")]
+                ini.remove((name,))
+                if keep:
+                    ini.set((name,), "activeFont", keep[0].partition("=")[2])
+        for key in ("ColorScheme", "ColorSchemeHash", "AccentColor", "LastUsedCustomAccentColor", "accentColorFromWallpaper"):
+            drop(ini, ("General",), key)
+    if (ini.get(("KDE",), "LookAndFeelPackage") or "") in OLD_LOOKS:
+        drop(ini, ("KDE",), "LookAndFeelPackage")
+    for key in ("DefaultLightLookAndFeel", "DefaultDarkLookAndFeel"):
+        if (ini.get(("KDE",), key) or "") in OLD_LOOKS:
+            drop(ini, ("KDE",), key)
+    if (ini.get(("Icons",), "Theme") or "") in ("", "breeze", "breeze-dark"):
+        drop(ini, ("Icons",), "Theme")
+    return ini.text()
+
+
+def windows(text: str) -> str:
+    ini = Ini(text)
+    group = ("org.kde.kdecoration2",)
+    if (ini.get(group, "library") or "org.kde.breeze") == "org.kde.breeze":
+        for key in ("library", "theme", "ButtonsOnLeft", "ButtonsOnRight", "BorderSize", "BorderSizeAuto"):
+            drop(ini, group, key)
+    return ini.text()
+
+
+def plasma_theme(text: str) -> str:
+    ini = Ini(text)
+    if (ini.get(("Theme",), "name") or "") in OLD_THEMES:
+        drop(ini, ("Theme",), "name")
+    return ini.text()
+
+
+def lock_screen(text: str) -> str:
+    ini = Ini(text)
+    group = ("Greeter",) + look3.IMAGE
+    image = ini.get(group, "Image") or ""
+    if any(old in image for old in OLD_WALLPAPERS):
+        drop(ini, group, "Image")
+        drop(ini, group, "PreviewImage")
+    return ini.text()
+
+
+def splash(text: str) -> str:
+    ini = Ini(text)
+    if (ini.get(("KSplash",), "Theme") or "") in OLD_LOOKS:
+        drop(ini, ("KSplash",), "Theme")
+    return ini.text()
+
+
+def main() -> int:
+    home = os.path.expanduser("~")
+    conf = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    state = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.join(home, ".local", "state"), "novaos")
+    marker = os.path.join(state, "look-4")
+    if read(marker).strip() == VERSION:
+        return 0
+
+    if not os.path.exists(marker) and "org.novaos.start" not in read(os.path.join(conf, LAYOUT)):
+        backup = os.path.join(state, "before-4")            # never a copy of NovaOS 4 itself
+        shutil.rmtree(backup, ignore_errors=True)
+        os.makedirs(backup)
+        for name in FILES:
+            source = os.path.join(conf, name)
+            if os.path.isfile(source):
+                shutil.copy2(source, os.path.join(backup, name))
+
+    def change(name: str, function, *args) -> None:
+        path = os.path.join(conf, name)
+        old = read(path)
+        new = function(old, *args) if old else old
+        if new != old:
+            write(path, new)
+
+    old = read(os.path.join(conf, LAYOUT))      # empty: a new user, the default layout has everything
+    if old:
+        new, pins, panels = upgrade_layout(old)
+        write(os.path.join(conf, LAYOUT), new)
+        if pins:
+            ini = Ini(read(os.path.join(conf, "novaos-4rc")))
+            ini.set(("Taskbar",), "launchers", ",".join(pins))
+            write(os.path.join(conf, "novaos-4rc"), ini.text())
+        change("plasmashellrc", shell_settings, panels)
+    change("kdeglobals", colours)
+    change("kwinrc", windows)
+    change("plasmarc", plasma_theme)
+    change("kscreenlockerrc", lock_screen)
+    change("ksplashrc", splash)
+    shutil.rmtree(os.path.join(conf, "kdedefaults"), ignore_errors=True)    # Plasma writes them anew from the design
+
+    write(marker, VERSION + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as error:   # never keep anybody from logging in
+        print("nova-look-4:", error, file=sys.stderr)
+        sys.exit(0)

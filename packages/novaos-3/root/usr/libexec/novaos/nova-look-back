@@ -1,0 +1,111 @@
+#!/usr/bin/python3
+"""Back from NovaOS 4 to NovaOS 3 for one user - once, before Plasma starts.
+
+Started by /etc/xdg/plasma-workspace/env/novaos-3.sh when this user has had NovaOS 4 (its marker "look-4" is
+there) and the package novaos-4 is gone. The desktop then looks like before the changeover: nova-look-4 kept
+a copy of the files in ~/.local/state/novaos/before-4. An own wallpaper that was chosen in NovaOS 4 stays.
+What was there in NovaOS 4 is kept in ~/.local/state/novaos/from-4.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import sys
+from importlib.machinery import SourceFileLoader
+
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.realpath(__file__))
+look3 = SourceFileLoader("nova_look_3", os.path.join(HERE, "nova-look-3")).load_module()
+Ini, read, write, containments = look3.Ini, look3.read, look3.write, look3.containments
+
+LAYOUT = look3.LAYOUT
+FILES = (LAYOUT, "plasmashellrc", "plasmarc", "kdeglobals", "kwinrc", "kscreenlockerrc", "ksplashrc", "kglobalshortcutsrc")
+# what only NovaOS 4 has: without it Plasma would show nothing or something half
+ONLY_4 = ("quasar", "novaos4", "novaos-4", "org.novaos.start", "org.novaos.showdesktop", "org.novaos.desktop.taskbar")
+FOLDERS = ("org.kde.plasma.folder", "org.kde.desktopcontainment")
+
+
+def of_novaos_4(text: str) -> bool:
+    return any(word in text.lower() for word in ONLY_4)
+
+
+def without_novaos_4(text: str) -> str:
+    """No copy from before (a new user of NovaOS 4): take out its values, the defaults of NovaOS 3 count then."""
+    ini = Ini(text)
+    scheme = (ini.get(("General",), "ColorScheme") or "").lower()
+    for name, lines in list(ini.groups):
+        if scheme.startswith("quasar") and name and (name[0].startswith(("Colors:", "ColorEffects:")) or name[0] == "WM"):
+            ini.remove((name[0],))
+            continue
+        if name[:1] == ("Updates",):       # the list of scripts that ran
+            done = [x for x in (ini.get(name, "performed") or "").split(",") if x and not of_novaos_4(x)]
+            if ini.get(name, "performed") is not None:
+                ini.set(name, "performed", ",".join(done))
+            continue
+        lines[:] = [line for line in lines if not of_novaos_4(line)
+                    and not (scheme.startswith("quasar") and line.startswith("ColorSchemeHash="))]
+    if ini.get(("org.kde.kdecoration2",), "library") == "org.kde.kwin.aurorae":     # its theme line went above
+        if not ini.get(("org.kde.kdecoration2",), "theme"):
+            ini.remove(("org.kde.kdecoration2",))
+    return ini.text()
+
+
+def wallpapers(text: str) -> dict[str, str]:
+    """lastScreen -> own picture"""
+    ini, out = Ini(text), {}
+    for c in containments(ini):
+        group = ("Containments", c)
+        if ini.get(group, "plugin") in FOLDERS and (ini.get(group, "wallpaperplugin") or "org.kde.image") == "org.kde.image":
+            image = ini.get(group + look3.IMAGE, "Image") or ""
+            if image and not of_novaos_4(image) and "/usr/share/wallpapers/Nova" not in image:
+                out[ini.get(group, "lastScreen") or "0"] = image
+    return out
+
+
+def restore_layout(before: str, now: str) -> str:
+    """The desktop of NovaOS 3 with the own wallpaper from NovaOS 4; "" = Plasma builds the default one."""
+    if not before or of_novaos_4(before):
+        return ""
+    ini, own = Ini(before), wallpapers(now)
+    for c in containments(ini):
+        group = ("Containments", c)
+        image = own.get(ini.get(group, "lastScreen") or "0")
+        if image and ini.get(group, "plugin") in FOLDERS:
+            ini.set(group, "wallpaperplugin", "org.kde.image")
+            ini.set(group + look3.IMAGE, "Image", image)
+    return ini.text()
+
+
+def main() -> int:
+    home = os.path.expanduser("~")
+    conf = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    state = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.join(home, ".local", "state"), "novaos")
+    marker, before, kept = (os.path.join(state, x) for x in ("look-4", "before-4", "from-4"))
+    if not os.path.exists(marker):
+        return 0
+
+    os.makedirs(kept, exist_ok=True)
+    for name in FILES:
+        path, copy = os.path.join(conf, name), os.path.join(before, name)
+        now = read(path)
+        if now:
+            shutil.copy2(path, os.path.join(kept, name))
+        old = read(copy)
+        new = restore_layout(old, now) if name == LAYOUT else without_novaos_4(old or now)
+        if new.strip():
+            if new != now:
+                write(path, new)
+        elif os.path.exists(path):
+            os.unlink(path)
+    shutil.rmtree(os.path.join(conf, "kdedefaults"), ignore_errors=True)     # Plasma writes them anew
+    os.unlink(marker)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as error:   # never keep anybody from logging in
+        print("nova-look-back:", error, file=sys.stderr)
+        sys.exit(0)

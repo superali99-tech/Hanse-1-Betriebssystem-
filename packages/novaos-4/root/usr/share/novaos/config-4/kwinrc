@@ -1,0 +1,12 @@
+# Defaults of NovaOS 4: own window frame, app icon and title on the left, wide buttons on the right
+[org.kde.kdecoration2]
+library=org.kde.kwin.aurorae
+theme=kwin4_decoration_qml_novaos4
+ButtonsOnLeft=M
+ButtonsOnRight=IAX
+BorderSize=Normal
+BorderSizeAuto=false
+
+[Effect-blur]
+BlurStrength=12
+NoiseStrength=3

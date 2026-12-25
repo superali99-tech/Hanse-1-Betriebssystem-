@@ -1,0 +1,21 @@
+{
+    "KPackageStructure": "Plasma/LayoutTemplate",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "NovaOS Project"
+            }
+        ],
+        "Category": "Panel",
+        "Description": "The taskbar of NovaOS 4 at the bottom of the screen: start, search, apps, status and clock",
+        "Description[de]": "Die Taskleiste von NovaOS 4 unten am Bildschirm: Start, Suche, Apps, Status und Uhr",
+        "Id": "org.novaos.desktop.taskbar",
+        "License": "GPL-3.0+",
+        "Name": "NovaOS Taskbar",
+        "Name[de]": "NovaOS Taskleiste"
+    },
+    "X-Plasma-ContainmentCategories": [
+        "panel"
+    ],
+    "X-Plasma-Shell": "plasmashell"
+}

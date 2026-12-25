@@ -1,0 +1,36 @@
+[Icon Theme]
+Name=Nova Quasar
+Name[de]=Nova Quasar
+Comment=App icons and folders of NovaOS 4
+Comment[de]=App-Symbole und Ordner von NovaOS 4
+Inherits=breeze,hicolor
+Example=folder
+FollowsColorScheme=true
+DisplayDepth=32
+DesktopDefault=48
+DesktopSizes=16,22,32,48,64,128,256
+ToolbarDefault=22
+ToolbarSizes=16,22,32,48
+MainToolbarDefault=22
+MainToolbarSizes=16,22,32,48
+SmallDefault=16
+SmallSizes=16,22,32,48
+PanelDefault=48
+PanelSizes=16,22,32,48,64,128,256
+DialogDefault=32
+DialogSizes=16,22,32,48,64,128,256
+Directories=apps,places
+
+[apps]
+Size=64
+Context=Applications
+Type=Scalable
+MinSize=8
+MaxSize=512
+
+[places]
+Size=64
+Context=Places
+Type=Scalable
+MinSize=22
+MaxSize=512

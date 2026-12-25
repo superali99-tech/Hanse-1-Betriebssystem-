@@ -64,7 +64,8 @@ jobs:
           echo "V=$V" >> "$GITHUB_ENV"
           mkdir -p build/pc-update
           # the installer is only needed on the ISO
-          NOVAOS_DEB_VERSION="$V" NOVAOS_DEB_SKIP="novaos-installer" ./tools/build-debs.sh build/pc-update
+          # novaos-4 is not published yet: every package novaos-<number> in the channel is offered as a new edition
+          NOVAOS_DEB_VERSION="$V" NOVAOS_DEB_SKIP="novaos-installer novaos-4" ./tools/build-debs.sh build/pc-update
           test -f "build/pc-update/novaos-archive-keyring_${V}_all.deb"
 
       - name: Signed apt source

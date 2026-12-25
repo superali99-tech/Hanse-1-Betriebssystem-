@@ -1,0 +1,12 @@
+# Defaults of NovaOS 4 (before those in /etc/xdg, see /etc/xdg/plasma-workspace/env/novaos-4.sh)
+[KDE]
+LookAndFeelPackage=org.novaos.quasar.dark
+DefaultLightLookAndFeel=org.novaos.quasar
+DefaultDarkLookAndFeel=org.novaos.quasar.dark
+AnimationDurationFactor=0.7
+
+[General]
+ColorScheme=QuasarDark
+
+[Icons]
+Theme=NovaQuasar

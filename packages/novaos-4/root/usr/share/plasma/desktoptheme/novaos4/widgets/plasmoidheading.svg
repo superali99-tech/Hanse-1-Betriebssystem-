@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="381" height="32" viewBox="0 0 381 32">
+<defs><style type="text/css" id="current-color-scheme">
+  .ColorScheme-Text { color:#232629; stop-color:#232629; }
+  .ColorScheme-Background { color:#eff0f1; stop-color:#eff0f1; }
+  .ColorScheme-Highlight { color:#3daee9; stop-color:#3daee9; }
+  .ColorScheme-NeutralText { color:#f67400; stop-color:#f67400; }
+</style></defs>
+<g id="header-topleft" transform="translate(0,0)"><rect width="6" height="6" fill="#000000" fill-opacity="0.004" opacity="0.004"/></g>
+<g id="header-topright" transform="translate(10,0)"><rect width="6" height="6" fill="#000000" fill-opacity="0.004" opacity="0.004"/></g>
+<g id="header-bottomleft" transform="translate(20,0)"><rect width="6" height="6" fill="#000000" fill-opacity="0.004" opacity="0.004"/></g>
+<g id="header-bottomright" transform="translate(30,0)"><rect width="6" height="6" fill="#000000" fill-opacity="0.004" opacity="0.004"/></g>
+<g id="header-top" transform="translate(40,0)"><rect width="32" height="6" fill="#000000" fill-opacity="0.004" opacity="0.004"/></g>
+<g id="header-bottom" transform="translate(76,0)"><rect width="32" height="6" fill="#000000" fill-opacity="0.004" opacity="0.004"/><rect y="5" width="32" height="1" class="ColorScheme-Text" fill="currentColor" fill-opacity="0.1"/></g>
+<g id="header-left" transform="translate(112,0)"><rect width="6" height="32" fill="#000000" fill-opacity="0.004" opacity="0.004"/></g>
+<g id="header-right" transform="translate(122,0)"><rect width="6" height="32" fill="#000000" fill-opacity="0.004" opacity="0.004"/></g>
+<g id="header-center" transform="translate(132,0)"><rect width="32" height="32" fill="#000000" fill-opacity="0.004" opacity="0.004"/></g>
+<g id="footer-topleft" transform="translate(168,0)"><rect width="6" height="6" fill="#000000" fill-opacity="0.004" opacity="0.004"/></g>
+<g id="footer-topright" transform="translate(178,0)"><rect width="6" height="6" fill="#000000" fill-opacity="0.004" opacity="0.004"/></g>
+<g id="footer-bottomleft" transform="translate(188,0)"><rect width="6" height="6" fill="#000000" fill-opacity="0.004" opacity="0.004"/></g>
+<g id="footer-bottomright" transform="translate(198,0)"><rect width="6" height="6" fill="#000000" fill-opacity="0.004" opacity="0.004"/></g>
+<g id="footer-top" transform="translate(208,0)"><rect width="32" height="6" fill="#000000" fill-opacity="0.004" opacity="0.004"/><rect y="0" width="32" height="1" class="ColorScheme-Text" fill="currentColor" fill-opacity="0.1"/></g>
+<g id="footer-bottom" transform="translate(244,0)"><rect width="32" height="6" fill="#000000" fill-opacity="0.004" opacity="0.004"/></g>
+<g id="footer-left" transform="translate(280,0)"><rect width="6" height="32" fill="#000000" fill-opacity="0.004" opacity="0.004"/></g>
+<g id="footer-right" transform="translate(290,0)"><rect width="6" height="32" fill="#000000" fill-opacity="0.004" opacity="0.004"/></g>
+<g id="footer-center" transform="translate(300,0)"><rect width="32" height="32" fill="#000000" fill-opacity="0.004" opacity="0.004"/></g>
+<rect id="hint-top-margin" x="336" y="0" width="4" height="6" fill="#ff00ff"/>
+<rect id="hint-bottom-margin" x="344" y="0" width="4" height="6" fill="#ff00ff"/>
+<rect id="hint-left-margin" x="352" y="0" width="6" height="4" fill="#ff00ff"/>
+<rect id="hint-right-margin" x="362" y="0" width="6" height="4" fill="#ff00ff"/>
+<rect id="hint-stretch-borders" x="372" y="0" width="5" height="5" fill="#ff00ff"/>
+</svg>

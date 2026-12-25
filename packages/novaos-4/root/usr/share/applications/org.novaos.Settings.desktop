@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Name[de]=Einstellungen
+GenericName=NovaOS settings
+GenericName[de]=NovaOS-Einstellungen
+Comment=Display, sound, network, design, apps, account and updates
+Comment[de]=Bildschirm, Ton, Netzwerk, Design, Apps, Konto und Updates
+Exec=nova-settings %u
+Icon=nova-settings
+Terminal=false
+Categories=Qt;KDE;Settings;
+Keywords=system;settings;options;control panel;Systemsteuerung;Einstellungen;Optionen;WLAN;Bildschirm;Ton;
+StartupWMClass=org.novaos.Settings
+StartupNotify=true

@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+	# back to the name and the boot screen of the edition before
+	for n in -3 -2 ""; do
+		[ -e "/usr/lib/novaos/os-release$n" ] && { ln -sf "/usr/lib/novaos/os-release$n" /usr/lib/os-release; break; }
+	done
+	if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+		for t in novaos3 novaos2 novaos; do
+			[ -d "/usr/share/plymouth/themes/$t" ] && { plymouth-set-default-theme "$t" || true; break; }
+		done
+		dpkg-trigger --no-await update-initramfs 2>/dev/null || true
+	fi
+fi
+exit 0

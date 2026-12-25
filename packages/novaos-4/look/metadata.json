@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [{ "Name": "NovaOS Project" }],
+        "Description": "NovaOS 4 \"Quasar\": taskbar from edge to edge, new icons and windows (@MODE@)",
+        "Description[de]": "NovaOS 4 „Quasar“: Taskleiste über die ganze Breite, neue Symbole und Fenster (@MODUS@)",
+        "Id": "@ID@",
+        "License": "GPL-3.0-or-later",
+        "Name": "NovaOS 4 @MODE@",
+        "Name[de]": "NovaOS 4 @MODUS@",
+        "Version": "4.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}
