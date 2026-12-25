@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PyQt6.QtCore import QT_VERSION  # noqa: E402
+
 from novaos.neo import engine, models, orders, talk  # noqa: E402
 
 FIREFOX = {"id": "firefox-esr.desktop", "name": "Firefox ESR", "icon": "firefox-esr"}
@@ -487,6 +489,7 @@ print("RESULT " + json.dumps(out)); sys.stdout.flush(); os._exit(0)
 
 
 @pytest.mark.alone
+@pytest.mark.skipif(QT_VERSION < 0x060800, reason="NovaOS has Qt 6.8")
 def test_window(tmp_path):
     program = tmp_path / "llama-server"
     program.write_text(FAKE)

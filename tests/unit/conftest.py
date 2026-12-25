@@ -19,5 +19,7 @@ def pytest_pyfunc_call(pyfuncitem):
         return None
     done = subprocess.run([sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", f"{pyfuncitem.path}::{pyfuncitem.name}"],
                           env=dict(os.environ, NOVA_TEST_ALONE="1"), capture_output=True, text=True, timeout=300)
+    if done.returncode == 0 and "1 skipped" in done.stdout:
+        pytest.skip("skipped in its own process")
     assert done.returncode == 0 and "1 passed" in done.stdout, done.stdout[-4000:] + done.stderr[-2000:]
     return True
