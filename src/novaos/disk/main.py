@@ -32,6 +32,7 @@ from PyQt6.QtWidgets import (
 )
 
 from novaos.common.app import already_open, back_again, create_app, goes_on, nova_icon, only_window, run, themed_icon
+from novaos.common import style
 from novaos.common.i18n import _, amount
 from novaos.disk import analysis, recovery
 
@@ -55,13 +56,14 @@ def hs(n: int) -> str:
     return analysis.human_size(n, german())
 
 
-def bar(fraction: float, color: str = "#7C5CFF", height: int = 10) -> QFrame:
+def bar(fraction: float, color: str = "", height: int = 10) -> QFrame:
     """A rounded usage bar (fraction 0..1)."""
     outer = QFrame()
     outer.setFixedHeight(height)
     outer.setStyleSheet(f"background: rgba(128,128,140,0.22); border-radius: {height // 2}px;")
     inner = QFrame(outer)
-    inner.setStyleSheet(f"background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 {color}, stop:1 #3D7BFF);"
+    first = color or style.accent()
+    inner.setStyleSheet(f"background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 {first}, stop:1 {first if style.flat() else style.ACCENT_2});"
                         f" border-radius: {height // 2}px;")
     outer.resizeEvent = lambda e, o=outer, i=inner, f=fraction: i.setGeometry(0, 0, max(height, int(o.width() * max(0.0, min(1.0, f)))), height)
     return outer
@@ -202,7 +204,7 @@ class DiskWindow(QWidget):
                 lbl = QLabel(f"{name}  <span style='color:gray'>{p['fstype']}</span>")
                 lbl.setMinimumWidth(200)
                 row.addWidget(lbl)
-                row.addWidget(bar(used / total, "#7C5CFF" if used / total < 0.9 else "#E5484D"), 1)
+                row.addWidget(bar(used / total, "" if used / total < 0.9 else "#E5484D"), 1)
                 row.addWidget(QLabel(_("{used} of {total} used").format(used=hs(used), total=hs(total))))
                 cl.addLayout(row)
             self.drives_lay.addWidget(card)

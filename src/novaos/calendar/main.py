@@ -34,7 +34,7 @@ from PyQt6.QtWidgets import (
 from novaos.calendar.store import CalendarStore, CalEvent
 from novaos.common.app import create_app, run, themed_icon
 from novaos.common.i18n import _, amount
-from novaos.common.style import ACCENT
+from novaos.common.style import accent
 
 
 class EventDialog(QDialog):
@@ -185,7 +185,7 @@ class CalendarWindow(QMainWindow):
         self.cal.setDateTextFormat(QDate(), QTextCharFormat())
         fmt = QTextCharFormat()
         fmt.setFontWeight(700)
-        fmt.setForeground(QColor(ACCENT))
+        fmt.setForeground(QColor(accent()))
         fmt.setFontUnderline(True)
         for d in self.store.days_with_events(self.cal.yearShown(), self.cal.monthShown()):
             self.cal.setDateTextFormat(QDate(d.year, d.month, d.day), fmt)

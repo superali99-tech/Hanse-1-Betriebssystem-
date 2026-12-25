@@ -797,4 +797,42 @@ MESSAGES = {
     "Your conversations will be here. They stay on this PC.": "Hier stehen später deine Chats. Sie bleiben auf diesem PC.",
     "Models": "Modelle",
     "Delete this conversation?": "Diesen Chat löschen?",
+    # ------------------------------------------------ welcome window
+    "Welcome to NovaOS 4": "Willkommen bei NovaOS 4",
+    "Hello %1, everything is new": "Hallo %1, alles ist neu",
+    "Taskbar and start menu, settings, updates, Neo AI and a game of its own. Your files and apps are still where they were.":
+        "Taskleiste und Startmenü, Einstellungen, Updates, Neo AI und ein eigenes Spiel. Deine Dateien und Apps sind noch da, wo sie waren.",
+    "This is a beta: something may still go wrong. The way back to NovaOS 3 is in NovaOS Update.":
+        "Das ist eine Beta: Es kann noch etwas schiefgehen. Der Weg zurück zu NovaOS 3 steht in NovaOS Update.",
+    "How should it look?": "Wie soll es aussehen?",
+    "You see it at once. You can change it at any time in Settings › Personalisation.":
+        "Du siehst es sofort. Ändern kannst du es jederzeit in Einstellungen › Personalisierung.",
+    "Colour": "Farbe",
+    "Start button": "Startknopf",
+    "Neo AI is built in": "Neo AI ist eingebaut",
+    "Neo answers questions, writes texts and does things on your PC. It runs on this PC: no internet needed, nothing leaves it. Load a model once, then it works.":
+        "Neo beantwortet Fragen, schreibt Texte und erledigt Sachen an deinem PC. Neo läuft auf diesem PC: ohne Internet, nichts verlässt ihn. Lade einmal ein Modell, dann geht es los.",
+    "“Night light on”": "„Nachtlicht an“",
+    "“Timer 10 minutes”": "„Timer 10 Minuten“",
+    "“How does a rainbow form?”": "„Wie entsteht ein Regenbogen?“",
+    "Open Neo": "Neo öffnen",
+    "Choose a model and load it": "Modell aussuchen und laden",
+    "You can also do that later. It loads in the background.": "Das geht auch später. Es lädt im Hintergrund.",
+    "That is where everything is": "Hier findest du alles",
+    "Press the Windows key and just type: apps, files, settings, sums.": "Windows-Taste drücken und einfach tippen: Apps, Dateien, Einstellungen, Rechnungen.",
+    "Start menu": "Startmenü",
+    "Quick switches": "Schnelle Schalter",
+    "Windows key + A: WLAN, Bluetooth, volume, brightness.": "Windows-Taste + A: WLAN, Bluetooth, Lautstärke, Helligkeit.",
+    "Everything in one window, with search.": "Alles in einem Fenster, mit Suche.",
+    "The game of NovaOS.": "Das Spiel von NovaOS.",
+    "Play now": "Spielen",
+    "Something does not work? Write down what you did, or take a photo of the screen. That helps to repair it.":
+        "Etwas klappt nicht? Schreib auf, was du gemacht hast, oder mach ein Foto vom Bildschirm. Das hilft beim Reparieren.",
+    "Let's go": "Los geht's",
+    "Answers questions, writes texts and does things on this PC": "Beantwortet Fragen, schreibt Texte und erledigt Sachen an diesem PC",
+    "Neo thinks on this PC: what you write stays here, and it works without internet. Only a new model is loaded from the internet, once.":
+        "Neo denkt auf diesem PC: Was du schreibst, bleibt hier, und es geht ohne Internet. Nur ein neues Modell wird einmal aus dem Internet geladen.",
+    "Load or delete models": "Modelle laden oder löschen",
+    "The models on this PC take %1": "Die Modelle auf diesem PC belegen %1",
+    "Neo needs one to answer.": "Neo braucht eins, um zu antworten.",
 }

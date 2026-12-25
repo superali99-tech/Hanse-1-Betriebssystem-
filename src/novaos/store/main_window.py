@@ -30,6 +30,7 @@ from PyQt6.QtWidgets import (
 )
 
 from novaos.common.app import back_again, goes_on, notify
+from novaos.common import style
 from novaos.common.i18n import _, amount
 from novaos.store.appstream import AppInfo
 from novaos.store.details import DetailsPage
@@ -102,6 +103,7 @@ class StoreWindow(QMainWindow):
         self.nav = QListWidget()
         self.nav.setObjectName("NovaSidebar")
         self.nav.setIconSize(QSize(20, 20))
+        self.nav.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         side_lay.addWidget(self.nav, 1)
         root.addWidget(side)
 
@@ -535,7 +537,9 @@ class StoreWindow(QMainWindow):
             card = QFrame()
             card.setObjectName("NovaHero")
             card.setMinimumHeight(220)
-            card.setStyleSheet("QFrame#NovaHero { border-radius: 26px; background: qlineargradient(x1:0, y1:0, x2:1, y2:1,"
+            card.setStyleSheet("QFrame#NovaHero { border-radius: 14px; background: qlineargradient(x1:0, y1:0, x2:1, y2:0,"
+                               f" stop:0 #101a33, stop:1 {style.accent()}); }}" if style.flat() else
+                               "QFrame#NovaHero { border-radius: 26px; background: qlineargradient(x1:0, y1:0, x2:1, y2:1,"
                                " stop:0 #8B5CF6, stop:0.5 #6366F1, stop:1 #06B6D4); }")
             cl = QHBoxLayout(card)
             cl.setContentsMargins(36, 30, 36, 30)
@@ -550,7 +554,9 @@ class StoreWindow(QMainWindow):
             summ.setStyleSheet("font-size: 13pt; color: rgba(255,255,255,0.92);")
             btn = QPushButton(_("Take a look"))
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn.setStyleSheet("QPushButton { background: white; color: #4C1D95; border: none; border-radius: 16px;"
+            btn.setStyleSheet("QPushButton { background: white; color: #101a33; border: none; border-radius: 9px;"
+                              " padding: 9px 26px; font-weight: 700; font-size: 11pt; } QPushButton:hover { background: #dfe8fb; }" if style.flat() else
+                              "QPushButton { background: white; color: #4C1D95; border: none; border-radius: 16px;"
                               " padding: 9px 26px; font-weight: 800; font-size: 11pt; }"
                               "QPushButton:hover { background: #EDE9FE; }")
             btn.clicked.connect(lambda _c=False, a=app.id: self.open_app(a))
@@ -575,7 +581,7 @@ class StoreWindow(QMainWindow):
             b.setFixedSize(236, 76)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.setStyleSheet(f"QPushButton {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {c1}, stop:1 {c2});"
-                            f" color: white; border: none; border-radius: 20px; font-size: 12pt; font-weight: 800;"
+                            f" color: white; border: none; border-radius: {12 if style.flat() else 20}px; font-size: 12pt; font-weight: 800;"
                             f" text-align: left; padding-left: 18px; }}"
                             f"QPushButton:hover {{ border: 2px solid rgba(255,255,255,0.7); }}")
             b.clicked.connect(lambda _c=False, row=i + 2: self.nav.setCurrentRow(row))

@@ -51,9 +51,14 @@ ModuleName=script
 ImageDir=/usr/share/plymouth/themes/novaos4
 ScriptFile=/usr/share/plymouth/themes/novaos4/novaos4.script
 EOT
+# login screen: the colours and shapes of NovaOS 4 (etc/sddm.conf.d/30-novaos-4.conf points to this folder)
+mkdir -p "$STAGE/usr/share/novaos/login-4"
+printf '[Theme]\nname=novaos4\n' > "$STAGE/usr/share/novaos/login-4/plasmarc"
+{ cat "$SRC/root/usr/share/color-schemes/QuasarDark.colors"; printf '\n[Icons]\nTheme=breeze-dark\n'; } \
+	> "$STAGE/usr/share/novaos/login-4/kdeglobals"
 PY="$STAGE/usr/lib/python3/dist-packages/novaos"
 mkdir -p "$PY" "$STAGE/usr/bin"
-cp -r "$NOVAOS_ROOT"/src/novaos/{kit,settings,updater,neo} "$PY/"
+cp -r "$NOVAOS_ROOT"/src/novaos/{kit,settings,updater,neo,hello} "$PY/"
 for app in settings neo; do
 	cat > "$STAGE/usr/bin/nova-$app" <<EOT
 #!/usr/bin/python3

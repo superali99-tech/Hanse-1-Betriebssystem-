@@ -11,6 +11,7 @@ import os
 import shutil
 import subprocess
 import sys
+from importlib.util import find_spec
 
 from PyQt6.QtCore import (
     QEasingCurve,
@@ -570,6 +571,12 @@ def show_tour(live: bool) -> bool:
 
 def main() -> int:
     live = is_live_session()
+    if edition() >= 4 and not live and find_spec("novaos.hello"):     # NovaOS 4 has a welcome window of its own
+        if "--autostart" in sys.argv and SETTINGS.value("done", False, type=bool) and SETTINGS.value("tour_edition", 0, type=int) >= 4:
+            return 0
+        from novaos.hello.main import main as hello
+
+        return hello()
     if show_tour(live):
         app = create_app("org.novaos.Welcome", _("Welcome to NovaOS {n}").format(n=TOUR_EDITION), "nova-welcome")
         tour = NovaTour()

@@ -3,9 +3,10 @@
 # login, live system, the card after "NovaOS 3 holen"). Otherwise nothing is started, so the
 # desktop comes up without an extra program. The same rules as novaos/welcome/main.py
 # (show_tour, tested in tests/unit/test_login.py).
-TOUR_EDITION=3
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/NovaOS/nova-welcome.conf"
 EDITION_FILE="${NOVA_EDITION_FILE:-/usr/share/novaos/edition}"
+TOUR_EDITION=3
+[ ! -e "$EDITION_FILE-4" ] || TOUR_EDITION=4
 CMDLINE="${NOVA_CMDLINE:-/proc/cmdline}"
 LIVE_DIR="${NOVA_LIVE_DIR:-/run/live/medium}"
 
@@ -18,7 +19,7 @@ grep -qw "boot=live" "$CMDLINE" 2>/dev/null && live=1
 [ -d "$LIVE_DIR" ] && live=1
 
 if [ $live = 0 ] && [ "$(value done)" = true ]; then
-	edition=$(head -n 1 "$EDITION_FILE-3" 2>/dev/null || head -n 1 "$EDITION_FILE" 2>/dev/null)
+	edition=$(head -n 1 "$EDITION_FILE-4" 2>/dev/null || head -n 1 "$EDITION_FILE-3" 2>/dev/null || head -n 1 "$EDITION_FILE" 2>/dev/null)
 	tour=$(value tour_edition)
 	case "$edition" in ''|*[!0-9]*) edition=1 ;; esac
 	case "$tour" in ''|*[!0-9]*) tour=0 ;; esac

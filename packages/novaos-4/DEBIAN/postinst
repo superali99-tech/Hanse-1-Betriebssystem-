@@ -11,7 +11,7 @@ if [ "$1" = configure ]; then
 	[ ! -x /usr/lib/novaos/novaos-rebrand ] || /usr/lib/novaos/novaos-rebrand apply || true
 	update-alternatives --install /usr/share/novaos/artwork/login-background-current.jpg \
 		novaos-login-background /usr/share/novaos/artwork/login-background-4.jpg 40 >/dev/null 2>&1 || true
-	for app in kit settings updater neo; do
+	for app in kit settings updater neo hello; do
 		python3 -m compileall -q /usr/lib/python3/dist-packages/novaos/$app >/dev/null 2>&1 || true
 	done
 	# the new desktop starts with the next login (nova-look-4)

@@ -2,8 +2,8 @@
 set -e
 
 if [ "$1" = configure ]; then
-	# NovaOS 2 and 3 (packages novaos-2, novaos-3) bring their own os-release: the newest counts
-	for f in /usr/lib/novaos/os-release-3 /usr/lib/novaos/os-release-2 /usr/lib/novaos/os-release; do
+	# NovaOS 2, 3 and 4 (packages novaos-2, novaos-3, novaos-4) bring their own os-release: the newest counts
+	for f in /usr/lib/novaos/os-release-4 /usr/lib/novaos/os-release-3 /usr/lib/novaos/os-release-2 /usr/lib/novaos/os-release; do
 		[ -e "$f" ] && { ln -sf "$f" /usr/lib/os-release; break; }
 	done
 	# /etc/os-release must point to /usr/lib/os-release (it can be a plain

@@ -1,10 +1,10 @@
 #!/bin/sh
 set -e
 if [ "$1" = configure ]; then
-	# the system is called NovaOS 3 now (novaos-base and novaos-2 keep it like that on updates)
-	ln -sf /usr/lib/novaos/os-release-3 /usr/lib/os-release
+	# the system is called NovaOS 3 now (novaos-base and novaos-2 keep it like that on updates), unless it is NovaOS 4
+	[ -e /usr/lib/novaos/os-release-4 ] || ln -sf /usr/lib/novaos/os-release-3 /usr/lib/os-release
 	# boot screen of NovaOS 3
-	if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+	if [ ! -d /usr/share/plymouth/themes/novaos4 ] && command -v plymouth-set-default-theme >/dev/null 2>&1; then
 		plymouth-set-default-theme novaos3 || true
 		dpkg-trigger --no-await update-initramfs 2>/dev/null || true
 	fi

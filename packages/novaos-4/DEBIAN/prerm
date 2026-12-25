@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 if [ "$1" = remove ] || [ "$1" = deconfigure ]; then
-	for app in kit settings updater neo; do
+	for app in kit settings updater neo hello; do
 		find /usr/lib/python3/dist-packages/novaos/$app -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null || true
 	done
 	update-alternatives --remove novaos-login-background /usr/share/novaos/artwork/login-background-4.jpg >/dev/null 2>&1 || true

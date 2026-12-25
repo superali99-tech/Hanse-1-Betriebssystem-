@@ -29,13 +29,13 @@ class Guide(QObject):
 
 
 def parts() -> dict[str, QObject]:
-    from novaos.settings import apps, bluetooth, device, display, look, network, person, power, sound
+    from novaos.settings import apps, bluetooth, device, display, look, neo, network, person, power, sound
     from novaos.updater.system import Updates
 
     return {"Guide": Guide(), "Sound": sound.Sound(), "Display": display.Display(), "Power": power.Power(), "Network": network.Network(),
             "Bluetooth": bluetooth.Bluetooth(), "Look": look.Look(), "Apps": apps.Apps(), "Account": person.Account(),
             "Region": person.Region(), "Device": device.Device(), "Storage": device.Storage(), "Privacy": device.Privacy(),
-            "Pointer": device.Pointer(), "Access": device.Access(), "Messages": device.Messages(), "Updates": Updates()}
+            "Pointer": device.Pointer(), "Access": device.Access(), "Messages": device.Messages(), "Neo": neo.Neo(), "Updates": Updates()}
 
 
 def page(args: list[str]) -> str:
