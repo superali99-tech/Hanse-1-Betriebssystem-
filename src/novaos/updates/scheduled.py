@@ -197,6 +197,17 @@ def _apt(args: list[str], report=None) -> subprocess.CompletedProcess:
         time.sleep(PAUSE)
 
 
+def reached(said: str) -> bool:
+    """Has "apt-get update" got the list of at least one source? It also fails when a single source is broken (a wrong
+    address, no signature), but everything else has been searched then. Without any list there is no connection."""
+    good, bad = set(), set()
+    for line in said.splitlines():
+        found = re.match(r"(Hit|Get|Err):\d+ (\S+ \S+)", line)
+        if found:
+            (bad if found[1] == "Err" else good).add(found[2])
+    return bool(good - bad)
+
+
 def _apt_loading(args: list[str], report) -> subprocess.CompletedProcess:
     r, w = os.pipe()
     proc = subprocess.Popen(["apt-get", "-o", f"APT::Status-Fd={w}", *args], env=_env(), pass_fds=(w,), stdout=subprocess.PIPE,
@@ -314,9 +325,10 @@ def check(force: bool = False, install: list[str] | None = None, title: str = ""
         print(f"next check on {nxt} (every {days} days)")
         return 0
 
-    # "NovaOS 3 holen" only needs its own packages: a broken source of another program must not stop it
+    # A broken source of another program must not stop the updates of NovaOS
     report(2, "Refreshing package lists")
-    if _apt(["-q", "update"]).returncode != 0 and not install:
+    lists = _apt(["-q", "update"])
+    if lists.returncode != 0 and not install and not reached(lists.stdout):
         print("apt-get update failed (offline?) - trying again tomorrow", flush=True)
         return 1
     report(6, "Preparing the update")

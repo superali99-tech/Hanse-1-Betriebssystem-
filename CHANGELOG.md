@@ -1,6 +1,13 @@
 # Changelog
 
-## NovaOS 4 Beta: erste Verbesserungen (26.12.2026)
+## PC 0.1.1.152 (26.12.2026)
+
+* **Updates laden trotz einer kaputten fremden Paketquelle:** War die Quelle eines anderen Programms falsch eingetragen,
+  brach „Jetzt laden“ mit englischen Fehlermeldungen ab. Jetzt steht dort nur, welche Quelle nicht erreicht wurde, und alles
+  andere wird geladen. Wo das Update-Center deswegen nichts mehr laden kann: „Updates“ → „Apps“ → Nova Browser →
+  „Aktualisieren“ bringt die Reparatur mit.
+
+## NovaOS 4 Beta: erste Verbesserungen (PC 0.1.1.151, 26.12.2026)
 
 * **Website im Nova Browser:** Die Startseite zeigt NovaOS 4 Beta mit Bildern und allem, was neu ist. Neue Anleitungen für
   NovaOS 4 Beta, Startmenü und Taskleiste und Neo AI. Auf einem PC mit NovaOS 4 steht dort „Auf diesem PC installiert“

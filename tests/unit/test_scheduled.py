@@ -228,6 +228,26 @@ def test_automatic_search_tries_again_tomorrow(state, monkeypatch):
     assert scheduled.check(force=True) == 1 and scheduled.pending() is None and scheduled.last_check() is None
 
 
+BROKEN = """Get:%d https://claude.example stable InRelease [5,120 B]
+Err:%d https://claude.example stable InRelease
+  Clearsigned file isn't valid, got 'NOSPLIT' (does the network require authentication?)
+Reading package lists...
+E: Failed to fetch https://claude.example/dists/stable/InRelease  Clearsigned file isn't valid, got 'NOSPLIT'
+E: The repository 'https://claude.example stable InRelease' is not signed.
+"""
+DEBIAN = "Hit:1 https://deb.debian.org/debian trixie InRelease\n"
+
+
+@pytest.mark.parametrize("said, result", [(DEBIAN + BROKEN % (2, 2), 0), (BROKEN % (1, 1), 1), (SOURCE, 1)])
+def test_a_broken_source_does_not_stop_the_updates(state, monkeypatch, said, result):
+    """"Jetzt laden" stopped with two English lines because the source of another program was wrong."""
+    (state / "updates.conf").write_text("FLATPAK=no\n")
+    ran = fake_apt(monkeypatch, ("update", said, 1))
+    assert scheduled.reached(said) is (result == 0)
+    assert scheduled.check(force=True, again=True, with_apps=False) == result
+    assert any("full-upgrade" in c for c in ran) is (result == 0)
+
+
 def test_check_with_extra_install(state, monkeypatch):
     """"NovaOS 3 holen": the extra package is downloaded and noted for the restart, even when
     the automatic search is off and nothing else is to update."""

@@ -243,8 +243,11 @@ def main() -> int:
             out("PROGRESS 5 Waiting for another installation")
             time.sleep(PAUSE)
         if rc.returncode != 0:
-            out("ERROR apt-get update failed")
-            return rc.returncode
+            from novaos.updates.scheduled import reached
+
+            if not reached(rc.stdout):       # a single broken source is in the log, everything else has been searched
+                out("ERROR apt-get update failed")
+                return rc.returncode
     elif cmd == "upgrade":
         out("PROGRESS 1 Refreshing package lists")
         subprocess.run(["apt-get", "-q", "update"], env=ENV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

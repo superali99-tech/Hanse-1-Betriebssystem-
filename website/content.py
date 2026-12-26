@@ -68,6 +68,21 @@ UPDATES = [
     {
         "version": "auto",
         "date": "auto",
+        "title": "Updates laden wieder",
+        "tagline": "Eine kaputte Paketquelle eines anderen Programms hält NovaOS nicht mehr auf.",
+        "tags": ["NovaOS 4", "Fehlerbehebung"],
+        "highlights": [
+            ("updates", "Updates laden wieder", "War die Paketquelle eines anderen Programms falsch eingetragen, brach „Jetzt laden“ ab. Jetzt lädt NovaOS alles andere und sagt dir, welche Quelle nicht geht."),
+        ],
+        "changes": [
+            "Updates laden auch dann, wenn die Paketquelle eines anderen Programms kaputt ist",
+            "Statt englischer Fehlermeldungen steht dort, welche Quelle nicht erreicht wurde",
+            "Lädt dein Update-Center noch nicht? Unter Updates → Apps den Nova Browser aktualisieren, das bringt die Reparatur mit",
+        ],
+    },
+    {
+        "version": "0.1.1.151",
+        "date": "26.12.2026",
         "title": "NovaOS 4 Beta: erste Verbesserungen",
         "tagline": "Windows-Taste + A geht wieder, Fenster passen auf kleine Bildschirme, und die Website zeigt alles Neue.",
         "tags": ["NovaOS 4", "Stabilität", "Nova Browser"],

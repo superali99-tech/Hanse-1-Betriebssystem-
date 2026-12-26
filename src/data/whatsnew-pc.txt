@@ -1,6 +1,7 @@
 # What's new in the current NovaOS PC update, shown in Nova Updates ("Deutsch|English").
 # "|<4" at the end of a line: only for computers that do not have NovaOS 4 yet.
 NovaOS 4 Beta „Quasar“ zum Ausprobieren: hier auf „NovaOS 4 Beta holen“ klicken – vorher wichtige Dateien sichern, es ist eine Beta|NovaOS 4 Beta "Quasar" to try out: click "Get NovaOS 4 Beta" on this page – back up important files first, it is a beta|<4
+Updates laden auch dann, wenn die Paketquelle eines anderen Programms kaputt ist|Updates load even if the package source of another program is broken
 Die NovaOS-Website im Nova Browser zeigt jetzt NovaOS 4 Beta: alle Neuerungen mit Bildern, dazu neue Anleitungen|The NovaOS website in Nova Browser now shows NovaOS 4 Beta: everything that is new with pictures, and new guides
 Windows-Taste + A öffnet wieder das Kontrollzentrum (mit NovaOS 4)|Windows key + A opens the control center again (with NovaOS 4)
 Fenster passen auf kleine Bildschirme, und im Startmenü ist nichts mehr angeschnitten (mit NovaOS 4)|Windows fit on small screens, and nothing is cut off in the start menu any more (with NovaOS 4)

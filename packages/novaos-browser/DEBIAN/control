@@ -4,12 +4,12 @@ Section: web
 Priority: optional
 Architecture: all
 Maintainer: NovaOS Project <novaos@localhost>
-Depends: firefox-esr | firefox
+Depends: firefox-esr | firefox, novaos-apps (>= 0.1.1.152)
 Breaks: novaos-desktop (<< 0.1.1.92)
 Replaces: novaos-desktop (<< 0.1.1.92)
 Nova-App: Nova Browser
-Nova-News: NovaOS-Website eingebaut: Startseite mit Neuigkeiten, allen Update-Details und Anleitungen – auch ohne Internet
-Nova-News-En: NovaOS website built in: start page with news, all update details and guides – also offline
+Nova-News: Die Startseite zeigt NovaOS 4 Beta mit allem, was neu ist. Repariert auch das Laden von Updates.
+Nova-News-En: The start page shows NovaOS 4 Beta with everything that is new. Also repairs the loading of updates.
 Description: Nova Browser - Firefox with the NovaOS settings
  Privacy, speed and stability settings of Nova Browser (Firefox ESR): tracker
  blocking, HTTPS-only mode, no telemetry, inactive tabs unloaded when memory is

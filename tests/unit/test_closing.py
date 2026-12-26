@@ -375,6 +375,18 @@ echo 'E: Could not get lock /var/lib/apt/lists/lock. It is held by process 10 (a
     assert out.count("Waiting for another installation") == count - 1
 
 
+@pytest.mark.parametrize("other, code", [("Hit:1 https://deb.debian.org/debian trixie InRelease", 0), ("", 100)])
+def test_search_with_a_broken_source(start, tmp_path, other, code):
+    """The source of another program is wrong: everything else has been searched, that is no error of the search."""
+    (tmp_path / "said").write_text(other + "\nGet:2 https://claude.example stable InRelease [5,120 B]\n"
+                                   "Err:2 https://claude.example stable InRelease\nE: The repository is not signed.\n")
+    tool(tmp_path / "bin" / "apt-get", f"cat {tmp_path}/said; exit 100")
+    app = start(RUN_HELPER.format(helper=HELPER, bin=str(tmp_path / "bin"), tmp=str(tmp_path), args=["refresh"]))
+    out, err = app.communicate(timeout=30)
+    assert (app.returncode, err) == (code, "") and ("ERROR apt-get update failed" in out) is bool(code)
+    assert out.endswith("DONE\n") is (code == 0) and "Err:2 https://claude.example" in out
+
+
 @pytest.mark.parametrize("said, errors", [
     ("+ apt-get update\nE: old\n+ apt-get install novaos-3\nE: You don't have enough free space in /var/cache/apt/archives/.",
      ["ERROR E: You don't have enough free space in /var/cache/apt/archives/."]),
