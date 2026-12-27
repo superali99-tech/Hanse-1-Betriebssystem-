@@ -1008,3 +1008,22 @@ Bremen, WELT – aus den USA alle mit HTTP 403, also erreichbar, aber gesperrt),
 * Installation im BIOS-Modus und mit LUKS-Verschlüsselung, Dual-Boot neben Windows
 * Secure Boot des **installierten** Systems
 * Barrierefreiheit, Ton-Ausgabe (VM ohne Audio-Backend)
+
+### NovaOS Mobile 2.0
+
+Getestet mit Android SDK 35, Java 21 und einem Android-9-Emulator (x86, 720 × 1440, 320 dpi,
+Deutsch). Für die Update-Probe wurden die bisherige Mobile-Fassung vom Entwicklungsbranch
+und 2.0 lokal mit demselben Entwicklungsschlüssel gebaut.
+
+| Prüfung | Ergebnis |
+|---|---|
+| `mobile/build.sh` | 1.931 Logiktests bestanden, darunter App-Raster bei verschiedenen Fenstergrößen, Dateisortierung und Abgleich der Versionsbezeichnungen |
+| Installation über den vorherigen Build | „Neu in NovaOS 2.0“ geöffnet. Alle zwölf Start-Apps in der vorherigen Reihenfolge |
+| Startbildschirm | Hoch- und Querformat, Aufruf der Gestaltung durch langen Druck auf den mittleren Dock-Knopf, Wechsel zu Lagune und fünf Spalten |
+| App-Übersicht | Filter „Nova-Apps“ und Suche „noti“ zeigen Nova Notizen |
+| Notizen | Datenbank mit zwei Testnotizen von Schema 1 auf 2 aktualisiert. Beide Einträge erhalten, ältere Notiz nach dem Anheften oben |
+| Dateien | Suche „Reise“ im internen Speicher zeigt beide passenden Testdateien |
+| Wetter | Ortswahl und Offline-Meldung im Emulator. Die externe Abfrage für Hamburg und der Parser der App wurden separat mit den Antworten von Open-Meteo geprüft (24 Stunden, sieben Tage) |
+
+Der Emulator hatte keine aktive Internetverbindung. Der vollständige Online-Abruf auf dem
+Gerät und die Bedienung auf physischer Hardware wurden nicht geprüft.

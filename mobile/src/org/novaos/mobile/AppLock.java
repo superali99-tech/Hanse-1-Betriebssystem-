@@ -22,7 +22,7 @@ final class AppLock {
     private static final Class<?>[] PROTECTED = {ChatActivity.class, RoomActivity.class, ChatContactsActivity.class,
             MailActivity.class, MailReadActivity.class, MailComposeActivity.class, MailContactsActivity.class,
             FamilyActivity.class, NotesActivity.class, NoteEditActivity.class, FilesActivity.class, GalleryActivity.class,
-            ViewerActivity.class, SettingsActivity.class, AccountActivity.class};
+            ViewerActivity.class, AppearanceActivity.class, SettingsActivity.class, AccountActivity.class};
 
     private static boolean locked = true;
     private static long lastUsed;

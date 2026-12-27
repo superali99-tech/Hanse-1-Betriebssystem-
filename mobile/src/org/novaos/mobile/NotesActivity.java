@@ -5,53 +5,30 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
-import android.text.Editable;
 import android.text.TextUtils;
-import android.text.TextWatcher;
 import android.text.format.DateUtils;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.FrameLayout;
-import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import org.novaos.tv.AppFilter;
-
 import java.util.List;
 
-/** Nova Notizen: list with search; + writes a new note; hold a note to delete it. */
+/** Search the local notes, create with +, hold to pin or delete. */
 public class NotesActivity extends Activity {
     private LinearLayout content;
     private EditText search;
     private NotesDb db;
+    private List<NotesDb.Note> notes = java.util.Collections.emptyList();
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         content = Page.setup(this, R.string.app_notes, "");
         db = new NotesDb(this);
-        search = new EditText(this);
-        search.setHint(R.string.notes_search);
-        search.setSingleLine(true);
-        search.setTextColor(Color.WHITE);
-        search.setHintTextColor(getColor(R.color.text_muted));
-        search.setBackgroundResource(R.drawable.pill_bg);
-        search.setPadding(Ui.dp(this, 18), 0, Ui.dp(this, 18), 0);
-        search.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-
-            @Override
-            public void onTextChanged(CharSequence s, int a, int b, int c) {}
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                show();
-            }
-        });
+        search = Page.search(this, R.string.notes_search, this::filter);
+        if (state != null) search.setText(state.getString("query", ""));
         // floating "+" button
         Ui.fab(this, R.drawable.ic_plus, R.string.notes_new, v -> startActivity(new Intent(this, NoteEditActivity.class)));
     }
@@ -62,20 +39,28 @@ public class NotesActivity extends Activity {
         show();
     }
 
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putString("query", search.getText().toString());
+    }
+
+    @Override protected void onDestroy() {
+        db.close();
+        super.onDestroy();
+    }
+
     private void show() {
+        notes = db.all();
+        filter(search.getText().toString());
+    }
+
+    private void filter(String query) {
         content.removeAllViews();
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 48));
-        sl.topMargin = Ui.dp(this, 10);
-        sl.bottomMargin = Ui.dp(this, 4);
-        if (search.getParent() != null) ((ViewGroup) search.getParent()).removeView(search);
-        content.addView(search, sl);
-        List<NotesDb.Note> notes = AppFilter.filter(db.all(), n -> n.title + " " + n.text, search.getText().toString());
-        if (notes.isEmpty() && search.length() == 0) {
-            TextView t = Ui.text(this, getString(R.string.notes_empty), 15, getColor(R.color.text_muted), false);
-            t.setPadding(Ui.dp(this, 4), Ui.dp(this, 20), 0, 0);
-            content.addView(t);
+        for (NotesDb.Note n : notes) {
+            if (Search.matches(query, n.title, n.text)) content.addView(card(n));
         }
-        for (NotesDb.Note n : notes) content.addView(card(n));
+        Page.status(this, content.getChildCount() != 0 ? null
+                : getString(query.trim().isEmpty() ? R.string.notes_empty : R.string.filter_empty));
     }
 
     private View card(NotesDb.Note n) {
@@ -85,6 +70,11 @@ public class NotesActivity extends Activity {
         int p = Ui.dp(this, 16);
         c.setPadding(p, p, p, p);
         String title = n.title.trim().isEmpty() ? getString(R.string.notes_untitled) : n.title.trim();
+        if (n.pinned) {
+            TextView pin = Ui.text(this, getString(R.string.notes_pinned), 12, HomeStyle.accent(this), true);
+            pin.setPadding(0, 0, 0, Ui.dp(this, 6));
+            c.addView(pin);
+        }
         c.addView(Ui.text(this, title, 16, Color.WHITE, true));
         if (!n.text.trim().isEmpty()) {
             TextView t = Ui.text(this, n.text.trim(), 14, 0xFFDDE1F5, false);
@@ -100,14 +90,20 @@ public class NotesActivity extends Activity {
         c.setClickable(true);
         c.setOnClickListener(v -> startActivity(new Intent(this, NoteEditActivity.class).putExtra("id", n.id)));
         c.setOnLongClickListener(v -> {
-            new AlertDialog.Builder(this)
-                    .setMessage(getString(R.string.delete_confirm, title))
-                    .setPositiveButton(R.string.delete, (dlg, w) -> {
-                        db.delete(n.id);
-                        show();
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+            String[] options = {getString(n.pinned ? R.string.notes_unpin : R.string.notes_pin), getString(R.string.delete)};
+            new AlertDialog.Builder(this).setTitle(title).setItems(options, (dialog, index) -> {
+                if (index == 0) {
+                    db.pin(n.id, !n.pinned);
+                    show();
+                    findViewById(R.id.scroller).scrollTo(0, 0);
+                } else {
+                    new AlertDialog.Builder(this).setMessage(getString(R.string.delete_confirm, title))
+                            .setPositiveButton(R.string.delete, (dlg, w) -> {
+                                db.delete(n.id);
+                                show();
+                            }).setNegativeButton(R.string.cancel, null).show();
+                }
+            }).show();
             return true;
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,

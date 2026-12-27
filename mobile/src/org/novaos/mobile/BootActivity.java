@@ -56,9 +56,7 @@ public class BootActivity extends Activity {
         root.setBackgroundColor(Color.BLACK);
         setContentView(root);
 
-        ImageView wall = new ImageView(this);
-        wall.setImageResource(R.drawable.wallpaper_portrait);
-        wall.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        OrbitBackground wall = new OrbitBackground(this, 0);
         wall.setAlpha(0f);
         root.addView(wall, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         View dim = new View(this);
@@ -86,7 +84,7 @@ public class BootActivity extends Activity {
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
         texts.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView name = Ui.text(this, "NovaOS", 34, Color.WHITE, true);
+        TextView name = Ui.text(this, UpdateFacts.title(), 34, Color.WHITE, true);
         name.setGravity(Gravity.CENTER_HORIZONTAL);
         texts.addView(name);
         boolean first = Updates.firstStart(this);
@@ -212,10 +210,16 @@ public class BootActivity extends Activity {
         int p = Ui.dp(this, 22);
         panel.setPadding(p, p, p, p);
         panel.addView(Ui.text(this, getString(R.string.whatsnew_title, Updates.displayName(this)), 20, Color.WHITE, true));
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        LinearLayout points = new LinearLayout(this);
+        points.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(points);
+        panel.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         for (String line : UpdateInfo.whatsNew(raw(R.raw.whatsnew), german)) {
             TextView t = Ui.text(this, "•  " + line, 15, Color.WHITE, false);
             t.setPadding(0, Ui.dp(this, 10), 0, 0);
-            panel.addView(t);
+            points.addView(t);
         }
         Button go = new Button(this);
         go.setText(R.string.whatsnew_go);
@@ -232,7 +236,8 @@ public class BootActivity extends Activity {
         });
         FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
-        pl.leftMargin = pl.rightMargin = Ui.dp(this, 22);
+        pl.leftMargin = pl.rightMargin = Math.max(Ui.dp(this, 16), (root.getWidth() - Ui.dp(this, 520)) / 2);
+        pl.topMargin = pl.bottomMargin = Ui.dp(this, 32);
         panel.setAlpha(0f);
         panel.setTranslationY(Ui.dp(this, 40));
         for (int i = 1; i < root.getChildCount(); i++) root.getChildAt(i).animate().alpha(0.15f).setDuration(400).start();

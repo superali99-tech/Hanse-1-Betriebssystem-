@@ -1,23 +1,27 @@
-# NovaOS Mobile – NovaOS fürs Handy
+# NovaOS Mobile 2.0
 
 **NovaOS Mobile** bringt NovaOS auf **Android-Handys und -Tablets** (Samsung Galaxy, Google
 Pixel, Xiaomi, Motorola … ab Android 7). Es ersetzt den **Startbildschirm** – so wie Samsung
 selbst „One UI Home“ oder andere Hersteller ihre Oberflächen über Android legen:
 
-* **Startbildschirm wie bei Samsung (NovaOS 1.5)**: **Wetter-Widget** für den eigenen Ort (Open-Meteo,
-  ohne Standort die Uhr) zwischen den ersten Apps, weitere Apps in den unteren Reihen und auf weiteren Seiten
-  (seitwärts wischen), Suchleiste mit Nova-Mikrofon und ein **Dock** mit Telefon, Browser, Kamera und Nachrichten.
-  Rote Zahlen an den Apps: ungelesene Chats und Mails, Nova-Apps mit Update. Neue Handys bekommen die Nova-Apps
-  auf den Startbildschirm (beim Update auf 1.5 kommen sie zu den bisherigen Apps dazu)
-* **Glas-Design**: durchscheinende Karten, Knöpfe und Widgets, Schrift **Inter** (SIL Open Font License, liegt bei);
-  Startbildschirm oben mit Glas-Widgets **Wetter** (antippen = **Nova Wetter**: jetzt, 24 Stunden, 7 Tage, Himmel in
-  den Farben des Wetters) und **Kalender** (Wochentag, Datum, nächster Termin aus den Kalendern des Handys, antippen =
-  Kalender-App), darunter die **Musik**, die gerade läuft (⏮ ⏯ ⏭, antippen = großer Player mit Cover-Farben)
-* **Gesten**: nach oben wischen = alle Apps, nach unten wischen = Benachrichtigungen, leere Stelle halten =
-  NovaOS-Einstellungen; App halten = zum Startbildschirm hinzufügen/entfernen, verschieben, App-Info, Deinstallieren
-* **Alle Apps wie bei Samsung**: Seiten zum Seitwärts-Wischen mit Punkten, „Suchen“ unten (auch ohne Umlaute:
-  „grosse“ findet „Größe“), ⋮ oben → **Sortieren**: eigene Reihenfolge (neue Apps hinten, Apps lassen sich nach
-  vorne/hinten verschieben) oder alphabetisch; nach unten wischen schließt
+* **Startbildschirm** mit großer Uhr, Datum, Wetter und dem nächsten Termin. Tippe auf die Uhr,
+  um den Kalender einzurichten oder zu öffnen. Musiksteuerung erscheint während der Wiedergabe,
+  wenn Platz dafür ist. Auf niedrigen Bildschirmen haben die Apps Vorrang.
+* **Dock** mit vier Plätzen. App gedrückt halten, um sie auszutauschen. Mit „Automatisch“ kehrst
+  du zur Standardbelegung zurück. Der mittlere Knopf öffnet alle Apps.
+* **Startbildschirm gestalten** durch langen Druck auf den mittleren Dock-Knopf oder über die
+  NovaOS-Einstellungen. Wähle Orbit, Abendrot oder Lagune, ein normales oder kompaktes Raster und
+  schalte App-Namen, Uhr/Wetter/Kalender und Benachrichtigungspunkte einzeln ein oder aus.
+  Einstellungen und Favoriten bleiben lokal gespeichert.
+* **Gesten** nach oben für alle Apps, nach unten für Benachrichtigungen, seitwärts zum Blättern.
+  Halte eine freie Stelle gedrückt, um die NovaOS-Einstellungen zu öffnen. Halte eine App gedrückt,
+  um sie hinzuzufügen, zu entfernen oder zu verschieben.
+* **Alle Apps** mit den Filtern „Nova-Apps“ und „Favoriten“. Die Suche gilt für den gewählten
+  Bereich. Die Eingabetaste startet den ersten Treffer. Über ⋮ wählst du die alphabetische oder
+  eigene Reihenfolge. Neue Apps kommen bei eigener Reihenfolge ans Ende.
+* **Nova Wetter** mit 24 Stunden und sieben Tagen Vorschau. Über „Ort wählen“ kannst du eine Stadt
+  auch ohne Standortfreigabe festlegen. „Automatisch“ nutzt den freigegebenen Standort oder den
+  letzten bei Nova abgefragten Ort. Den letzten erfolgreichen Abruf kannst du offline ansehen.
 * **Nova TV** (30 Sender live: Das Erste, ZDF, ARTE, alle Dritten …) und **Nova Filme** (kostenlose Filme, Serien,
   Dokus, Kinderprogramm – direkt in der App) als eigene Apps
 * **Fernsehen** im Vollbild: antippen = Bedienleiste, nach links/rechts wischen = Sender wechseln,
@@ -80,8 +84,10 @@ selbst „One UI Home“ oder andere Hersteller ihre Oberflächen über Android 
   Knopf zur Galerie, Symbole drehen sich mit dem Handy; Fotos landen in *DCIM/NovaOS*
 * **Nova Galerie**: alle Fotos und Videos, neueste zuerst; Vollbild mit Wischen, Teilen, Löschen
 * **Nova Dateien**: interner Speicher mit Abkürzungen (Downloads, Kamera, Bilder, Videos, Musik,
-  Dokumente), Öffnen und Teilen mit anderen Apps, Umbenennen, Löschen, neuer Ordner
-* **Nova Notizen**: Notizen mit Suche, automatisches Speichern, gedrückt halten = löschen
+  Dokumente), Öffnen und Teilen mit anderen Apps, Umbenennen, Löschen, neuer Ordner.
+  Suche im aktuellen Ordner, Sortierung nach Name, Größe oder Datum und schrittweises Laden langer Listen.
+* **Nova Notizen** speichert automatisch. Halte eine Notiz gedrückt, um sie anzuheften, zu lösen
+  oder zu löschen. Die Suche prüft Titel und Text. Das Update übernimmt vorhandene Notizen.
 * **Nova Chat**: chatten, **Sprach- und Videoanrufe** über **Matrix** (offenes Chat-Netz, Standard
   matrix.org, kompatibel mit Element): Anmelden mit Matrix-Konto (Passwort oder Browser), Chats und
   Einladungen, Benachrichtigungen für neue Nachrichten, eingehende Anrufe klingeln (auch auf dem
@@ -191,12 +197,10 @@ selbst „One UI Home“ oder andere Hersteller ihre Oberflächen über Android 
 > Deshalb startet „NovaOS neu starten“ und das Software-Update **die NovaOS-Oberfläche** neu (mit
 > eigener Animation), nicht das ganze Handy – das darf nur Android selbst.
 
-**Datenschutz:** keine Datensammlung, keine eigene Werbung. Nova Mail spricht nur mit dem Mailserver
-deines Anbieters (für unbekannte Adressen einmal Thunderbirds Serverliste mit der Domain). Internet nur für die Sender (Stream
-direkt vom Sender), Nova Filme (Listen, Bilder und Videos von YouTube im erweiterten
-Datenschutzmodus, mit YouTubes Werbung), den Nova Store (App-Liste und APKs von f-droid.org) und
-das Software-Update (Paket `novaos-mobile` bei GitHub, ghcr.io). Favoriten, Notizen, Fotos und Dateien
-bleiben auf dem Handy.
+**Datenschutz** – Das Layout, die Favoriten und die Notizen bleiben auf dem Gerät. Nova Wetter
+nutzt Open-Meteo für die Ortssuche und Vorhersage. Im automatischen Modus kann Photon anhand
+des freigegebenen Standorts den Ortsnamen bestimmen. Weitere Dienste sind bei den jeweiligen
+Apps beschrieben. Updates kommen von GitHub Releases oder ghcr.io.
 
 ## Installieren (z. B. Samsung Galaxy)
 
@@ -227,12 +231,13 @@ etwa 2–3 Minuten; der Bildschirm bleibt dabei an.
 
 NovaOS sucht **von selbst** nach Updates: im Hintergrund alle 3 Stunden (auch wenn NovaOS nicht
 offen ist, auch nach einem Neustart des Handys) und beim Anzeigen des Startbildschirms höchstens
-stündlich. Im WLAN wird das Update gleich heruntergeladen und geprüft; dann erscheint die
+alle 15 Minuten. Im WLAN wird das Update gleich heruntergeladen und geprüft; dann erscheint die
 Benachrichtigung **„Systemsoftware-Update verfügbar – NovaOS … ist bereit, tippen zum
 Installieren“** und der Hinweis auf dem Startbildschirm. Ein Tipp auf **„Jetzt installieren“**,
 Android fragt einmal nach, NovaOS startet neu. (Android 13+: NovaOS fragt einmal, ob es
 Benachrichtigungen zeigen darf.) Ohne Website und ohne GitHub Pages: Der Workflow *Build NovaOS Mobile app* legt
-bei jeder Änderung an NovaOS Mobile das Update an zwei Stellen ab:
+bei Änderungen am Standardbranch, bei einem manuellen Lauf oder einem Tag wie `mobile-v2.0`
+das Update an zwei Stellen ab.
 
 1. im festen Release **`mobile-update`** (immer die neueste Version: `update.properties` und
    `novaos-mobile.apk`). Seit das Repository öffentlich ist, lesen die Handys es ohne Anmeldung.
@@ -259,8 +264,9 @@ secrets `NOVAOS_MOBILE_KEYSTORE_B64` / `NOVAOS_MOBILE_KS_PASS` benutzt, falls an
 den Schlüssel aber wechseln.) Versionen bis 0.1.1.38 hatten noch wechselnde Schlüssel: diese
 einmal deinstallieren und die aktuelle Version von Hand installieren.
 
-Die Versionsnummer ist `<NovaOS-Version>.<Build>` (z. B. 0.1.1.39), der Build ist die Zahl der
-Commits – so erkennt das Handy, welche Version neuer ist.
+Bei einem großen Update steht der Anzeigename (z. B. **2.0**) in `res/raw/whatsnew.txt` hinter
+`@release:` und in `UpdateFacts.RELEASE`. Der technische Build folgt weiter dem Schema
+`<NovaOS-Version>.<Anzahl der Commits>`. Damit erkennt Android die neue Version.
 
 **Testen ohne GitHub:** `tests/update/fake_registry.py` spielt ghcr.io nach (Token, Manifest,
 Dateien mit Weiterleitung); `tools/publish_update.sh` lädt ein Build dorthin hoch (siehe
@@ -283,7 +289,8 @@ NovaOS Mobile **teilt Code und Grafiken mit NovaOS TV** (`tv/`): Senderliste und
 
 | Datei | Aufgabe |
 |---|---|
-| `HomeActivity.java` | Startbildschirm: Uhr, Suche, Nova-Karten, Schnelleinstellungen, Favoriten, Dock, Gesten |
+| `HomeGrid.java`, `HomeStyle.java`, `AppearanceActivity.java`, `OrbitBackground.java` | Raster, Darstellung, Einstellungen und Hintergründe |
+| `Folder.java` | Verzeichnis einlesen, Dateiangaben zwischenspeichern und sortieren |
 | `AppsActivity.java`, `Apps.java`, `AppMenu.java`, `Favorites.java` | App-Übersicht, Suche, Favoriten, App-Optionen |
 | `TvActivity.java`, `PlayerActivity.java`, `Channels.java` | Fernsehen: Senderkacheln, Touch-Player |
 | `FilmeActivity.java`, `VideoActivity.java` | Nova Filme: Reihen, eingebetteter YouTube-Player |
@@ -327,7 +334,7 @@ NovaOS Mobile **teilt Code und Grafiken mit NovaOS TV** (`tv/`): Senderliste und
 | `MailContactsActivity.java` | Adressbuch von Nova Mail |
 | `Search.java`, `History.java` (+ `res/raw/history.txt`) | Suchfelder (Vergleich ohne Akzente/Umlaute), Update-Verlauf (getestet) |
 | `RingView.java`, `Page.java` | Fortschrittsring (Nova Store), gemeinsame Seite mit Suchfeld |
-| `HomeActivity.java`, `HomeWeather.java`, `AppsActivity.java`, `Pager.java`, `DrawerOrder.java` | Startbildschirm und alle Apps wie bei One UI: Seiten zum Wischen mit Punkten, Wetter-Widget, Raster, eigene Reihenfolge (getestet) |
+| `HomeActivity.java`, `HomeWeather.java`, `AppsActivity.java`, `Pager.java`, `DrawerOrder.java` | Startbildschirm und alle Apps mit Filtern, Seiten zum Wischen mit Punkten, Wetter-Widget, Raster, eigene Reihenfolge (getestet) |
 | `HomeWidgets.java`, `WeatherActivity.java`, `NowPlayingActivity.java`, `Fonts.java` | Glas-Widgets (Wetter, Kalender, Musik), Nova Wetter, großer Player, Schrift Inter |
 | `NovaAi.java`, `NovaPlan.java`, `NovaModelsActivity.java`, `NovaProActivity.java`, `NovaOrb.java` | Nova AI: Modelle (Nova 5, Pro 5, Mini, Vision 5 bald), Tagesgrenze, Nova Pro 5 (kostenlos in der Testphase, Bestätigung mit der Handy-Sperre), „Nova denkt nach …“ |
 | `NovaUpdate.java`, `Where.java` | Nova-App im Store aktualisieren (Ring und Fortschritt); bester bekannter Standort |

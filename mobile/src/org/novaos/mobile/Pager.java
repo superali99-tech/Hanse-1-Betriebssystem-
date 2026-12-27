@@ -170,17 +170,25 @@ final class Pager extends ViewGroup {
             this.count = count;
             this.current = current;
             setVisibility(count > 1 ? VISIBLE : INVISIBLE);
+            setContentDescription(getResources().getString(R.string.style_page, current + 1, count));
             invalidate();
         }
 
         @Override
         protected void onDraw(Canvas c) {
             if (count < 2) return;
-            float d = getResources().getDisplayMetrics().density, r = 3.5f * d, gap = 13 * d;
-            float x = getWidth() / 2f - (count - 1) * gap / 2, y = getHeight() / 2f;
+            float d = getResources().getDisplayMetrics().density, r = 3 * d;
+            float gap = Math.min(13 * d, (getWidth() - 24 * d) / Math.max(1, count));
+            float x = getWidth() / 2f - (count - 1) * gap / 2 - 6 * d, y = getHeight() / 2f;
             for (int i = 0; i < count; i++) {
-                p.setColor(i == current ? 0xFFFFFFFF : 0x80FFFFFF);
-                c.drawCircle(x + i * gap, y, i == current ? r * 1.15f : r, p);
+                p.setColor(i == current ? 0xFFFFFFFF : 0x70FFFFFF);
+                if (i == current) {
+                    c.drawRoundRect(x - r, y - r, x + 12 * d + r, y + r, r, r, p);
+                    x += 12 * d;
+                } else {
+                    c.drawCircle(x, y, Math.min(r, .35f * gap), p);
+                }
+                x += gap;
             }
         }
     }

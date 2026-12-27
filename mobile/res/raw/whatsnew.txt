@@ -3,6 +3,11 @@
 # "{store} …" at the start of a line: this point belongs to these Nova apps ("Neuerungen" in the store).
 # "@release: 1.5": a big update - shown as "NovaOS 1.5" instead of the long number (leave out for small ones).
 # "@store-only": only the Nova apps of "@apps:" change - the update appears in the Nova Store, not as a software update.
-@store-only
-@apps: store
-{store} Neu im Nova Store: Claude und ChatGPT – die offiziellen Apps aus dem Play Store (WhatsApp ist schon dabei)|New in Nova Store: Claude and ChatGPT – the official apps from the Play Store (WhatsApp is already there)
+@release: 2.0
+@apps: settings,weather,notes,files
+{settings} Neuer Startbildschirm mit großer Uhr, Kalender, Wetter und anpassbarem Dock|New home screen with a large clock, calendar, weather and customizable dock
+{settings} Halte den mittleren Dock-Knopf gedrückt, um Hintergrund, Raster und App-Namen zu ändern|Hold the center dock button to change the wallpaper, grid and app labels
+Alle Apps nach Nova-Apps und Favoriten filtern, schneller suchen und direkt öffnen|Filter by Nova apps or favorites, search faster and launch directly
+{weather} Nova Wetter zeigt auf Wunsch einen festen Ort, auch ohne Standortfreigabe|Choose a city in Nova Weather, even without location access
+{notes} Wichtige Notizen oben anheften und beim Tippen durchsuchen|Pin important notes and search as you type
+{files} Dateien im Ordner suchen und nach Name, Größe oder Datum sortieren|Search a folder and sort files by name, size or date

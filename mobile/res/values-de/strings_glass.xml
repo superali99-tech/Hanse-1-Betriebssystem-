@@ -2,7 +2,7 @@
 <resources>
     <!-- glass design update: Nova Wetter, calendar and music widgets -->
     <string name="weather_loading">Das Wetter wird geladen …</string>
-    <string name="weather_no_place">Für das Wetter braucht Nova deinen Standort – oder frag Nova einmal: „Wie ist das Wetter in Mölln?“</string>
+    <string name="weather_no_place">Tippe auf „Ort wählen“, um das Wetter für deine Stadt zu sehen. Dafür brauchst du keine Standortfreigabe.</string>
     <string name="weather_failed">Das Wetter ist gerade nicht erreichbar. Bitte später noch einmal versuchen.</string>
     <string name="weather_here">Hier</string>
     <string name="weather_hl">H: %1$d°  T: %2$d°</string>

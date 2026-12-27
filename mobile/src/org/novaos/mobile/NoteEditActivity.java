@@ -58,10 +58,18 @@ public class NoteEditActivity extends Activity {
 
     @Override
     protected void onPause() {
-        note.title = title.getText().toString();
-        note.text = text.getText().toString();
-        db.save(note);
+        String heading = title.getText().toString(), body = text.getText().toString();
+        if (!heading.equals(note.title) || !body.equals(note.text)) {
+            note.title = heading;
+            note.text = body;
+            db.save(note);
+        }
         super.onPause();
+    }
+
+    @Override protected void onDestroy() {
+        db.close();
+        super.onDestroy();
     }
 
     @Override

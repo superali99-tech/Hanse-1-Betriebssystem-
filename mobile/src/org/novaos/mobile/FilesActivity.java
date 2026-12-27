@@ -31,7 +31,8 @@ import android.widget.Toast;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.List;
 import java.util.Locale;
 
@@ -44,6 +45,13 @@ public class FilesActivity extends Activity {
     private final boolean german = Locale.getDefault().getLanguage().equals("de");
     private LinearLayout content;
     private File root, dir;
+    private static final int BATCH = 48;
+    private static final int[] SORTS = {R.string.files_sort_name, R.string.files_sort_recent, R.string.files_sort_size};
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final List<Folder.Entry> entries = new ArrayList<>();
+    private EditText search;
+    private int sort, generation;
+    private final Runnable filter = this::render;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -52,6 +60,12 @@ public class FilesActivity extends Activity {
         root = Environment.getExternalStorageDirectory();
         String saved = state != null ? state.getString("dir") : null;
         dir = saved != null ? new File(saved) : root;
+        sort = getPreferences(MODE_PRIVATE).getInt("sort", Folder.NAME);
+        search = Page.search(this, R.string.files_filter, q -> {
+            search.removeCallbacks(filter);
+            search.postDelayed(filter, 120);
+        });
+        if (state != null) search.setText(state.getString("query", ""));
         Ui.fab(this, R.drawable.ic_plus, R.string.files_new_folder, v -> newFolder());
         findViewById(R.id.back).setOnClickListener(v -> onBackPressed());
     }
@@ -66,13 +80,15 @@ public class FilesActivity extends Activity {
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putString("dir", dir.getPath());
+        out.putString("query", search.getText().toString());
     }
 
     @Override
     public void onBackPressed() {
-        if (!dir.equals(root) && dir.getParentFile() != null && FileNames.inside(root.getPath(), dir.getParent())) {
-            dir = dir.getParentFile();
-            show();
+        if (search.length() > 0) {
+            search.setText("");
+        } else if (!dir.equals(root) && dir.getParentFile() != null && FileNames.inside(root.getPath(), dir.getParent())) {
+            enter(dir.getParentFile());
         } else {
             super.onBackPressed();
         }
@@ -102,9 +118,27 @@ public class FilesActivity extends Activity {
         if (code == PERMISSION) show();
     }
 
+    @Override protected void onDestroy() {
+        worker.shutdownNow();
+        search.removeCallbacks(filter);
+        super.onDestroy();
+    }
+
+    private void enter(File folder) {
+        dir = folder;
+        search.setText("");
+        findViewById(R.id.scroller).scrollTo(0, 0);
+        show();
+    }
+
     private void show() {
+        search.removeCallbacks(filter);
+        int request = ++generation;
+        entries.clear();
         content.removeAllViews();
-        if (!allowed()) {
+        boolean access = allowed();
+        ((View) search.getParent()).setVisibility(access ? View.VISIBLE : View.GONE);
+        if (!access) {
             Page.status(this, getString(R.string.files_permission));
             Button b = Ui.button(this, R.string.grant, v -> ask());
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -115,13 +149,54 @@ public class FilesActivity extends Activity {
         }
         String rel = dir.getPath().substring(Math.min(dir.getPath().length(), root.getPath().length()));
         ((TextView) findViewById(R.id.page_subtitle)).setText(getString(R.string.files_internal) + rel);
-        if (dir.equals(root)) content.addView(shortcuts());
-        File[] list = dir.listFiles();
-        List<File> files = new ArrayList<>();
-        if (list != null) for (File f : list) if (!f.getName().startsWith(".")) files.add(f);
-        files.sort(FileNames.ORDER);
-        Page.status(this, files.isEmpty() ? getString(R.string.files_empty) : null);
-        for (File f : files) content.addView(row(f));
+        Page.status(this, "…");
+        File folder = dir;
+        worker.execute(() -> {
+            List<Folder.Entry> files = Folder.read(folder);
+            runOnUiThread(() -> {
+                if (isDestroyed() || request != generation) return;
+                entries.addAll(files);
+                Folder.sort(entries, sort);
+                render();
+            });
+        });
+    }
+
+    private void render() {
+        if (isDestroyed() || !allowed()) return;
+        content.removeAllViews();
+        String query = search.getText().toString().trim();
+        if (dir.equals(root) && query.isEmpty()) content.addView(shortcuts());
+        TextView order = Ui.text(this, getString(SORTS[sort]) + "  ▾", 14, HomeStyle.accent(this), true);
+        order.setMinHeight(Ui.dp(this, 48));
+        order.setGravity(Gravity.CENTER_VERTICAL);
+        order.setOnClickListener(v -> {
+            String[] labels = {getString(SORTS[0]), getString(SORTS[1]), getString(SORTS[2])};
+            new AlertDialog.Builder(this).setTitle(R.string.drawer_sort)
+                    .setSingleChoiceItems(labels, sort, (dialog, selected) -> {
+                        dialog.dismiss();
+                        sort = selected;
+                        getPreferences(MODE_PRIVATE).edit().putInt("sort", sort).apply();
+                        Folder.sort(entries, sort);
+                        render();
+                    }).show();
+        });
+        content.addView(order);
+        List<Folder.Entry> hits = new ArrayList<>();
+        for (Folder.Entry e : entries) if (query.isEmpty() || Search.matches(query, e.file.getName())) hits.add(e);
+        Page.status(this, hits.isEmpty() ? getString(query.isEmpty() ? R.string.files_empty : R.string.filter_empty) : null);
+        append(hits, 0);
+    }
+
+    private void append(List<Folder.Entry> hits, int start) {
+        int end = Math.min(start + BATCH, hits.size());
+        for (int i = start; i < end; i++) content.addView(row(hits.get(i)));
+        if (end < hits.size()) {
+            content.addView(Ui.button(this, R.string.files_more, button -> {
+                content.removeView(button);
+                append(hits, end);
+            }));
+        }
     }
 
     private View shortcuts() {
@@ -144,8 +219,7 @@ public class FilesActivity extends Activity {
             chip.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 10));
             chip.setOnClickListener(v -> {
                 if (target.isDirectory()) {
-                    dir = target;
-                    show();
+                    enter(target);
                 }
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -158,7 +232,8 @@ public class FilesActivity extends Activity {
         return hs;
     }
 
-    private View row(File f) {
+    private View row(Folder.Entry entry) {
+        File f = entry.file;
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
@@ -166,32 +241,34 @@ public class FilesActivity extends Activity {
         int p = Ui.dp(this, 12);
         r.setPadding(p, p, p, p);
         ImageView iv = new ImageView(this);
-        iv.setImageResource(f.isDirectory() ? R.drawable.ic_folder : R.drawable.ic_file);
+        iv.setImageResource(entry.directory ? R.drawable.ic_folder : R.drawable.ic_file);
         r.addView(iv, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
-        if (f.isFile()) preview(iv, f);
+        if (!entry.directory) preview(iv, f, entry.changed);
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
         TextView n = Ui.text(this, f.getName(), 15, Color.WHITE, true);
         n.setSingleLine(true);
         n.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         texts.addView(n);
-        String detail;
-        if (f.isDirectory()) {
-            String[] kids = f.list();
-            detail = kids == null ? "" : getResources().getQuantityString(R.plurals.files_items, kids.length, kids.length);
-        } else {
-            detail = UpdateInfo.size(f.length(), german) + "  ·  "
-                    + DateUtils.formatDateTime(this, f.lastModified(), DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME);
+        String detail = (entry.directory ? "" : UpdateInfo.size(entry.size, german) + "  ·  ")
+                + DateUtils.formatDateTime(this, entry.changed, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME);
+        TextView info = Ui.text(this, detail, 12, getColor(R.color.text_muted), false);
+        texts.addView(info);
+        if (entry.directory) {
+            worker.execute(() -> {
+                String[] kids = f.list();
+                if (kids != null) info.post(() -> {
+                    if (info.isAttachedToWindow()) info.setText(getResources().getQuantityString(R.plurals.files_items, kids.length, kids.length));
+                });
+            });
         }
-        texts.addView(Ui.text(this, detail, 12, getColor(R.color.text_muted), false));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         tl.leftMargin = Ui.dp(this, 12);
         r.addView(texts, tl);
         r.setClickable(true);
         r.setOnClickListener(v -> {
             if (f.isDirectory()) {
-                dir = f;
-                show();
+                enter(f);
             } else {
                 open(f);
             }
@@ -222,11 +299,11 @@ public class FilesActivity extends Activity {
 
     /** Small preview instead of the file symbol for photos and videos. */
     @SuppressWarnings("deprecation")
-    private void preview(ImageView iv, File f) {
+    private void preview(ImageView iv, File f, long changed) {
         String ext = FileNames.extension(f.getName());
         boolean picture = PICTURES.contains(ext), video = VIDEOS.contains(ext);
         if (!picture && !video) return;
-        String key = f.getPath() + ":" + f.lastModified();
+        String key = f.getPath() + ":" + changed;
         iv.setTag(key);
         android.graphics.Bitmap cached = CACHE.get(key);
         if (cached != null) {
@@ -369,10 +446,4 @@ public class FilesActivity extends Activity {
         MediaScannerConnection.scanFile(getApplicationContext(), new String[] {f.getPath()}, null, null);
     }
 
-    @SuppressWarnings("unused")
-    private static List<File> sorted(File[] files) {
-        List<File> l = new ArrayList<>(Arrays.asList(files));
-        l.sort(FileNames.ORDER);
-        return l;
-    }
 }

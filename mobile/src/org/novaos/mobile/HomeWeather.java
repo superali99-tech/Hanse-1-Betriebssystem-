@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The weather widget of the home screen: Open-Meteo for where the phone is (or the city Nova
+ * The weather widget: Open-Meteo for a chosen city, the device location or the city Nova
  * was last asked about), the place name from Photon. Kept for 30 minutes.
  */
 final class HomeWeather {
@@ -44,43 +44,52 @@ final class HomeWeather {
         return d == null || System.currentTimeMillis() - d.time > FRESH_MS || System.currentTimeMillis() < d.time;
     }
 
-    /** Fetches the weather (not on the main thread); null without position and city, or offline. */
-    static Data fetch(Context c) {
-        boolean german = Locale.getDefault().getLanguage().equals("de");
-        try {
-            double lat, lon;
-            String place = "";
-            Fixes.Fix f = Where.best(c);
-            if (f != null) {
-                lat = f.lat;
-                lon = f.lon;
+    static String city(Context c) {
+        return prefs(c).getString("fixed_city", "");
+    }
+
+    static synchronized void useAutomatic(Context c) {
+        prefs(c).edit().remove("fixed_city").remove("time").apply();
+    }
+
+    /** The user's explicit choice takes precedence over GPS. Empty means automatic. */
+    static Weather.Place resolve(Context c, String city, boolean german) throws java.io.IOException {
+        if (city.isEmpty()) {
+            Fixes.Fix fix = Where.best(c);
+            if (fix != null) {
+                String place = "";
                 try {
-                    List<Places.Place> found = Places.parse(Download.text(Places.reverseUrl(new Geo.Point(lat, lon), german)));
+                    List<Places.Place> found = Places.parse(Download.text(Places.reverseUrl(new Geo.Point(fix.lat, fix.lon), german)));
                     if (!found.isEmpty()) place = town(found.get(0));
                 } catch (Exception ignored) {
-                    // no name - the weather still counts
+                    // Weather works even if the town name is unavailable.
                 }
-            } else {
-                String city = c.getSharedPreferences("nova", Context.MODE_PRIVATE).getString("city", "");
-                if (city.isEmpty()) return null;
-                Weather.Place p = Weather.place(Download.text(Weather.geocodeUrl(city, german)));
-                if (p == null) return null;
-                lat = p.lat;
-                lon = p.lon;
-                place = p.name;
+                return new Weather.Place(place, fix.lat, fix.lon);
             }
-            Weather.Now now = Weather.now(Download.text(Weather.forecastUrl(lat, lon)));
+            city = c.getSharedPreferences("nova", Context.MODE_PRIVATE).getString("city", "");
+        }
+        return city.isEmpty() ? null : Weather.place(Download.text(Weather.geocodeUrl(city, german)));
+    }
+
+    static synchronized void remember(Context c, String city, String place, Weather.Now now) {
+        prefs(c).edit().putString("fixed_city", city)
+                .putFloat("temp", (float) now.temp).putFloat("max", (float) now.max).putFloat("min", (float) now.min)
+                .putInt("code", now.code).putString("place", place).putLong("time", System.currentTimeMillis()).apply();
+    }
+
+    /** An in-flight home refresh must not overwrite a newer choice from Nova Weather. */
+    static Data fetch(Context c) {
+        String city = city(c);
+        long started = System.currentTimeMillis();
+        try {
+            Weather.Place p = resolve(c, city, Locale.getDefault().getLanguage().equals("de"));
+            if (p == null) return null;
+            Weather.Now now = Weather.now(Download.text(Weather.forecastUrl(p.lat, p.lon)));
             if (now == null) return null;
-            Data d = new Data();
-            d.temp = now.temp;
-            d.max = now.max;
-            d.min = now.min;
-            d.code = now.code;
-            d.place = place;
-            d.time = System.currentTimeMillis();
-            prefs(c).edit().putFloat("temp", (float) d.temp).putFloat("max", (float) d.max).putFloat("min", (float) d.min)
-                    .putInt("code", d.code).putString("place", d.place).putLong("time", d.time).apply();
-            return d;
+            synchronized (HomeWeather.class) {
+                if (city.equals(city(c)) && prefs(c).getLong("time", 0) <= started) remember(c, city, p.name, now);
+                return cached(c);
+            }
         } catch (Exception e) {
             return null;
         }

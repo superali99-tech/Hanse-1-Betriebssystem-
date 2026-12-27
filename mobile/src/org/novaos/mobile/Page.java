@@ -11,6 +11,9 @@ final class Page {
     static LinearLayout setup(Activity a, int title, String subtitle) {
         Ui.edgeToEdge(a);
         a.setContentView(R.layout.activity_page);
+        android.widget.FrameLayout wall = a.findViewById(R.id.page_wall);
+        wall.addView(new OrbitBackground(a, 198));
+        ((TextView) a.findViewById(R.id.page_title)).setTypeface(Fonts.bold(a));
         ((TextView) a.findViewById(R.id.page_title)).setText(title);
         ((TextView) a.findViewById(R.id.page_subtitle)).setText(subtitle);
         a.findViewById(R.id.back).setOnClickListener(v -> a.finish());
@@ -75,6 +78,11 @@ final class Page {
         lp.setMargins(side, Ui.dp(a, 12), side, Ui.dp(a, 2));
         column.addView(box, column.indexOfChild(a.findViewById(R.id.page_status)), lp);
         return edit;
+    }
+
+    static void refreshBackground(Activity a) {
+        android.widget.FrameLayout wall = a.findViewById(R.id.page_wall);
+        ((OrbitBackground) wall.getChildAt(0)).setStyle(HomeStyle.color(a));
     }
 
     static void status(Activity a, CharSequence text) {

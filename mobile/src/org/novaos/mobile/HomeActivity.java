@@ -7,12 +7,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
-import android.text.format.DateFormat;
 import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -21,7 +19,6 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.TextClock;
 import android.widget.TextView;
 
 import org.novaos.tv.KeyList;
@@ -29,18 +26,11 @@ import org.novaos.tv.KeyList;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * NovaOS Mobile home screen, like on Samsung phones (NovaOS 1.5): the weather widget between
- * the first apps, the other apps in the bottom rows, more pages to the right, the search bar
- * and the dock with phone, browser, camera and messages. Swipe up = all apps, swipe down =
- * notifications, hold an empty spot = NovaOS settings. Unread chats and mails, and waiting
- * updates, show as red numbers on the apps.
- */
+/** NovaOS Mobile 2.0. The first page reserves space for the clock and media controls. */
 public class HomeActivity extends Activity {
     /** The Nova apps on a new (or just updated to 1.5) home screen, in this order. */
     private static final Class<?>[] DEFAULTS = {ChatActivity.class, MailActivity.class, MapActivity.class, MusicActivity.class,
@@ -48,19 +38,19 @@ public class HomeActivity extends Activity {
             TvActivity.class, FilmeActivity.class, FamilyActivity.class, SettingsActivity.class};
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final ExecutorService launcher = Executors.newSingleThreadExecutor();
+    private OrbitBackground wall;
+    private int chatCount, mailCount;
+    private UpdateInfo pending;
+    private boolean loading, scanQueued, refreshQueued;
     private final HeyNova heyNova = new HeyNova(this);  // "Hey Nova" while the home screen is visible
     private final ChatSync.Listener chatListener = () -> {
-        if (!isDestroyed()) loadApps();  // unread messages on Nova Chat
+        runOnUiThread(() -> refresh(false));
     };
     // the background update check (UpdateJob) found or downloaded an update: show it at once
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener updateListener = (p, key) -> {
         if ("last".equals(key) || "ready_sha".equals(key)) {
-            runOnUiThread(() -> {
-                if (!isDestroyed()) {
-                    shown = null;
-                    loadApps();
-                }
-            });
+            runOnUiThread(() -> refresh(false));
         }
     };
     private Pager pager;
@@ -99,6 +89,7 @@ public class HomeActivity extends Activity {
         packageReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context c, Intent i) {
+                shown = null;
                 loadApps();
             }
         };
@@ -140,29 +131,20 @@ public class HomeActivity extends Activity {
             heyNova.start();
         }
         ChatSync.get(this).start();
+        wall.setStyle(HomeStyle.color(this));
         loadApps();
-        loadWeather();
-        loadCalendar();
+        if (HomeStyle.prefs(this).getBoolean(HomeStyle.WIDGETS, true)) {
+            loadWeather();
+            loadCalendar();
+        }
         Music.get(this).addListener(musicListener);
         if (MailSync.due(this)) {
             worker.execute(() -> {
                 MailSync.checkNew(getApplicationContext());
-                runOnUiThread(() -> {
-                    if (!isDestroyed()) loadApps();
-                });
+                runOnUiThread(() -> refresh(false));
             });
         }
-        if (Updates.due(this)) {
-            worker.execute(() -> {
-                Updates.checkAndPrepare(getApplicationContext());
-                runOnUiThread(() -> {
-                    if (!isDestroyed()) {
-                        shown = null;
-                        loadApps();
-                    }
-                });
-            });
-        }
+        if (Updates.due(this)) worker.execute(() -> Updates.checkAndPrepare(getApplicationContext()));
     }
 
     // the music widget follows what plays
@@ -195,6 +177,7 @@ public class HomeActivity extends Activity {
         unregisterReceiver(packageReceiver);
         ChatSync.get(this).removeListener(chatListener);
         Updates.prefs(this).unregisterOnSharedPreferenceChangeListener(updateListener);
+        launcher.shutdownNow();
         worker.shutdownNow();
         super.onDestroy();
     }
@@ -215,14 +198,8 @@ public class HomeActivity extends Activity {
 
     private void build() {
         FrameLayout root = new FrameLayout(this);
-        ImageView wall = new ImageView(this);
-        wall.setImageResource(R.drawable.wallpaper_portrait);
-        wall.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        wall.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        root.addView(wall, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        View scrim = new View(this);
-        scrim.setBackgroundResource(R.drawable.home_scrim);
-        root.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        wall = new OrbitBackground(this, 0);
+        root.addView(wall);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         root.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -259,36 +236,36 @@ public class HomeActivity extends Activity {
         // search bar: tap = search apps, microphone = Nova
         LinearLayout search = new LinearLayout(this);
         search.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable sb = new GradientDrawable();
-        sb.setColor(0xD93A3A3E);
-        sb.setCornerRadius(Ui.dp(this, 28));
-        search.setBackground(sb);
-        search.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 8), 0);
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.mipmap.ic_nova_nova);
-        logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        search.addView(logo, new LinearLayout.LayoutParams(Ui.dp(this, 32), Ui.dp(this, 32)));
-        TextView hint = Ui.text(this, getString(R.string.search_apps), 15, 0xFFB9B9C0, false);
+        if (android.os.Build.VERSION.SDK_INT >= 26) search.setDefaultFocusHighlightEnabled(false);
+        search.setBackground(HomeStyle.surface(this, false, 28));
+        search.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 4), 0);
+        ImageView lens = new ImageView(this);
+        lens.setImageResource(R.drawable.ic_search);
+        lens.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        search.addView(lens, new LinearLayout.LayoutParams(Ui.dp(this, 23), Ui.dp(this, 23)));
+        TextView hint = Ui.text(this, getString(R.string.search_apps), 15, 0xE6F3F4FF, false);
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         hl.leftMargin = Ui.dp(this, 12);
         search.addView(hint, hl);
-        ImageView lens = icon(R.drawable.ic_search, R.string.search_apps);
-        lens.setOnClickListener(v -> openApps(true));
-        search.addView(lens, new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46)));
+        ImageView nova = icon(R.drawable.ic_spark, R.string.app_nova);
+        nova.setOnClickListener(v -> startActivity(new Intent(this, NovaActivity.class)));
+        search.addView(nova, new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
         ImageView mic = icon(R.drawable.ic_mic, R.string.nova_listen);
         mic.setOnClickListener(v -> startActivity(new Intent(this, NovaActivity.class).putExtra(NovaActivity.EXTRA_LISTEN, true)));
-        search.addView(mic, new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46)));
+        search.addView(mic, new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
         search.setOnClickListener(v -> openApps(true));
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 56));
-        int side = Math.max(Ui.dp(this, 16), (getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 560)) / 2);
-        sl.setMargins(side, Ui.dp(this, 4), side, Ui.dp(this, 10));
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 50));
+        int side = Math.max(Ui.dp(this, 18), (getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 560)) / 2);
+        sl.setMargins(side, Ui.dp(this, 4), side, Ui.dp(this, 12));
         col.addView(search, sl);
 
         // dock: phone, browser, camera, messages (icons only)
         dock = new LinearLayout(this);
         dock.setGravity(Gravity.CENTER);
+        dock.setBackground(HomeStyle.surface(this, false, 32));
+        dock.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        dl.setMargins(side - Ui.dp(this, 6), 0, side - Ui.dp(this, 6), Ui.dp(this, 8));
+        dl.setMargins(side, 0, side, Ui.dp(this, 8));
         col.addView(dock, dl);
         setContentView(root);
     }
@@ -310,20 +287,49 @@ public class HomeActivity extends Activity {
     }
 
     private void loadApps() {
-        worker.execute(() -> {
-            List<App> list = Apps.load(getApplicationContext());
+        refresh(true);
+    }
+
+    /** Package scans and unread counts must not wait behind network requests or run during layout.
+     * Coalesce bursts of sync notifications and reuse the app list for badge-only changes. */
+    private void refresh(boolean scan) {
+        if (isFinishing() || isDestroyed() || launcher.isShutdown()) return;
+        if (loading) {
+            scanQueued |= scan;
+            refreshQueued = true;
+            return;
+        }
+        loading = true;
+        List<App> previous = apps;
+        boolean rescan = scan || previous.isEmpty();
+        boolean badges = HomeStyle.prefs(this).getBoolean(HomeStyle.BADGES, true);
+        launcher.execute(() -> {
+            List<App> list = rescan ? Apps.load(getApplicationContext()) : previous;
+            int chat = badges ? chatUnread() : 0;
+            int mail = badges ? mailUnread() : 0;
+            UpdateInfo update = Updates.pending(this);
+            StringBuilder sig = new StringBuilder(Favorites.raw(this)).append(HomeStyle.prefs(this).getAll());
+            if (update != null) sig.append("|update").append(update.versionCode).append(Updates.readyApk(this, update) != null);
+            HomeWeather.Data weather = HomeWeather.cached(this);
+            sig.append("|weather").append(weather == null ? 0 : weather.time);
+            sig.append("|chat").append(chat).append("|mail").append(mail);
+            for (App a : list) sig.append('|').append(a.key()).append(a.label);
             runOnUiThread(() -> {
-                if (isDestroyed()) return;
+                if (isDestroyed() || isFinishing()) return;
+                loading = false;
                 apps = list;
+                chatCount = chat;
+                mailCount = mail;
+                pending = update;
                 addDefaults();
-                StringBuilder sig = new StringBuilder(Favorites.raw(this));
-                UpdateInfo u = Updates.pending(this);
-                if (u != null) sig.append("|update").append(u.versionCode).append(Updates.readyApk(this, u) != null);
-                sig.append("|chat").append(chatUnread()).append("|mail").append(mailUnread());
-                for (App a : list) sig.append('|').append(a.key()).append(a.label);
                 if (!sig.toString().equals(shown)) {
                     shown = sig.toString();
                     rebuild();
+                }
+                if (refreshQueued) {
+                    boolean again = scanQueued;
+                    scanQueued = refreshQueued = false;
+                    refresh(again);
                 }
             });
         });
@@ -372,7 +378,7 @@ public class HomeActivity extends Activity {
     }
 
     private void rebuild() {
-        UpdateInfo update = Updates.systemPending(this);  // only Nova apps: shown in the Nova Store
+        UpdateInfo update = pending != null && !pending.storeOnly ? pending : null;  // only Nova apps: shown in the Nova Store
         if (update != null) {
             boolean ready = Updates.readyApk(this, update) != null;
             updatePill.setText("⟳  " + getString(ready ? R.string.home_update_ready : R.string.home_update_sub, update.label()));
@@ -388,68 +394,76 @@ public class HomeActivity extends Activity {
     /** The red numbers: unread chats and mails, Nova apps an update changes, a waiting update. */
     private int badge(App a) {
         String cls = a.component.getClassName();
-        if (!a.packageName().equals(getPackageName())) return 0;
-        if (cls.equals(ChatActivity.class.getName())) return chatUnread();
-        if (cls.equals(MailActivity.class.getName())) return mailUnread();
-        UpdateInfo u = Updates.pending(this);
+        if (!a.packageName().equals(getPackageName()) || !HomeStyle.prefs(this).getBoolean(HomeStyle.BADGES, true)) return 0;
+        if (cls.equals(ChatActivity.class.getName())) return chatCount;
+        if (cls.equals(MailActivity.class.getName())) return mailCount;
+        UpdateInfo u = pending;
         if (u == null) return 0;
         if (cls.equals(StoreActivity.class.getName())) return Math.max(1, u.apps.size());
         if (cls.equals(SettingsActivity.class.getName())) return u.storeOnly ? 0 : -1;
         return 0;
     }
 
-    /**
-     * Page 1 like the picture: two glass widgets at the top (weather, calendar), the music
-     * while something plays, then the apps from the top left; more pages to the right.
-     */
     private void buildPages() {
         int w = pager.getWidth(), h = pager.getHeight();
-        if (w == 0 || h == 0) return;
+        if (w == 0 || h == 0 || builtFor == w * 10000 + h) return;
         builtFor = w * 10000 + h;
         float d = getResources().getDisplayMetrics().density;
-        int cols = Greeting.columns((int) (w / d) - 8, 86, 4, 6);
-        int rows = DrawerOrder.rows(h / d, 104);
+        android.content.SharedPreferences prefs = HomeStyle.prefs(this);
+        boolean dense = prefs.getBoolean(HomeStyle.DENSE, false);
+        boolean labels = prefs.getBoolean(HomeStyle.LABELS, true);
+        boolean music = Music.get(this).current() != null;
+        HomeGrid grid = new HomeGrid((int) (w / d), (int) (h / d), dense, labels,
+                prefs.getBoolean(HomeStyle.WIDGETS, true), music, getResources().getConfiguration().fontScale);
         Set<String> installed = new HashSet<>();
         for (App a : apps) installed.add(a.key());
         List<App> home = new ArrayList<>();
         for (String k : KeyList.retain(Favorites.get(this), installed)) home.add(Apps.find(apps, k));
-        int cw = w / cols, ch = h / rows, keep = pager.page();
-        Set<Integer> taken = DrawerOrder.area(0, 0, 4, 2, cols);
-        boolean music = Music.get(this).current() != null;
-        if (music) taken.addAll(DrawerOrder.area(0, 2, 4, 1, cols));
-        int[] cells = DrawerOrder.fill(home.size(), rows, cols, taken);
+        int keep = pager.page();
         pager.removeAllViews();
-
         FrameLayout first = page();
-        int m = Ui.dp(this, 8);
-        widgetAt(first, HomeWidgets.weather(this, v -> startActivity(new Intent(this, WeatherActivity.class))), 0, 0, 2, 2, cw, ch, m);
-        widgetAt(first, HomeWidgets.calendar(this, nextEvent, calendarAllowed(), v -> openCalendar()), 2, 0, 2, 2, cw, ch, m);
-        if (music) widgetAt(first, HomeWidgets.music(this), 0, 2, 4, 1, cw, ch, m);
-        List<App> rest = new ArrayList<>();
-        for (int i = 0; i < home.size(); i++) {
-            if (cells[i] < 0) {
-                rest.add(home.get(i));
-                continue;
-            }
-            place(first, home.get(i), cells[i] % cols, cells[i] / cols, cw, ch);
+        int side = Math.max(Ui.dp(this, 22), (w - Ui.dp(this, 560)) / 2);
+        if (grid.header > 0) {
+            View header = HomeWidgets.header(this, nextEvent, calendarAllowed(), v -> openCalendar(),
+                    v -> startActivity(new Intent(this, WeatherActivity.class)),
+                    grid.header < 145 || getResources().getConfiguration().fontScale > 1.25f);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w - side * 2, Ui.dp(this, grid.header));
+            lp.leftMargin = side;
+            first.addView(header, lp);
         }
+        if (grid.player > 0) {
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w - side * 2, Ui.dp(this, grid.player - 10));
+            lp.leftMargin = side;
+            lp.topMargin = Ui.dp(this, grid.header + 4);
+            first.addView(HomeWidgets.music(this), lp);
+        }
+        int index = placeApps(first, grid, home, 0, w, h, labels);
         pager.addView(first);
-        int per = rows * cols;
-        for (int pg = 0; pg < DrawerOrder.pages(rest.size(), per) && !rest.isEmpty(); pg++) {
-            FrameLayout page = page();
-            List<App> on = DrawerOrder.page(rest, pg, per);
-            for (int i = 0; i < on.size(); i++) place(page, on.get(i), i % cols, i / cols, cw, ch);
-            pager.addView(page);
+        HomeGrid next = new HomeGrid((int) (w / d), (int) (h / d), dense, labels, false, false,
+                getResources().getConfiguration().fontScale);
+        while (index < home.size()) {
+            FrameLayout more = page();
+            index = placeApps(more, next, home, index, w, h, labels);
+            pager.addView(more);
         }
         pager.setPage(Math.min(keep, pager.pages() - 1), false);
         dots.set(pager.pages(), pager.page());
     }
 
-    private void widgetAt(FrameLayout page, View v, int col, int row, int wCells, int hCells, int cw, int ch, int m) {
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(wCells * cw - 2 * m, hCells * ch - 2 * m);
-        lp.leftMargin = col * cw + m;
-        lp.topMargin = row * ch + m;
-        page.addView(v, lp);
+    private int placeApps(FrameLayout page, HomeGrid grid, List<App> items, int start, int w, int h, boolean labels) {
+        int top = Ui.dp(this, grid.header + grid.player);
+        int side = Math.max(Ui.dp(this, 5), (w - grid.columns * Ui.dp(this, 120)) / 2);
+        int cw = (w - 2 * side) / grid.columns, ch = (h - top) / grid.rows;
+        int n = Math.min(grid.capacity(), items.size() - start);
+        for (int i = 0; i < n; i++) {
+            App app = items.get(start + i);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(cw, ch);
+            lp.leftMargin = side + i % grid.columns * cw;
+            lp.topMargin = top + i / grid.columns * ch;
+            View cell = appView(app, labels, badge(app));
+            page.addView(cell, lp);
+        }
+        return start + n;
     }
 
     // ------------------------------------------------------------ calendar widget
@@ -486,11 +500,19 @@ public class HomeActivity extends Activity {
     }
 
     private void loadCalendar() {
-        if (!calendarAllowed()) return;
+        if (!calendarAllowed()) {
+            if (nextEvent != null) {
+                nextEvent = null;
+                builtFor = 0;
+                buildPages();
+            }
+            return;
+        }
         worker.execute(() -> {
             HomeWidgets.Event e = HomeWidgets.nextEvent(getApplicationContext());
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
+                if (nextEvent == null && e == null) return;
                 nextEvent = e;
                 builtFor = 0;
                 buildPages();
@@ -508,24 +530,13 @@ public class HomeActivity extends Activity {
         return page;
     }
 
-    private void place(FrameLayout page, App a, int col, int row, int cw, int ch) {
-        FrameLayout box = new FrameLayout(this);
-        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cl.gravity = Gravity.CENTER;
-        box.addView(appView(a, true, badge(a)), cl);
-        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(cw, ch);
-        bl.leftMargin = col * cw;
-        bl.topMargin = row * ch;
-        page.addView(box, bl);
-    }
-
     private View appView(App a, boolean label, int badge) {
         LinearLayout cell = Ui.appCell(this, a, label, badge);
         cell.setOnClickListener(v -> Launch.app(this, a, v));
         cell.setOnLongClickListener(v -> {
             AppMenu.show(this, a, () -> {
                 shown = null;
-                loadApps();
+                refresh(false);
             });
             return true;
         });
@@ -542,13 +553,54 @@ public class HomeActivity extends Activity {
             camera != null ? camera : Apps.own(apps, CameraActivity.class),
             Apps.defaultFor(this, apps, new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:"))),
         };
-        for (App a : slots) {
-            if (a == null) {
-                dock.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));  // phone without this app
-                continue;
+        for (int i = 0; i < slots.length; i++) {
+            if (i == 2) {
+                ImageView drawer = icon(R.drawable.ic_apps, R.string.all_apps);
+                drawer.setPadding(Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6));
+                drawer.setOnClickListener(v -> openApps(false));
+                drawer.setOnLongClickListener(v -> {
+                    startActivity(new Intent(this, AppearanceActivity.class));
+                    return true;
+                });
+                dock.addView(drawer, new LinearLayout.LayoutParams(0, Ui.dp(this, 52), 1));
             }
-            dock.addView(appView(a, false, 0), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            int slot = i;
+            App custom = Apps.find(apps, HomeStyle.prefs(this).getString(HomeStyle.DOCK + i, ""));
+            App app = custom != null ? custom : slots[i];
+            View item;
+            if (app == null) {
+                item = icon(R.drawable.ic_plus, R.string.style_override);
+                item.setContentDescription(getString(R.string.style_slot, slot + 1));
+                item.setOnClickListener(v -> chooseDock(slot));
+            } else {
+                item = appView(app, false, 0);
+            }
+            item.setOnLongClickListener(v -> {
+                chooseDock(slot);
+                return true;
+            });
+            dock.addView(item, new LinearLayout.LayoutParams(0, Ui.dp(this, 56), 1));
         }
+    }
+
+    private void chooseDock(int slot) {
+        List<App> choices = apps;
+        String[] labels = new String[choices.size() + 1];
+        labels[0] = getString(R.string.style_default);
+        String key = HomeStyle.DOCK + slot;
+        String current = HomeStyle.prefs(this).getString(key, "");
+        int selected = 0;
+        for (int i = 0; i < choices.size(); i++) {
+            App app = choices.get(i);
+            labels[i + 1] = app.label;
+            if (app.key().equals(current)) selected = i + 1;
+        }
+        new android.app.AlertDialog.Builder(this).setTitle(R.string.style_override)
+                .setSingleChoiceItems(labels, selected, (dialog, position) -> {
+                    HomeStyle.prefs(this).edit().putString(key, position == 0 ? "" : choices.get(position - 1).key()).apply();
+                    buildDock();
+                    dialog.dismiss();
+                }).setNegativeButton(R.string.cancel, null).show();
     }
 
     // ------------------------------------------------------------ system

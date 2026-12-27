@@ -21,11 +21,7 @@ import android.widget.TextView;
 import java.util.Calendar;
 import java.util.Locale;
 
-/**
- * The glass widgets of the home screen (NovaOS 1.5 glass design): weather (tap: Nova Wetter),
- * calendar with the next appointment (tap: the phone's calendar), and the music while
- * something plays (with back, play/pause, next).
- */
+/** Clock, calendar, weather and media controls on the first home page. */
 final class HomeWidgets {
     static final class Event {
         final String title;
@@ -64,84 +60,84 @@ final class HomeWidgets {
         return Locale.getDefault().getLanguage().equals("de");
     }
 
-    // ------------------------------------------------------------ weather
-
-    static View weather(Activity a, View.OnClickListener click) {
-        LinearLayout card = card(a, 0x3D7BD9);
-        HomeWeather.Data wd = HomeWeather.cached(a);
-        if (wd != null) {
-            TextView place = Ui.text(a, wd.place.isEmpty() ? a.getString(R.string.weather_here) : wd.place, 15, Color.WHITE, true);
-            place.setSingleLine(true);
-            place.setEllipsize(TextUtils.TruncateAt.END);
-            card.addView(place);
-            TextView temp = Ui.text(a, Math.round(wd.temp) + "°", 40, Color.WHITE, false);
-            temp.setIncludeFontPadding(false);
-            card.addView(temp);
-            card.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1));
-            String sky = Weather.describe(wd.code, german());
-            if (!sky.isEmpty()) sky = Character.toUpperCase(sky.charAt(0)) + sky.substring(1);
-            TextView what = Ui.text(a, Weather.symbol(wd.code) + "  " + sky, 14, Color.WHITE, false);
-            what.setSingleLine(true);
-            what.setEllipsize(TextUtils.TruncateAt.END);
-            card.addView(what);
-            if (!Double.isNaN(wd.max) && !Double.isNaN(wd.min)) {
-                card.addView(Ui.text(a, a.getString(R.string.weather_hl, Math.round(wd.max), Math.round(wd.min)), 14, 0xE6FFFFFF, false));
-            }
-            card.setContentDescription(Weather.sentence(wd.place, new Weather.Now(wd.temp, wd.code, 0, wd.max, wd.min), german()));
-        } else {
-            card.addView(clock(a, 36));
-            card.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1));
-            card.addView(Ui.text(a, a.getString(R.string.home_weather_wait), 13, 0xCCFFFFFF, false));
-        }
-        card.setOnClickListener(click);
-        return card;
-    }
-
-    private static View clock(Activity a, float sp) {
-        LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
+    static View header(Activity a, Event event, boolean allowed, View.OnClickListener calendar, View.OnClickListener weather, boolean compact) {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout left = new LinearLayout(a);
+        left.setOrientation(LinearLayout.VERTICAL);
+        left.setGravity(Gravity.CENTER_VERTICAL);
+        left.setOnClickListener(calendar);
         TextClock clock = new TextClock(a);
         clock.setFormat12Hour("h:mm");
         clock.setFormat24Hour("HH:mm");
-        clock.setTextColor(Color.WHITE);
-        clock.setTextSize(sp);
         clock.setTypeface(Fonts.bold(a));
-        box.addView(clock);
+        clock.setTextColor(Color.WHITE);
+        clock.setLetterSpacing(-.06f);
+        clock.setIncludeFontPadding(false);
+        int size = compact ? 40 : Ui.widthDp(a) >= 380 ? 66 : 58;
+        clock.setTextSize(size);
+        clock.setSingleLine(true);
+        if (android.os.Build.VERSION.SDK_INT >= 26) clock.setAutoSizeTextTypeUniformWithConfiguration(
+                24, size, 1, android.util.TypedValue.COMPLEX_UNIT_DIP);
+        left.addView(clock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, size * 1.24f)));
+
         TextClock date = new TextClock(a);
-        String pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM");
+        String pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), compact ? "EEEdMMM" : "EEEEdMMM");
         date.setFormat12Hour(pattern);
         date.setFormat24Hour(pattern);
-        date.setTextColor(0xE6FFFFFF);
-        date.setTextSize(14);
+        date.setTextColor(0xFFF2F6FF);
+        date.setTextSize(15);
         date.setTypeface(Fonts.regular(a));
-        box.addView(date);
-        return box;
-    }
-
-    // ------------------------------------------------------------ calendar
-
-    static View calendar(Activity a, Event next, boolean allowed, View.OnClickListener click) {
-        LinearLayout card = card(a, 0xFFFFFF);
-        Calendar now = Calendar.getInstance();
-        String day = android.text.format.DateUtils.formatDateTime(a, now.getTimeInMillis(), android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY);
-        card.addView(Ui.text(a, day.toUpperCase(Locale.getDefault()), 13, 0xFFFF6B6B, true));
-        TextView date = Ui.text(a, String.valueOf(now.get(Calendar.DAY_OF_MONTH)), 40, Color.WHITE, false);
-        date.setIncludeFontPadding(false);
-        card.addView(date);
-        card.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1));
-        if (!allowed) {
-            card.addView(Ui.text(a, a.getString(R.string.cal_allow), 13, 0xE6FFFFFF, false));
-        } else if (next == null) {
-            card.addView(Ui.text(a, a.getString(R.string.cal_none), 14, 0xE6FFFFFF, false));
-        } else {
-            TextView t = Ui.text(a, next.title.isEmpty() ? a.getString(R.string.cal_untitled) : next.title, 14, Color.WHITE, true);
-            t.setMaxLines(2);
-            t.setEllipsize(TextUtils.TruncateAt.END);
-            card.addView(t);
-            card.addView(Ui.text(a, when(a, next), 13, 0xCCFFFFFF, false));
+        date.setSingleLine(true);
+        date.setEllipsize(TextUtils.TruncateAt.END);
+        left.addView(date);
+        if (allowed && event != null) {
+            String title = event.title.isEmpty() ? a.getString(R.string.cal_untitled) : event.title;
+            TextView next = Ui.text(a, when(a, event) + "  ·  " + title, 13, HomeStyle.accent(a), true);
+            next.setSingleLine(true);
+            next.setEllipsize(TextUtils.TruncateAt.END);
+            next.setPadding(0, Ui.dp(a, 4), 0, 0);
+            left.addView(next);
         }
-        card.setOnClickListener(click);
-        return card;
+        row.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.6f));
+
+        HomeWeather.Data wd = HomeWeather.cached(a);
+        LinearLayout right = new LinearLayout(a);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.setGravity(Gravity.CENTER);
+        right.setBackground(HomeStyle.surface(a, false, 26));
+        right.setOnClickListener(weather);
+        int pad = Ui.dp(a, 6);
+        right.setPadding(pad, pad, pad, pad);
+        if (wd != null) {
+            TextView temp = Ui.text(a, Weather.symbol(wd.code) + " " + Math.round(wd.temp) + "°", compact ? 20 : 24, Color.WHITE, true);
+            temp.setIncludeFontPadding(false);
+            right.addView(temp);
+            TextView place = Ui.text(a, wd.place.isEmpty() ? a.getString(R.string.weather_here) : wd.place, 14, Color.WHITE, true);
+            place.setSingleLine(true);
+            place.setEllipsize(TextUtils.TruncateAt.END);
+            right.addView(place);
+            if (!compact && !Double.isNaN(wd.max) && !Double.isNaN(wd.min)) {
+                right.addView(Ui.text(a, a.getString(R.string.home_weather_range, Math.round(wd.max), Math.round(wd.min)), 12, 0xDDE6EEFF, false));
+            }
+            right.setContentDescription(Weather.sentence(wd.place, new Weather.Now(wd.temp, wd.code, 0, wd.max, wd.min), german()));
+        } else {
+            android.widget.ImageView sky = new android.widget.ImageView(a);
+            sky.setImageResource(R.drawable.ic_weather_home);
+            right.addView(sky, new LinearLayout.LayoutParams(Ui.dp(a, 60), Ui.dp(a, compact ? 32 : 46)));
+            right.addView(Ui.text(a, a.getString(R.string.style_weather), 14, Color.WHITE, true));
+            if (!compact) right.addView(Ui.text(a, a.getString(R.string.weather_pick), 12, HomeStyle.accent(a), false));
+        }
+        for (int i = 0; i < right.getChildCount(); i++) {
+            if (right.getChildAt(i) instanceof TextView) {
+                TextView text = (TextView) right.getChildAt(i);
+                text.setGravity(Gravity.CENTER);
+                text.setSingleLine(true);
+                text.setEllipsize(TextUtils.TruncateAt.END);
+            }
+        }
+        row.addView(right, new LinearLayout.LayoutParams(0, Ui.dp(a, compact ? 82 : 114), 1f));
+        return row;
     }
 
     /** "18:30", "Ganztägig", "Morgen, 09:00", "Montag, 09:00". */
@@ -149,10 +145,14 @@ final class HomeWidgets {
         Calendar b = Calendar.getInstance(), today = Calendar.getInstance();
         b.setTimeInMillis(e.begin);
         String time = e.allDay ? c.getString(R.string.cal_allday) : DateFormat.getTimeFormat(c).format(new java.util.Date(e.begin));
-        int days = (b.get(Calendar.YEAR) - today.get(Calendar.YEAR)) * 366 + b.get(Calendar.DAY_OF_YEAR) - today.get(Calendar.DAY_OF_YEAR);
-        if (days <= 0) return time;
-        if (days == 1) return c.getString(R.string.cal_tomorrow, time);
+        if (b.before(today) || sameDay(b, today)) return time;
+        today.add(Calendar.DAY_OF_YEAR, 1);
+        if (sameDay(b, today)) return c.getString(R.string.cal_tomorrow, time);
         return android.text.format.DateUtils.formatDateTime(c, e.begin, android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY) + ", " + time;
+    }
+
+    private static boolean sameDay(Calendar a, Calendar b) {
+        return a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR);
     }
 
     /** The next appointment of the phone's calendars (today, tomorrow); null without one or without permission. */

@@ -6,7 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -32,22 +32,21 @@ import android.widget.TextView;
 import org.novaos.tv.AppFilter;
 import org.novaos.tv.KeyList;
 
-import java.text.Collator;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.Executors;
 
-/**
- * All apps, like the app screen of Samsung phones: pages side by side (swipe left/right),
- * dots below, "Suchen" at the bottom, ⋮ at the top. The order is the user's own - new apps
- * at the end - or alphabetical (⋮ → Sortieren). Swipe down closes it; hold an app for options.
- */
+/** Swipeable app library with search scoped to the current tab. */
 public class AppsActivity extends Activity {
     static final String EXTRA_SEARCH = "search";
     private static final String PREFS = "novaos_mobile", ORDER = "drawer_order", SORT = "drawer_sort";
 
+    private final TextView[] tabs = new TextView[3];
+    private int tab;
+    private List<App> visible = new ArrayList<>();
+    private ImageButton mic;
+    private HomeGrid grid;
     private Pager pager;
     private Pager.Dots dots;
     private GridView results;
@@ -87,13 +86,7 @@ public class AppsActivity extends Activity {
         super.onCreate(state);
         Ui.edgeToEdge(this);
         FrameLayout root = new FrameLayout(this);
-        ImageView wall = new ImageView(this);
-        wall.setImageResource(R.drawable.wallpaper_portrait);
-        wall.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        root.addView(wall, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        View dim = new View(this);
-        dim.setBackgroundColor(0xD614141A);
-        root.addView(dim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(new OrbitBackground(this, 172));
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -104,8 +97,24 @@ public class AppsActivity extends Activity {
             return insets.consumeSystemWindowInsets();
         });
 
-        // ⋮ at the top right
-        FrameLayout top = new FrameLayout(this);
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 4), 0);
+        int[] names = {R.string.all_apps, R.string.style_nova, R.string.favorites};
+        for (int i = 0; i < tabs.length; i++) {
+            int index = i;
+            TextView t = Ui.text(this, getString(names[i]), 13, Color.WHITE, true);
+            t.setGravity(Gravity.CENTER);
+            t.setMaxLines(2);
+            t.setFocusable(true);
+            t.setOnClickListener(v -> {
+                tab = index;
+                pager.setPage(0, false);
+                scope();
+            });
+            top.addView(t, new LinearLayout.LayoutParams(0, Ui.dp(this, 48), 1));
+            tabs[i] = t;
+        }
         ImageButton more = new ImageButton(this);
         more.setImageResource(R.drawable.ic_more);
         more.setBackground(null);
@@ -114,16 +123,16 @@ public class AppsActivity extends Activity {
         more.setPadding(p, p, p, p);
         more.setContentDescription(getString(R.string.more_options));
         more.setOnClickListener(this::menu);
-        FrameLayout.LayoutParams ml = new FrameLayout.LayoutParams(Ui.dp(this, 50), Ui.dp(this, 50));
-        ml.gravity = Gravity.END;
-        ml.rightMargin = Ui.dp(this, 8);
-        top.addView(more, ml);
+        top.addView(more, new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
         col.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 58)));
 
         // the pages, or the search results in their place
         FrameLayout middle = new FrameLayout(this);
         pager = new Pager(this);
-        pager.setListener(page -> dots.set(pager.pages(), page));
+        pager.setListener(page -> {
+            dots.set(pager.pages(), page);
+            populate(page);
+        });
         middle.addView(pager, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         results = new GridView(this);
         results.setNumColumns(GridView.AUTO_FIT);
@@ -137,7 +146,7 @@ public class AppsActivity extends Activity {
         middle.addView(results, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         none = Ui.text(this, getString(R.string.no_results), 15, 0xB3FFFFFF, false);
         none.setGravity(Gravity.CENTER_HORIZONTAL);
-        none.setPadding(0, Ui.dp(this, 40), 0, 0);
+        none.setPadding(Ui.dp(this, 24), Ui.dp(this, 40), Ui.dp(this, 24), 0);
         none.setVisibility(View.GONE);
         middle.addView(none, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         col.addView(middle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
@@ -152,10 +161,7 @@ public class AppsActivity extends Activity {
         // "Suchen" at the bottom, with the microphone (Nova)
         LinearLayout search = new LinearLayout(this);
         search.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable sb = new GradientDrawable();
-        sb.setColor(0xF0000000);
-        sb.setCornerRadius(Ui.dp(this, 28));
-        search.setBackground(sb);
+        search.setBackground(HomeStyle.surface(this, false, 28));
         search.setPadding(Ui.dp(this, 20), 0, Ui.dp(this, 6), 0);
         ImageView lens = new ImageView(this);
         lens.setImageResource(R.drawable.ic_search);
@@ -172,14 +178,17 @@ public class AppsActivity extends Activity {
         LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
         ql.leftMargin = Ui.dp(this, 12);
         search.addView(query, ql);
-        ImageButton mic = new ImageButton(this);
+        mic = new ImageButton(this);
         mic.setImageResource(R.drawable.ic_mic);
         mic.setBackground(null);
         mic.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int mp = Ui.dp(this, 12);
         mic.setPadding(mp, mp, mp, mp);
         mic.setContentDescription(getString(R.string.nova_listen));
-        mic.setOnClickListener(v -> startActivity(new Intent(this, NovaActivity.class).putExtra(NovaActivity.EXTRA_LISTEN, true)));
+        mic.setOnClickListener(v -> {
+            if (query.length() > 0) query.setText("");
+            else startActivity(new Intent(this, NovaActivity.class).putExtra(NovaActivity.EXTRA_LISTEN, true));
+        });
         search.addView(mic, new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 56));
         int side = Math.max(Ui.dp(this, 24), (getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 420)) / 2);
@@ -217,7 +226,11 @@ public class AppsActivity extends Activity {
             }
         });
 
-        all = Apps.cached();
+        if (state != null) {
+            tab = state.getInt("tab", 0);
+            query.setText(state.getString("query", ""));
+        }
+        scope();
         load();
         if (getIntent().getBooleanExtra(EXTRA_SEARCH, false)) {
             query.requestFocus();
@@ -229,7 +242,13 @@ public class AppsActivity extends Activity {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
-        if (gestures.onTouchEvent(ev)) return true;
+        if (gestures.onTouchEvent(ev)) {
+            MotionEvent cancel = MotionEvent.obtain(ev);
+            cancel.setAction(MotionEvent.ACTION_CANCEL);
+            super.dispatchTouchEvent(cancel);
+            cancel.recycle();
+            return true;
+        }
         return super.dispatchTouchEvent(ev);
     }
 
@@ -249,6 +268,12 @@ public class AppsActivity extends Activity {
         super.onPause();
     }
 
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt("tab", tab);
+        out.putString("query", query.getText().toString());
+    }
+
     private SharedPreferences prefs() {
         return getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
@@ -259,7 +284,7 @@ public class AppsActivity extends Activity {
 
     /** The apps (and when each was installed: new apps come at the end) - off the main thread. */
     private void load() {
-        Executors.newSingleThreadExecutor().execute(() -> {
+        new Thread(() -> {
             List<App> list = Apps.load(getApplicationContext());
             PackageManager pm = getPackageManager();
             Map<String, Long> times = new HashMap<>();
@@ -280,7 +305,7 @@ public class AppsActivity extends Activity {
                 installed.putAll(times);
                 arrange();
             });
-        });
+        }, "Nova app library").start();
     }
 
     /** The order of the pages: the own one (new apps at the end) or A-Z. */
@@ -298,14 +323,26 @@ public class AppsActivity extends Activity {
         ordered = new ArrayList<>();
         if (alphabetical()) {
             ordered.addAll(all);
-            Collator collator = Collator.getInstance();
-            collator.setStrength(Collator.PRIMARY);
-            ordered.sort((a, b) -> collator.compare(a.label, b.label));
         } else {
             for (String k : order) ordered.add(byKey.get(k));
         }
+        scope();
+    }
+
+    private void scope() {
+        for (int i = 0; i < tabs.length; i++) {
+            boolean active = i == tab;
+            tabs[i].setSelected(active);
+            tabs[i].setBackground(active ? HomeStyle.surface(this, true, 24) : null);
+            tabs[i].setTextColor(active ? 0xFF0D1527 : 0xFFE2E9FD);
+        }
+        java.util.Set<String> favorites = new java.util.HashSet<>(Favorites.get(this));
+        visible = new ArrayList<>();
+        for (App app : ordered) {
+            if (tab == 0 || (tab == 1 && getPackageName().equals(app.packageName()))
+                    || (tab == 2 && favorites.contains(app.key()))) visible.add(app);
+        }
         builtFor = 0;
-        buildPages();
         filter();
     }
 
@@ -317,19 +354,38 @@ public class AppsActivity extends Activity {
     /** Pages of rows × columns, as many rows as fit. */
     private void buildPages() {
         int w = pager.getWidth(), h = pager.getHeight();
-        if (w == 0 || h == 0) return;
+        if (w == 0 || h == 0 || builtFor == w * 10000 + h || !query.getText().toString().trim().isEmpty()) return;
         builtFor = w * 10000 + h;
         float density = getResources().getDisplayMetrics().density;
-        int cols = Greeting.columns((int) (w / density) - 16, 86, 4, 7);
-        int rows = DrawerOrder.rows(h / density, 104);
-        int per = rows * cols, keep = pager.page();
+        grid = new HomeGrid((int) (w / density), (int) (h / density),
+                HomeStyle.prefs(this).getBoolean(HomeStyle.DENSE, false), true, false, false,
+                getResources().getConfiguration().fontScale);
+        int keep = pager.page();
         pager.removeAllViews();
-        int pages = DrawerOrder.pages(ordered.size(), per);
+        int pages = DrawerOrder.pages(visible.size(), grid.capacity());
         for (int pg = 0; pg < pages; pg++) {
-            List<App> on = DrawerOrder.page(ordered, pg, per);
             LinearLayout page = new LinearLayout(this);
             page.setOrientation(LinearLayout.VERTICAL);
             page.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
+            pager.addView(page);
+        }
+        pager.setPage(Math.min(keep, pages - 1), false);
+        populate(pager.page());
+        dots.set(pager.pages(), pager.page());
+    }
+
+    /** Keep icon views for the current page and its neighbours only. */
+    private void populate(int current) {
+        if (grid == null) return;
+        int cols = grid.columns, rows = grid.rows;
+        for (int pg = 0; pg < pager.pages(); pg++) {
+            LinearLayout page = (LinearLayout) pager.getChildAt(pg);
+            if (Math.abs(current - pg) > 1) {
+                if (page.getChildCount() != 0) page.removeAllViews();
+                continue;
+            }
+            if (page.getChildCount() > 0) continue;
+            List<App> on = DrawerOrder.page(visible, pg, grid.capacity());
             for (int r = 0; r < rows; r++) {
                 LinearLayout row = new LinearLayout(this);
                 row.setGravity(Gravity.CENTER_VERTICAL);
@@ -340,10 +396,7 @@ public class AppsActivity extends Activity {
                 }
                 page.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
             }
-            pager.addView(page);
         }
-        pager.setPage(Math.min(keep, pages - 1), false);
-        dots.set(pager.pages(), pager.page());
     }
 
     private View cell(App a) {
@@ -355,13 +408,13 @@ public class AppsActivity extends Activity {
         cell.setOnLongClickListener(v -> {
             List<String> labels = new ArrayList<>();
             List<Runnable> actions = new ArrayList<>();
-            if (!alphabetical() && query.length() == 0) {
+            if (tab == 0 && !alphabetical() && query.length() == 0) {
                 labels.add(getString(R.string.drawer_forward));
                 actions.add(() -> moveApp(a, -1));
                 labels.add(getString(R.string.drawer_back));
                 actions.add(() -> moveApp(a, 1));
             }
-            AppMenu.show(this, a, () -> { }, labels, actions);
+            AppMenu.show(this, a, this::scope, labels, actions);
             return true;
         });
         return cell;
@@ -378,12 +431,16 @@ public class AppsActivity extends Activity {
     private void filter() {
         String q = query.getText().toString();
         boolean searching = !q.trim().isEmpty();
-        found = searching ? AppFilter.filter(all, a -> a.label, q) : new ArrayList<>();
+        mic.setImageResource(query.length() > 0 ? R.drawable.ic_close : R.drawable.ic_mic);
+        mic.setContentDescription(getString(query.length() > 0 ? R.string.search_clear : R.string.nova_listen));
+        if (!searching) buildPages();
+        found = searching ? AppFilter.filter(visible, a -> a.label, q) : new ArrayList<>();
         adapter.notifyDataSetChanged();
         results.setVisibility(searching ? View.VISIBLE : View.GONE);
         pager.setVisibility(searching ? View.INVISIBLE : View.VISIBLE);
         dots.setVisibility(searching || pager.pages() < 2 ? View.INVISIBLE : View.VISIBLE);
-        none.setVisibility(searching && found.isEmpty() ? View.VISIBLE : View.GONE);
+        none.setText(searching ? R.string.no_results : R.string.style_empty);
+        none.setVisibility((searching ? found.isEmpty() : tab == 2 && visible.isEmpty()) ? View.VISIBLE : View.GONE);
     }
 
     /** ⋮: sort, NovaOS settings, Nova Store. */
@@ -392,6 +449,7 @@ public class AppsActivity extends Activity {
         m.getMenu().add(0, 1, 0, R.string.drawer_sort);
         m.getMenu().add(0, 2, 1, R.string.app_store);
         m.getMenu().add(0, 3, 2, R.string.settings_title);
+        m.getMenu().add(0, 4, 3, R.string.style_title);
         m.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == 1) {
                 String[] choices = {getString(R.string.drawer_sort_custom), getString(R.string.drawer_sort_az)};
@@ -404,6 +462,9 @@ public class AppsActivity extends Activity {
                         }).show();
             } else if (item.getItemId() == 2) {
                 startActivity(new Intent(this, StoreActivity.class));
+            } else if (item.getItemId() == 4) {
+                startActivity(new Intent(this, AppearanceActivity.class));
+                finish();
             } else {
                 startActivity(new Intent(this, SettingsActivity.class));
             }

@@ -15,26 +15,27 @@ final class NotesDb extends SQLiteOpenHelper {
         long id;
         String title = "", text = "";
         long changed;
+        boolean pinned;
     }
 
     NotesDb(Context c) {
-        super(c, "notes.db", null, 1);
+        super(c, "notes.db", null, 2);
     }
 
     @Override
     public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE notes (_id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL DEFAULT '', "
-                + "text TEXT NOT NULL DEFAULT '', changed INTEGER NOT NULL)");
+                + "text TEXT NOT NULL DEFAULT '', changed INTEGER NOT NULL, pinned INTEGER NOT NULL DEFAULT 0)");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldV, int newV) {
-        // version 1 only
+        if (oldV < 2) db.execSQL("ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0");
     }
 
     List<Note> all() {
         List<Note> out = new ArrayList<>();
-        try (Cursor c = getReadableDatabase().query("notes", null, null, null, null, null, "changed DESC")) {
+        try (Cursor c = getReadableDatabase().query("notes", null, null, null, null, null, "pinned DESC, changed DESC, _id DESC")) {
             while (c.moveToNext()) out.add(read(c));
         }
         return out;
@@ -51,7 +52,7 @@ final class NotesDb extends SQLiteOpenHelper {
     long save(Note n) {
         if (n.title.trim().isEmpty() && n.text.trim().isEmpty()) {
             if (n.id > 0) delete(n.id);
-            return 0;
+            return n.id = 0;
         }
         ContentValues v = new ContentValues();
         v.put("title", n.title);
@@ -64,6 +65,12 @@ final class NotesDb extends SQLiteOpenHelper {
         return n.id = getWritableDatabase().insert("notes", null, v);
     }
 
+    void pin(long id, boolean pinned) {
+        ContentValues v = new ContentValues();
+        v.put("pinned", pinned);
+        getWritableDatabase().update("notes", v, "_id=?", new String[] {String.valueOf(id)});
+    }
+
     void delete(long id) {
         getWritableDatabase().delete("notes", "_id=?", new String[] {String.valueOf(id)});
     }
@@ -74,6 +81,7 @@ final class NotesDb extends SQLiteOpenHelper {
         n.title = c.getString(c.getColumnIndexOrThrow("title"));
         n.text = c.getString(c.getColumnIndexOrThrow("text"));
         n.changed = c.getLong(c.getColumnIndexOrThrow("changed"));
+        n.pinned = c.getInt(c.getColumnIndexOrThrow("pinned")) != 0;
         return n;
     }
 }

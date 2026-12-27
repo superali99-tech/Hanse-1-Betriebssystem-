@@ -1,6 +1,9 @@
 # Earlier versions for "Update-Verlauf" in the software update (newest first). The current
 # version is in whatsnew.txt; on a release its lines move here. "== title" starts a version,
 # then "German|English" per line. A big update: "== NovaOS 1.5 (0.1.1.75) · date" (name, then the build).
+== NovaOS 0.1.1.91 · 27.11.2026
+{store} Neu im Nova Store: Claude und ChatGPT – die offiziellen Apps aus dem Play Store (WhatsApp ist schon dabei)|New in Nova Store: Claude and ChatGPT – the official apps from the Play Store (WhatsApp is already there)
+
 == NovaOS 0.1.1.82 · 26.11.2026
 {gallery} Fotos und Videos zoomen: zwei Finger, Doppeltippen, im Zoom verschieben|Zoom photos and videos: two fingers, double tap, move while zoomed
 {gallery} Fotos bearbeiten: zuschneiden, drehen, spiegeln, Helligkeit, Kontrast, Sättigung, Wärme und Filter – als Kopie|Edit photos: crop, rotate, mirror, brightness, contrast, saturation, warmth and filters – as a copy

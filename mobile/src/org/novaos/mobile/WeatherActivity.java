@@ -1,6 +1,7 @@
 package org.novaos.mobile;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
@@ -11,6 +12,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
@@ -18,12 +20,12 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
-import java.util.List;
 import java.util.Locale;
 
 /**
- * Nova Wetter (NovaOS 1.5): the weather where the phone is - a sky in the colours of the
+ * Nova Wetter: the weather for the chosen city or the location of the phone - a sky in the colours of the
  * weather, the temperature big, then glass cards with the next 24 hours and 7 days. Open-Meteo
  * (no key, no account); the last answer is kept for when there is no connection.
  */
@@ -31,6 +33,7 @@ public class WeatherActivity extends Activity {
     private final boolean german = Locale.getDefault().getLanguage().equals("de");
     private LinearLayout page;
     private FrameLayout root;
+    private int request;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -54,11 +57,22 @@ public class WeatherActivity extends Activity {
         back.setOnClickListener(v -> finish());
         FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46));
         root.addView(back, bl);
+        TextView pick = Ui.text(this, getString(R.string.weather_pick), 14, Color.WHITE, true);
+        pick.setGravity(Gravity.CENTER);
+        pick.setBackgroundResource(R.drawable.pill_bg);
+        pick.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0);
+        pick.setOnClickListener(v -> chooseCity());
+        pick.setFocusable(true);
+        FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                Ui.dp(this, 46), Gravity.TOP | Gravity.END);
+        root.addView(pick, pl);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             int top = insets.getSystemWindowInsetTop();
             bl.setMargins(insets.getSystemWindowInsetLeft() + Ui.dp(this, 14), top + Ui.dp(this, 8), 0, 0);
             back.setLayoutParams(bl);
-            page.setPadding(insets.getSystemWindowInsetLeft() + Ui.dp(this, 16), top + Ui.dp(this, 56),
+            pl.setMargins(0, top + Ui.dp(this, 8), insets.getSystemWindowInsetRight() + Ui.dp(this, 14), 0);
+            pick.setLayoutParams(pl);
+            page.setPadding(insets.getSystemWindowInsetLeft() + Ui.dp(this, 16), top + Ui.dp(this, 68),
                     insets.getSystemWindowInsetRight() + Ui.dp(this, 16), insets.getSystemWindowInsetBottom() + Ui.dp(this, 24));
             return insets.consumeSystemWindowInsets();
         });
@@ -67,54 +81,72 @@ public class WeatherActivity extends Activity {
         Weather.Forecast f = Weather.forecast(cached);
         if (f != null) show(f, prefs().getString("place", ""), prefs().getLong("time", 0));
         else showMessage(getString(R.string.weather_loading));
-        load();
+        load(HomeWeather.city(this), false);
     }
 
     private SharedPreferences prefs() {
         return getSharedPreferences("weather_detail", Context.MODE_PRIVATE);
     }
 
-    /** Where the phone is (or the city Nova was asked about), then the forecast. */
-    private void load() {
+    private void chooseCity() {
+        EditText city = new EditText(this);
+        city.setSingleLine(true);
+        city.setHint(R.string.weather_city);
+        city.setText(HomeWeather.city(this));
+        city.selectAll();
+        FrameLayout box = new FrameLayout(this);
+        box.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), 0);
+        box.addView(city);
+        new AlertDialog.Builder(this).setTitle(R.string.weather_pick).setView(box)
+                .setPositiveButton(R.string.ok, (dialog, which) -> {
+                    String name = city.getText().toString().trim();
+                    if (!name.isEmpty()) load(name, true);
+                })
+                .setNeutralButton(R.string.style_default, (dialog, which) -> {
+                    if (!HomeWeather.city(this).isEmpty()) {
+                        HomeWeather.useAutomatic(this);
+                        prefs().edit().clear().apply();
+                    }
+                    load("", true);
+                })
+                .setNegativeButton(R.string.cancel, null).show();
+    }
+
+    private void load(String city, boolean changed) {
+        int id = ++request;
+        if (changed) showMessage(getString(R.string.weather_loading));
         new Thread(() -> {
             String json = null, place = "";
             try {
-                double lat, lon;
-                Fixes.Fix fix = Where.best(this);
-                if (fix != null) {
-                    lat = fix.lat;
-                    lon = fix.lon;
-                    try {
-                        List<Places.Place> found = Places.parse(Download.text(Places.reverseUrl(new Geo.Point(lat, lon), german)));
-                        if (!found.isEmpty()) place = HomeWeather.town(found.get(0));
-                    } catch (Exception ignored) {
-                        // no name - the weather still counts
-                    }
-                } else {
-                    String city = getSharedPreferences("nova", MODE_PRIVATE).getString("city", "");
-                    Weather.Place pl = city.isEmpty() ? null : Weather.place(Download.text(Weather.geocodeUrl(city, german)));
-                    if (pl == null) throw new IllegalStateException("no place");
-                    lat = pl.lat;
-                    lon = pl.lon;
-                    place = pl.name;
+                Weather.Place p = HomeWeather.resolve(getApplicationContext(), city, german);
+                if (p != null) {
+                    place = p.name;
+                    json = Download.text(Weather.detailUrl(p.lat, p.lon));
                 }
-                json = Download.text(Weather.detailUrl(lat, lon));
             } catch (Exception ignored) {
-                // offline or no place: the kept answer stays
+                // Keep the last working location when a lookup fails.
             }
             String j = json, pl = place;
+            Weather.Forecast f = Weather.forecast(j);
             runOnUiThread(() -> {
-                if (isDestroyed()) return;
-                Weather.Forecast f = Weather.forecast(j);
+                if (isDestroyed() || isFinishing() || request != id) return;
                 if (f != null) {
                     long now = System.currentTimeMillis();
+                    HomeWeather.remember(this, city, pl, f.now);
                     prefs().edit().putString("json", j).putString("place", pl).putLong("time", now).apply();
                     show(f, pl, now);
-                } else if (Weather.forecast(prefs().getString("json", "")) == null) {
-                    showMessage(getString(Where.best(this) == null ? R.string.weather_no_place : R.string.weather_failed));
+                } else {
+                    int error = changed && !city.isEmpty() ? R.string.weather_unknown
+                            : city.isEmpty() && Where.best(this) == null ? R.string.weather_no_place : R.string.weather_failed;
+                    Weather.Forecast last = Weather.forecast(prefs().getString("json", ""));
+                    if (last == null) showMessage(getString(error));
+                    else if (changed) {
+                        show(last, prefs().getString("place", ""), prefs().getLong("time", 0));
+                        Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+                    }
                 }
             });
-        }).start();
+        }, "Nova weather").start();
     }
 
     private void showMessage(String text) {

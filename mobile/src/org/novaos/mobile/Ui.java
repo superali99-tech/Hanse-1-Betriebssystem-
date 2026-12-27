@@ -129,14 +129,20 @@ final class Ui {
     static LinearLayout appCell(Context c, App app, boolean withLabel, int badge) {
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER_HORIZONTAL);
-        int pad = dp(c, 6);
-        col.setPadding(pad, pad, pad, pad);
+        col.setGravity(Gravity.CENTER);
+        boolean dense = HomeStyle.prefs(c).getBoolean(HomeStyle.DENSE, false);
+        col.setPadding(dp(c, 2), dp(c, 2), dp(c, 2), dp(c, 2));
         col.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), null, roundMask(dp(c, 16))));
         ImageView iv = new ImageView(c);
         iv.setImageDrawable(copy(c, app.icon));
         iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int s = c.getResources().getDimensionPixelSize(R.dimen.icon);
+        int s = dp(c, withLabel && !dense ? 53 : 46);
+        iv.setClipToOutline(true);
+        iv.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), view.getWidth() * .28f);
+            }
+        });
         if (badge == 0) {
             col.addView(iv, new LinearLayout.LayoutParams(s, s));
         } else {
@@ -157,11 +163,19 @@ final class Ui {
             FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, size);
             bl.gravity = Gravity.TOP | Gravity.END;
             box.addView(b, bl);
-            col.addView(box, new LinearLayout.LayoutParams(s + dp(c, 12), s + dp(c, 6)));
+            col.addView(box, new LinearLayout.LayoutParams(s + dp(c, 8), s));
             col.setContentDescription(app.label + (badge > 0 ? " (" + badge + ")" : ""));
         }
         if (withLabel) {
-            TextView t = text(c, app.label, 12.5f, Color.WHITE, false);
+            String name = app.label;
+            if (c instanceof HomeActivity && c.getPackageName().equals(app.packageName())) {
+                if (app.component.getClassName().equals(SettingsActivity.class.getName())) {
+                    name = c.getString(R.string.qs_settings);
+                } else if (dense && name.startsWith("Nova ")) {
+                    name = name.substring(5);
+                }
+            }
+            TextView t = text(c, name, dense ? 11.5f : 12.5f, Color.WHITE, false);
             t.setSingleLine(true);
             t.setEllipsize(TextUtils.TruncateAt.END);
             t.setGravity(Gravity.CENTER);

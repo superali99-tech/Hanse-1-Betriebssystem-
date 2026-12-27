@@ -2,7 +2,7 @@
 <resources>
     <!-- glass design update: Nova Wetter, calendar and music widgets -->
     <string name="weather_loading">Loading the weather …</string>
-    <string name="weather_no_place">For the weather Nova needs your location – or ask Nova once: \"What is the weather in Mölln?\"</string>
+    <string name="weather_no_place">Tap “Choose city” to see your local forecast. No location permission is needed.</string>
     <string name="weather_failed">The weather cannot be reached right now. Please try again later.</string>
     <string name="weather_here">Here</string>
     <string name="weather_hl">H: %1$d°  L: %2$d°</string>

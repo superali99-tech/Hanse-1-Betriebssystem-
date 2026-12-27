@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="style_title">Startbildschirm gestalten</string>
+    <string name="style_summary">Hintergrund, App-Raster, Widgets und Dock</string>
+    <string name="style_orbit">Orbit</string>
+    <string name="style_dusk">Abendrot</string>
+    <string name="style_tide">Lagune</string>
+    <string name="style_wallpaper">Hintergrund</string>
+    <string name="style_grid">Darstellung</string>
+    <string name="style_dense">Kompaktes App-Raster</string>
+    <string name="style_labels">App-Namen auf dem Startbildschirm</string>
+    <string name="style_badges">Benachrichtigungspunkte und Zahlen</string>
+    <string name="style_widgets">Uhr, Wetter und Kalender</string>
+    <string name="style_dock">Dock</string>
+    <string name="style_dock_hint">Halte eine App im Dock gedrückt, um sie auszutauschen.</string>
+    <string name="style_default">Automatisch</string>
+    <string name="style_slot">Dock-Platz %1$d</string>
+    <string name="style_override">App im Dock ändern</string>
+    <string name="style_reset">Dock zurücksetzen</string>
+    <string name="style_confirm">Alle Apps vom Startbildschirm entfernen? Das Dock bleibt erhalten.</string>
+    <string name="style_weather">Wetter</string>
+    <string name="style_empty">Halte eine App unter „Alle Apps“ gedrückt und füge sie zum Startbildschirm hinzu.</string>
+    <string name="style_page">Seite %1$d von %2$d</string>
+    <string name="style_nova">Nova-Apps</string>
+    <string name="weather_pick">Ort wählen</string>
+    <string name="weather_city">Stadt oder Ort</string>
+    <string name="weather_unknown">Ort nicht gefunden oder keine Verbindung.</string>
+    <string name="notes_pin">Oben anheften</string>
+    <string name="notes_unpin">Nicht mehr anheften</string>
+    <string name="notes_pinned">Angeheftet</string>
+    <string name="files_filter">In diesem Ordner suchen</string>
+    <string name="files_sort_name">Name</string>
+    <string name="files_sort_recent">Neueste zuerst</string>
+    <string name="files_sort_size">Größte zuerst</string>
+    <string name="filter_empty">Keine Treffer</string>
+    <string name="files_more">Weitere anzeigen</string>
+</resources>

@@ -44,9 +44,9 @@ final class DrawerOrder {
         return new ArrayList<>(all.subList(from, to));
     }
 
-    /** How many rows of icons fit (between 3 and 7). */
+    /** How many rows of icons fit (between 1 and 7). */
     static int rows(float heightDp, float cellDp) {
-        return Math.max(3, Math.min(7, (int) (heightDp / cellDp)));
+        return Math.max(1, Math.min(7, (int) (heightDp / cellDp)));
     }
 
     /**

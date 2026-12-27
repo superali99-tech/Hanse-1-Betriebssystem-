@@ -184,6 +184,7 @@
             android:theme="@style/Theme.NovaMobile.Player" />
 
         <!-- NovaOS's own apps: in the app overview and as icons in any home screen -->
+        <activity android:name=".AppearanceActivity" android:exported="false" />
         <activity
             android:name=".SettingsActivity"
             android:exported="true"

@@ -4,7 +4,7 @@
 # Triggers:
 #   * every change of NovaOS Mobile on the default branch
 #   * manually: Actions -> "Build NovaOS Mobile app" -> "Run workflow"
-#   * pushing a tag "mobile-v*" (e.g. mobile-v0.1.1)
+#   * pushing a tag "mobile-v*" (e.g. mobile-v2.0)
 #
 # Software update (no GitHub Pages needed): the APK and update.properties go to
 #   * the GitHub release "mobile-update" (always the newest version; phones read it without a
@@ -77,19 +77,21 @@ jobs:
       - name: Release notes
         run: |
           . ./VERSION.sh
-          VERSION_NAME=$(sed -n 's/^versionName=//p' build/mobile/update.properties)
+          BUILD=$(sed -n 's/^versionName=//p' build/mobile/update.properties)
+          RELEASE=$(sed -n 's/^release=//p' build/mobile/update.properties)
+          VERSION_NAME=${RELEASE:-$BUILD}
           APK=build/mobile/novaos-mobile-${NOVAOS_VERSION}.apk
           SHA=$(cut -d' ' -f1 "$APK.sha256")
           CERT=$(keytool -printcert -jarfile "$APK" | sed -n 's/.*SHA256: //p' | head -n1)
           LINK="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/mobile-update/novaos-mobile.apk"
-          NEWS=$(grep -v '^#' mobile/res/raw/whatsnew.txt | sed -n 's/^\([^|]*\)|.*/* \1/p')
+          NEWS=$(sed -nE 's/^(\{[a-z, ]+\} )?([^#@|][^|]*)\|.*/ * \2/p' mobile/res/raw/whatsnew.txt)
           cat > notes.md <<NOTES
-          **NovaOS Mobile ${VERSION_NAME}** – der NovaOS-Startbildschirm für **Android-Handys und -Tablets** (z. B. Samsung Galaxy, Pixel, Xiaomi) ab Android 7.
+          **NovaOS Mobile ${VERSION_NAME}** (Build ${BUILD}) – der NovaOS-Startbildschirm für **Android-Handys und -Tablets** (z. B. Samsung Galaxy, Pixel, Xiaomi) ab Android 7.
 
           **Neu in dieser Version:**
           ${NEWS}
 
-          Startbildschirm mit Uhr, Suche, Favoriten, Schnelleinstellungen und App-Übersicht, dazu **Fernsehen** (30 Sender live), **Nova Filme**, **Nova Store** (echte Apps aus F-Droid und dem Play Store), **Nova Kamera**, **Nova Galerie**, **Nova Dateien**, **Nova Notizen** und das **Software-Update** in den NovaOS-Einstellungen. Android bleibt darunter unverändert.
+          Anpassbarer Startbildschirm mit Uhr, Wetter, Kalender, Dock und App-Suche, dazu **Fernsehen** (30 Sender live), **Nova Filme**, **Nova Store** (echte Apps aus F-Droid und dem Play Store), **Nova Kamera**, **Nova Galerie**, **Nova Dateien**, **Nova Notizen** und das **Software-Update** in den NovaOS-Einstellungen. Android bleibt darunter unverändert.
 
           **Download (immer die neueste Version):** ${LINK}
           **SHA256:** \`${SHA}\` · **Signatur (fester NovaOS-Schlüssel):** \`${CERT}\`

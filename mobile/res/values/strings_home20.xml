@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="style_title">Customize home screen</string>
+    <string name="style_summary">Wallpaper, app grid, widgets and dock</string>
+    <string name="style_orbit">Orbit</string>
+    <string name="style_dusk">Sunset</string>
+    <string name="style_tide">Lagoon</string>
+    <string name="style_wallpaper">Wallpaper</string>
+    <string name="style_grid">Appearance</string>
+    <string name="style_dense">Compact app grid</string>
+    <string name="style_labels">App names on the home screen</string>
+    <string name="style_badges">Notification dots and counts</string>
+    <string name="style_widgets">Clock, weather and calendar</string>
+    <string name="style_dock">Dock</string>
+    <string name="style_dock_hint">Touch and hold an app in the dock to replace it.</string>
+    <string name="style_default">Automatic</string>
+    <string name="style_slot">Dock position %1$d</string>
+    <string name="style_override">Change dock app</string>
+    <string name="style_reset">Reset dock</string>
+    <string name="style_confirm">Remove all apps from the home screen? The dock will stay in place.</string>
+    <string name="style_weather">Weather</string>
+    <string name="style_empty">Touch and hold an app in All apps to add it to your home screen.</string>
+    <string name="style_page">Page %1$d of %2$d</string>
+    <string name="style_nova">Nova apps</string>
+    <string name="weather_pick">Choose city</string>
+    <string name="weather_city">Town or city</string>
+    <string name="weather_unknown">City not found or no connection.</string>
+    <string name="notes_pin">Pin to top</string>
+    <string name="notes_unpin">Unpin</string>
+    <string name="notes_pinned">Pinned</string>
+    <string name="files_filter">Search this folder</string>
+    <string name="files_sort_name">Name</string>
+    <string name="files_sort_recent">Newest first</string>
+    <string name="files_sort_size">Largest first</string>
+    <string name="filter_empty">No matches</string>
+    <string name="files_more">Show more</string>
+</resources>

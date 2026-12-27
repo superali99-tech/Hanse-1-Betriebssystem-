@@ -20,6 +20,8 @@ public final class MobileTest {
         store();
         update();
         files();
+        home20();
+        folder();
         registry();
         nova();
         chat();
@@ -38,6 +40,53 @@ public final class MobileTest {
         if (args.length > 0) resources(args[0]);
         System.out.println("MobileTest: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    private static void home20() {
+        HomeGrid normal = new HomeGrid(360, 490, false, true, true, false, 1);
+        check(normal.columns == 4 && normal.capacity() == 12 && normal.header > 0, "2.0: default favorites fit");
+        HomeGrid dense = new HomeGrid(360, 490, true, true, true, false, 1);
+        check(dense.columns == 5 && dense.capacity() > normal.capacity(), "compact grid shows more apps");
+        HomeGrid shortPage = new HomeGrid(684, 168, false, true, true, false, 1);
+        check(shortPage.header == 0 && shortPage.rows == 1, "short window leaves a full app row");
+        HomeGrid media = new HomeGrid(360, 490, false, true, true, true, 1);
+        check(media.header > 0 && media.player >= 60 && media.rows >= 2, "player leaves room for widgets and apps");
+        for (int w : new int[] {280, 320, 360, 420, 720, 1280}) {
+            for (int h : new int[] {100, 160, 240, 368, 550, 940}) {
+                HomeGrid g = new HomeGrid(w, h, false, true, true, true, 1.4f);
+                check(g.capacity() > 0 && g.header + g.player + 92 * g.rows <= h,
+                        "app rows clear the widgets at " + w + "x" + h);
+                HomeGrid off = new HomeGrid(w, h, true, false, false, false, 1);
+                check(off.header == 0 && off.player == 0 && off.capacity() >= g.capacity(), "widgets hidden at " + w + "x" + h);
+            }
+        }
+    }
+
+    private static void folder() {
+        java.util.List<Folder.Entry> list = Folder.read(new java.io.File("missing-folder-for-nova-test"));
+        check(list.isEmpty(), "unavailable directory");
+        class Sample extends java.io.File {
+            final long size, changed;
+            Sample(String name, long size, long changed) {
+                super(name);
+                this.size = size;
+                this.changed = changed;
+            }
+            @Override public boolean isDirectory() { return size < 0; }
+            @Override public long length() { return size; }
+            @Override public long lastModified() { return changed; }
+        }
+        Folder.Entry folder = new Folder.Entry(new Sample("Z", -1, 0));
+        Folder.Entry a = new Folder.Entry(new Sample("a", 10, 1));
+        Folder.Entry b = new Folder.Entry(new Sample("B", 50, 2));
+        Folder.Entry c = new Folder.Entry(new Sample("c", 50, 3));
+        list.addAll(java.util.Arrays.asList(c, b, a, folder));
+        Folder.sort(list, Folder.NAME);
+        check(list.equals(java.util.Arrays.asList(folder, a, b, c)), "folder first, then names ignoring case");
+        Folder.sort(list, Folder.NEWEST);
+        check(list.equals(java.util.Arrays.asList(folder, c, b, a)), "folder first then newest file");
+        Folder.sort(list, Folder.SIZE);
+        check(list.equals(java.util.Arrays.asList(folder, b, c, a)), "largest first and break ties by name");
     }
 
     private static void store() {
@@ -131,7 +180,7 @@ public final class MobileTest {
         check(DrawerOrder.pages(0, 24) == 1 && DrawerOrder.pages(24, 24) == 1 && DrawerOrder.pages(25, 24) == 2, "drawer: pages");
         check(DrawerOrder.page(java.util.Arrays.asList(1, 2, 3, 4, 5), 1, 2).equals(java.util.Arrays.asList(3, 4))
                 && DrawerOrder.page(java.util.Arrays.asList(1, 2, 3), 5, 2).isEmpty(), "drawer: one page");
-        check(DrawerOrder.rows(680, 104) == 6 && DrawerOrder.rows(200, 104) == 3 && DrawerOrder.rows(2000, 104) == 7, "drawer: rows that fit");
+        check(DrawerOrder.rows(680, 104) == 6 && DrawerOrder.rows(200, 104) == 1 && DrawerOrder.rows(2000, 104) == 7, "drawer: rows that fit");
         java.util.Set<Integer> widgets = DrawerOrder.area(0, 0, 4, 2, 4);
         check(widgets.size() == 8 && widgets.contains(0) && widgets.contains(7) && !widgets.contains(8), "home: weather and calendar take the first two rows");
         int[] cells = DrawerOrder.fill(12, 6, 4, widgets);
@@ -432,7 +481,7 @@ public final class MobileTest {
         History.Entry small = History.parse("== NovaOS 0.1.1.74 · 21.11.2026\nNeu|New\n").get(0);
         check(small.version().equals("0.1.1.74") && small.build().equals("0.1.1.74"), "history: small update with its number");
         // like One UI: "NovaOS 1.0", "31. Oktober 2026 um 16:37", the update facts
-        check(UpdateFacts.title().equals("NovaOS 1.5"), "facts: NovaOS 1.5");
+        check(UpdateFacts.title().equals("NovaOS 2.0"), "facts: NovaOS 2.0");
         java.util.TimeZone berlin = java.util.TimeZone.getTimeZone("Europe/Berlin");
         long oct31 = 1793461020000L;  // 31.10.2026 15:37 UTC = 16:37 in Berlin (winter time)
         check(UpdateFacts.dateTime(oct31, berlin, true).equals("31. Oktober 2026 um 16:37"), "facts: date " + UpdateFacts.dateTime(oct31, berlin, true));
@@ -442,7 +491,7 @@ public final class MobileTest {
                 "facts: security patch level");
         check(UpdateFacts.patch("kaputt", true).equals("kaputt") && UpdateFacts.patch(null, true).isEmpty(), "facts: odd patch level");
         java.util.List<String> facts = UpdateFacts.info("9", "0.1.1.71", 3_040_000, "2026-10-05", true);
-        check(facts.size() == 5 && facts.get(0).equals("NovaOS-Version: 1.5") && facts.get(1).equals("Android-Version: 9")
+        check(facts.size() == 5 && facts.get(0).equals("NovaOS-Version: 2.0") && facts.get(1).equals("Android-Version: 9")
                 && facts.get(2).equals("Version: 0.1.1.71") && facts.get(3).equals("Größe: 2,9 MB")
                 && facts.get(4).equals("Sicherheitspatch-Ebene: 5. Oktober 2026"), "facts: list " + facts);
         check(UpdateFacts.info("", "0.1.1.71", 0, "", false).size() == 2, "facts: unknown values are left out");
@@ -544,6 +593,11 @@ public final class MobileTest {
                     java.nio.charset.StandardCharsets.UTF_8);
             java.util.List<String> de = UpdateInfo.whatsNew(news, true), en = UpdateInfo.whatsNew(news, false);
             check(!de.isEmpty() && de.size() == en.size() && de.size() <= 8, "whatsnew.txt: " + de.size() + " points");
+            String release = UpdateInfo.release(news);
+            if (!release.isEmpty()) {
+                check(release.equals(UpdateFacts.RELEASE), "release matches installed generation");
+                check(!news.contains("\n@store-only"), "major release is offered as a system update");
+            }
             String hist = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(res, "raw", "history.txt")),
                     java.nio.charset.StandardCharsets.UTF_8);
             for (String line : (news + "\n" + hist).split("\n")) {

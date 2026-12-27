@@ -14,7 +14,7 @@ import java.io.IOException;
  * "mobile-update" of the (public) repository, or the public package in GitHub's container
  * registry (see {@link Registry}). No website is needed.
  * The last answer is remembered, so the home screen can show "update available"
- * without asking the server every time (at most every 6 hours).
+ * without asking the server every time (at most every 15 minutes).
  */
 final class Updates {
     private static final String PREFS = "novaos_update";

@@ -25,11 +25,13 @@ public class SettingsActivity extends Activity {
             // keep "?"
         }
         LinearLayout content = Page.setup(this, R.string.settings_title,
-                getString(R.string.about_version, version, Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE));
+                getString(R.string.about_version, UpdateFacts.RELEASE + " (" + version + ")", Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE));
         String who = Profile.email(this);
         content.addView(row(R.drawable.ic_account, R.string.account_title, who.isEmpty() ? getString(R.string.settings_profile_none)
                         : (Profile.name(this).isEmpty() ? "" : Profile.name(this) + " · ") + who,
                 v -> startActivity(new android.content.Intent(this, AccountActivity.class))));
+        content.addView(row(R.drawable.ic_spark, R.string.style_title, getString(R.string.style_summary),
+                v -> startActivity(new android.content.Intent(this, AppearanceActivity.class))));
         UpdateInfo update = Updates.systemPending(this);
         content.addView(row(R.drawable.ic_refresh, R.string.update_title, update != null
                         ? getString(R.string.update_available) + " · NovaOS " + update.label()
@@ -41,14 +43,22 @@ public class SettingsActivity extends Activity {
         content.addView(row(R.drawable.ic_home_set, R.string.set_home, getString(R.string.set_home_sub),
                 v -> Launch.settings(this, Settings.ACTION_HOME_SETTINGS)));
         content.addView(row(R.drawable.ic_refresh, R.string.reset_favorites, null, v -> {
-            Favorites.clear(this);
-            Toast.makeText(this, R.string.done, Toast.LENGTH_SHORT).show();
+            new android.app.AlertDialog.Builder(this).setMessage(R.string.style_confirm)
+                    .setPositiveButton(R.string.reset_favorites, (dialog, which) -> {
+                        Favorites.clear(this);
+                        Toast.makeText(this, R.string.done, Toast.LENGTH_SHORT).show();
+                    }).setNegativeButton(R.string.cancel, null).show();
         }));
         content.addView(row(R.drawable.ic_settings, R.string.android_settings, null,
                 v -> Launch.settings(this, Settings.ACTION_SETTINGS)));
         content.addView(Ui.section(this, R.string.about_title));
         content.addView(paragraph(getString(R.string.about_text)));
         content.addView(paragraph(getString(R.string.about_privacy)));
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        Page.refreshBackground(this);
     }
 
     private View row(int icon, int title, String sub, View.OnClickListener click) {
