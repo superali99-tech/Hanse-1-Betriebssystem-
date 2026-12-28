@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keep the dark card visible. The legacy Android list selector can be opaque orange. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:exitFadeDuration="100">
+    <item android:state_pressed="true">
+        <shape>
+            <corners android:radius="@dimen/radius" />
+            <solid android:color="#247AA5FF" />
+        </shape>
+    </item>
+    <item android:state_focused="true">
+        <shape>
+            <corners android:radius="@dimen/radius" />
+            <solid android:color="#147AA5FF" />
+            <stroke android:width="2dp" android:color="#ABC9FF" />
+        </shape>
+    </item>
+    <item android:state_hovered="true">
+        <shape>
+            <corners android:radius="@dimen/radius" />
+            <solid android:color="#147AA5FF" />
+        </shape>
+    </item>
+    <item android:drawable="@android:color/transparent" />
+</selector>

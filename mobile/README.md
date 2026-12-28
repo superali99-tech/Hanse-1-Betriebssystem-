@@ -1,4 +1,4 @@
-# NovaOS Mobile 2.0.1
+# NovaOS Mobile 2.0.2
 
 <p>
   <img src="../docs/screenshots/mobile/119-einstellungen.png" width="30%" alt="Einstellungen mit Akku, Speicher und Personalisierung">

@@ -1,6 +1,14 @@
 # Earlier versions for "Update-Verlauf" in the software update (newest first). The current
 # version is in whatsnew.txt; on a release its lines move here. "== title" starts a version,
 # then "German|English" per line. A big update: "== NovaOS 1.5 (0.1.1.75) · date" (name, then the build).
+== NovaOS 2.0.1 (0.1.1.154) · 28.12.2026
+{settings} Einstellungen durchsuchen und Akku sowie freien Speicher auf einen Blick sehen|Search settings and see battery level and free storage at a glance
+{settings} Wähle die Wischgeste nach unten und blende Suchleiste oder Musiksteuerung ein und aus|Choose a swipe-down action and show or hide search and playback controls
+{settings} Schneller zu Berechtigungen, Gerätesicherheit und Update-Verlauf|Quick access to permissions, device security and update history
+{store} Nova Store mit neuen App-Karten und eigener Übersicht für Nova-Apps|New app cards and a dedicated Nova apps tab in Nova Store
+{store} Apps auf dem Gerät merken und nach Quelle, Kategorie oder Installation filtern|Save apps on this device and filter by source, category or installation status
+{store} Updates für Nova- und F-Droid-Apps prüfen und bei Verbindungsproblemen erneut suchen|Check for Nova and F-Droid app updates and retry after connection problems
+
 == NovaOS 2.0 (0.1.1.153) · 27.12.2026
 {settings} Neuer Startbildschirm mit großer Uhr, Kalender, Wetter und anpassbarem Dock|New home screen with a large clock, calendar, weather and customizable dock
 {settings} Halte den mittleren Dock-Knopf gedrückt, um Hintergrund, Raster und App-Namen zu ändern|Hold the center dock button to change the wallpaper, grid and app labels

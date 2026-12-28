@@ -518,7 +518,7 @@ public final class MobileTest {
         History.Entry small = History.parse("== NovaOS 0.1.1.74 · 21.11.2026\nNeu|New\n").get(0);
         check(small.version().equals("0.1.1.74") && small.build().equals("0.1.1.74"), "history: small update with its number");
         // like One UI: "NovaOS 1.0", "31. Oktober 2026 um 16:37", the update facts
-        check(UpdateFacts.title().equals("NovaOS 2.0.1"), "facts: NovaOS 2.0.1");
+        check(UpdateFacts.title().equals("NovaOS 2.0.2"), "facts: NovaOS 2.0.2");
         java.util.TimeZone berlin = java.util.TimeZone.getTimeZone("Europe/Berlin");
         long oct31 = 1793461020000L;  // 31.10.2026 15:37 UTC = 16:37 in Berlin (winter time)
         check(UpdateFacts.dateTime(oct31, berlin, true).equals("31. Oktober 2026 um 16:37"), "facts: date " + UpdateFacts.dateTime(oct31, berlin, true));
@@ -528,7 +528,7 @@ public final class MobileTest {
                 "facts: security patch level");
         check(UpdateFacts.patch("kaputt", true).equals("kaputt") && UpdateFacts.patch(null, true).isEmpty(), "facts: odd patch level");
         java.util.List<String> facts = UpdateFacts.info("9", "0.1.1.71", 3_040_000, "2026-10-05", true);
-        check(facts.size() == 5 && facts.get(0).equals("NovaOS-Version: 2.0.1") && facts.get(1).equals("Android-Version: 9")
+        check(facts.size() == 5 && facts.get(0).equals("NovaOS-Version: 2.0.2") && facts.get(1).equals("Android-Version: 9")
                 && facts.get(2).equals("Version: 0.1.1.71") && facts.get(3).equals("Größe: 2,9 MB")
                 && facts.get(4).equals("Sicherheitspatch-Ebene: 5. Oktober 2026"), "facts: list " + facts);
         check(UpdateFacts.info("", "0.1.1.71", 0, "", false).size() == 2, "facts: unknown values are left out");

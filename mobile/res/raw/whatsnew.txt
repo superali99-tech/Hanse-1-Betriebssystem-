@@ -3,11 +3,7 @@
 # "{store} …" at the start of a line: this point belongs to these Nova apps ("Neuerungen" in the store).
 # "@release: 1.5": a big update - shown as "NovaOS 1.5" instead of the long number (leave out for small ones).
 # "@store-only": only the Nova apps of "@apps:" change - the update appears in the Nova Store, not as a software update.
-@release: 2.0.1
+@release: 2.0.2
 @apps: settings,store
-{settings} Einstellungen durchsuchen und Akku sowie freien Speicher auf einen Blick sehen|Search settings and see battery level and free storage at a glance
-{settings} Wähle die Wischgeste nach unten und blende Suchleiste oder Musiksteuerung ein und aus|Choose a swipe-down action and show or hide search and playback controls
-{settings} Schneller zu Berechtigungen, Gerätesicherheit und Update-Verlauf|Quick access to permissions, device security and update history
-{store} Nova Store mit neuen App-Karten und eigener Übersicht für Nova-Apps|New app cards and a dedicated Nova apps tab in Nova Store
-{store} Apps auf dem Gerät merken und nach Quelle, Kategorie oder Installation filtern|Save apps on this device and filter by source, category or installation status
-{store} Updates für Nova- und F-Droid-Apps prüfen und bei Verbindungsproblemen erneut suchen|Check for Nova and F-Droid app updates and retry after connection problems
+{settings} Beim Antippen bleiben die Einstellungen gut lesbar. Ein dezenter Blauton ersetzt den orangefarbenen Hintergrund.|Settings stay readable when tapped. A subtle blue tint replaces the orange background.
+{store} Lesezeichen im Nova Store zeigen beim Antippen denselben dezenten Blauton. Der Tastaturfokus hat einen hellen Rahmen.|Nova Store bookmarks use the same subtle blue tint when tapped. A light outline marks keyboard focus.

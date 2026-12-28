@@ -1046,3 +1046,24 @@ APK-Dateien unterschiedlich signiert sind.
 Keine Installation einer externen App, kein Ende-zu-Ende-Test der Onlinedienste auf dem
 Emulator und kein Test auf einem physischen Gerät. Die Laufzeiten in der Software-Emulation
 sind kein Maß für die Geschwindigkeit auf einem Telefon.
+
+### NovaOS Mobile 2.0.2
+
+In der deutschen Ansicht des Android-9-Emulators (720 × 1440, 320 dpi) wurde die
+Zeile „Software-Update“ in beiden Versionen an derselben Stelle gedrückt gehalten.
+Anschließend öffnete sich die Update-Seite. Nach der Rückkehr zu den Einstellungen
+hatte die Zeile wieder ihre ursprüngliche Hintergrundfarbe.
+
+| Gedrückte Zeile | 2.0.1 | 2.0.2 |
+|---|---|---|
+| Bildschirmfoto | [Orange](screenshots/mobile/122-einstellungen-druck-201.png) | [Blau](screenshots/mobile/123-einstellungen-druck-202.png) |
+| Hintergrund bei x = 548, y = 956 | `#FEBD26` | `#2C3858` |
+| Kontrast des weißen Titels an dieser Stelle | 1,68 zu 1 | 11,58 zu 1 |
+| Kontrast des Untertitels (`#B8BEDD`) an dieser Stelle | 1,09 zu 1 | 6,31 zu 1 |
+
+Die Kontrastwerte verwenden die relative Leuchtdichte der Textfarbe und der jeweiligen
+Hintergrundprobe. Der lokale Build 155 bestand alle 1.949 Prüfungen. Die Update-Parser
+aus Build 91, 153 und 154 erkannten die neue Version als Systemupdate.
+Die Tabulatortaste markierte die fokussierte Zeile mit einem hellblauen Rahmen.
+Im Store blieb der Hintergrund beim Drücken des Lesezeichens dunkelblau. Nach dem
+Loslassen erschien das ausgefüllte Lesezeichen.

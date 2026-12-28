@@ -30,7 +30,7 @@ final class StoreBookmarks {
 
     static ImageButton button(Context c, String key, Runnable changed) {
         ImageButton b = new ImageButton(c);
-        b.setBackgroundResource(android.R.drawable.list_selector_background);
+        b.setBackgroundResource(R.drawable.row_feedback);
         b.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int p = Ui.dp(c, 11);
         b.setPadding(p, p, p, p);

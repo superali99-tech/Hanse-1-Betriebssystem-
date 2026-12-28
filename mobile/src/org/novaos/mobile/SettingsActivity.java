@@ -200,7 +200,7 @@ public class SettingsActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(13), dp(12), dp(14), dp(12));
-        row.setBackgroundResource(android.R.drawable.list_selector_background);
+        row.setBackgroundResource(R.drawable.row_feedback);
         row.setTag(title + " " + (summary == null ? "" : summary));
         ImageView symbol = new ImageView(this);
         symbol.setImageResource(icon);
