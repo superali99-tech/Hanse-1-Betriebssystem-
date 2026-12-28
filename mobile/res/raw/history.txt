@@ -1,6 +1,14 @@
 # Earlier versions for "Update-Verlauf" in the software update (newest first). The current
 # version is in whatsnew.txt; on a release its lines move here. "== title" starts a version,
 # then "German|English" per line. A big update: "== NovaOS 1.5 (0.1.1.75) · date" (name, then the build).
+== NovaOS 2.0 (0.1.1.153) · 27.12.2026
+{settings} Neuer Startbildschirm mit großer Uhr, Kalender, Wetter und anpassbarem Dock|New home screen with a large clock, calendar, weather and customizable dock
+{settings} Halte den mittleren Dock-Knopf gedrückt, um Hintergrund, Raster und App-Namen zu ändern|Hold the center dock button to change the wallpaper, grid and app labels
+Alle Apps nach Nova-Apps und Favoriten filtern, schneller suchen und direkt öffnen|Filter by Nova apps or favorites, search faster and launch directly
+{weather} Nova Wetter zeigt auf Wunsch einen festen Ort, auch ohne Standortfreigabe|Choose a city in Nova Weather, even without location access
+{notes} Wichtige Notizen oben anheften und beim Tippen durchsuchen|Pin important notes and search as you type
+{files} Dateien im Ordner suchen und nach Name, Größe oder Datum sortieren|Search a folder and sort files by name, size or date
+
 == NovaOS 0.1.1.91 · 27.11.2026
 {store} Neu im Nova Store: Claude und ChatGPT – die offiziellen Apps aus dem Play Store (WhatsApp ist schon dabei)|New in Nova Store: Claude and ChatGPT – the official apps from the Play Store (WhatsApp is already there)
 

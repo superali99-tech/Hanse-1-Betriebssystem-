@@ -55,7 +55,7 @@ public class HomeActivity extends Activity {
     };
     private Pager pager;
     private Pager.Dots dots;
-    private LinearLayout dock;
+    private LinearLayout dock, search;
     private TextView updatePill;
     private List<App> apps = new ArrayList<>();
     private String shown;
@@ -79,7 +79,12 @@ public class HomeActivity extends Activity {
                     return true;
                 }
                 if (dy > Ui.dp(HomeActivity.this, 60)) {
-                    expandNotifications();
+                    switch (HomeStyle.swipe(HomeActivity.this)) {
+                        case 0: expandNotifications(); break;
+                        case 1: openApps(true); break;
+                        case 2: startActivity(new Intent(HomeActivity.this, SettingsActivity.class)); break;
+                        default: return false;
+                    }
                     return true;
                 }
                 return false;
@@ -132,6 +137,7 @@ public class HomeActivity extends Activity {
         }
         ChatSync.get(this).start();
         wall.setStyle(HomeStyle.color(this));
+        search.setVisibility(HomeStyle.prefs(this).getBoolean(HomeStyle.SEARCH, true) ? View.VISIBLE : View.GONE);
         loadApps();
         if (HomeStyle.prefs(this).getBoolean(HomeStyle.WIDGETS, true)) {
             loadWeather();
@@ -234,7 +240,7 @@ public class HomeActivity extends Activity {
         col.addView(dots, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 22)));
 
         // search bar: tap = search apps, microphone = Nova
-        LinearLayout search = new LinearLayout(this);
+        search = new LinearLayout(this);
         search.setGravity(Gravity.CENTER_VERTICAL);
         if (android.os.Build.VERSION.SDK_INT >= 26) search.setDefaultFocusHighlightEnabled(false);
         search.setBackground(HomeStyle.surface(this, false, 28));
@@ -412,7 +418,7 @@ public class HomeActivity extends Activity {
         android.content.SharedPreferences prefs = HomeStyle.prefs(this);
         boolean dense = prefs.getBoolean(HomeStyle.DENSE, false);
         boolean labels = prefs.getBoolean(HomeStyle.LABELS, true);
-        boolean music = Music.get(this).current() != null;
+        boolean music = prefs.getBoolean(HomeStyle.PLAYER, true) && Music.get(this).current() != null;
         HomeGrid grid = new HomeGrid((int) (w / d), (int) (h / d), dense, labels,
                 prefs.getBoolean(HomeStyle.WIDGETS, true), music, getResources().getConfiguration().fontScale);
         Set<String> installed = new HashSet<>();

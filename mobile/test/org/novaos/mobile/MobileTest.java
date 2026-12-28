@@ -105,6 +105,43 @@ public final class MobileTest {
         check(new java.util.ArrayList<>(sec.keySet()).equals(java.util.Arrays.asList("empfohlen", "unterwegs", "kommunikation")),
                 "sections: " + sec.keySet());
         check(sec.get("unterwegs").size() == 2, "category keeps recommended app too");
+        StoreMeta sample = new StoreMeta();
+        sample.code = 10;
+        sample.minSdk = 28;
+        check(sample.needsNewerAndroid(10, 27) && !sample.needsNewerAndroid(10, 28), "store: Android minimum");
+        check(!sample.needsNewerAndroid(-1, 25) && !sample.needsNewerAndroid(11, 25),
+                "store: stale or offline metadata cannot block installation");
+        MarketFilter f = new MarketFilter();
+        StoreApp bus = l.get(0), chat = l.get(1);
+        check(!f.refined() && f.matches(bus, "Öffi", false, false, false), "store: discover all");
+        f.query = "oeffi";
+        check(f.matches(bus, "Öffi", false, false, false) && !f.matches(chat, "WhatsApp", false, false, false),
+                "store: search with umlauts");
+        f.query = "";
+        f.category = "empfohlen";
+        check(f.matches(bus, "", false, false, false) && !f.matches(chat, "", false, false, false),
+                "store: recommended");
+        f.category = "unterwegs";
+        f.source = StoreApp.PLAY;
+        check(!f.matches(bus, "", true, true, true) && !f.matches(chat, "", true, true, true),
+                "store: category and source are combined");
+        f.source = StoreApp.FDROID;
+        f.installedOnly = true;
+        check(f.refined() && f.matches(bus, "", true, false, false) && !f.matches(bus, "", false, true, false),
+                "store: only installed");
+        check(!f.matches(null, "Nova", true, true, true), "store: exclude Nova by external category");
+        f.tab = MarketFilter.NOVA;
+        check(f.matches(null, "Nova", true, false, false) && !f.matches(bus, "", true, false, false),
+                "store: Nova tab ignores discovery filters");
+        f.tab = MarketFilter.SAVED;
+        check(f.matches(chat, "", false, true, false) && f.matches(null, "", true, true, false)
+                && !f.matches(bus, "", true, false, true), "store: bookmarks across sources");
+        f.tab = MarketFilter.UPDATES;
+        check(f.matches(bus, "", true, false, true) && f.matches(null, "", true, false, true)
+                && !f.matches(chat, "", true, true, false), "store: only pending updates");
+        f.query = "weather";
+        check(f.matches(null, "Nova Weather", true, false, true) && !f.matches(bus, "Öffi", true, true, true),
+                "store: search within updates");
         String api = "{\"packageName\":\"x.y\",\"suggestedVersionCode\":140009,\"packages\":["
                 + "{\"versionName\":\"14.0.9\",\"versionCode\":140009},{\"versionName\":\"14.0.8\",\"versionCode\":140008}]}";
         check(StoreApp.suggestedCode(api) == 140009 && StoreApp.versionName(api, 140009).equals("14.0.9"), "f-droid api");
@@ -481,7 +518,7 @@ public final class MobileTest {
         History.Entry small = History.parse("== NovaOS 0.1.1.74 · 21.11.2026\nNeu|New\n").get(0);
         check(small.version().equals("0.1.1.74") && small.build().equals("0.1.1.74"), "history: small update with its number");
         // like One UI: "NovaOS 1.0", "31. Oktober 2026 um 16:37", the update facts
-        check(UpdateFacts.title().equals("NovaOS 2.0"), "facts: NovaOS 2.0");
+        check(UpdateFacts.title().equals("NovaOS 2.0.1"), "facts: NovaOS 2.0.1");
         java.util.TimeZone berlin = java.util.TimeZone.getTimeZone("Europe/Berlin");
         long oct31 = 1793461020000L;  // 31.10.2026 15:37 UTC = 16:37 in Berlin (winter time)
         check(UpdateFacts.dateTime(oct31, berlin, true).equals("31. Oktober 2026 um 16:37"), "facts: date " + UpdateFacts.dateTime(oct31, berlin, true));
@@ -491,7 +528,7 @@ public final class MobileTest {
                 "facts: security patch level");
         check(UpdateFacts.patch("kaputt", true).equals("kaputt") && UpdateFacts.patch(null, true).isEmpty(), "facts: odd patch level");
         java.util.List<String> facts = UpdateFacts.info("9", "0.1.1.71", 3_040_000, "2026-10-05", true);
-        check(facts.size() == 5 && facts.get(0).equals("NovaOS-Version: 2.0") && facts.get(1).equals("Android-Version: 9")
+        check(facts.size() == 5 && facts.get(0).equals("NovaOS-Version: 2.0.1") && facts.get(1).equals("Android-Version: 9")
                 && facts.get(2).equals("Version: 0.1.1.71") && facts.get(3).equals("Größe: 2,9 MB")
                 && facts.get(4).equals("Sicherheitspatch-Ebene: 5. Oktober 2026"), "facts: list " + facts);
         check(UpdateFacts.info("", "0.1.1.71", 0, "", false).size() == 2, "facts: unknown values are left out");

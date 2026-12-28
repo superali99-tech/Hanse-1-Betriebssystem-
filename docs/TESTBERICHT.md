@@ -1027,3 +1027,22 @@ und 2.0 lokal mit demselben Entwicklungsschlüssel gebaut.
 
 Der Emulator hatte keine aktive Internetverbindung. Der vollständige Online-Abruf auf dem
 Gerät und die Bedienung auf physischer Hardware wurden nicht geprüft.
+
+### NovaOS Mobile 2.0.1
+
+Android 9, x86-Emulator mit Software-Emulation, 720 × 1440, Deutsch. Der Test des
+veröffentlichten Vorgängers und der Test des lokalen Builds liefen getrennt, da die
+APK-Dateien unterschiedlich signiert sind.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Veröffentlichtes Update von Build 91 auf 153 | Installation mit vorhandenen Daten erfolgreich. Android meldete einmal eine blockierte Systemoberfläche. Nach „Warten“ erschienen die Hinweise „Neu in NovaOS 2.0“. |
+| Update-Erkennung | Die Parser aus Build 91 und 153 erkennen die Metadaten von 154 als neueres Systemupdate. Beide lesen je drei deutsche und englische Hinweise für Einstellungen und Store. |
+| Lokaler Build 154 mit `mobile/build.sh` | 1.947 Prüfungen bestanden, darunter kombinierte Store-Filter, Merkliste, Update-Auswahl und Android-Mindestversion bei bekannter oder abweichender Paketversion |
+| Einstellungen | Akku und freier Speicher sichtbar. Eingabe „wlan“ zeigt den WLAN-Eintrag. Nach dem Wechsel zur App-Suche als Wischgeste und Ausblenden der Suchleiste blieben beide Werte beim nächsten Öffnen erhalten. |
+| Nova Store | Entdecken, Nova, Merkliste und Updates geöffnet. „Installiert“ zeigte die 14 integrierten Apps. Öffi und Nova per Lesezeichen hinzugefügt und nach erneuter Installation über den vorherigen Test-Build in der Merkliste gefunden. |
+| Offline | Ohne Verbindung zeigte die Update-Ansicht eine unvollständige Prüfung mit der Möglichkeit, erneut zu prüfen. Der Katalog blieb verfügbar. |
+
+Keine Installation einer externen App, kein Ende-zu-Ende-Test der Onlinedienste auf dem
+Emulator und kein Test auf einem physischen Gerät. Die Laufzeiten in der Software-Emulation
+sind kein Maß für die Geschwindigkeit auf einem Telefon.

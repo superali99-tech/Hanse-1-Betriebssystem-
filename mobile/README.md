@@ -1,4 +1,10 @@
-# NovaOS Mobile 2.0
+# NovaOS Mobile 2.0.1
+
+<p>
+  <img src="../docs/screenshots/mobile/119-einstellungen.png" width="30%" alt="Einstellungen mit Akku, Speicher und Personalisierung">
+  <img src="../docs/screenshots/mobile/120-nova-store.png" width="30%" alt="Entdecken im Nova Store">
+  <img src="../docs/screenshots/mobile/121-merkliste.png" width="30%" alt="Persönliche Merkliste mit zwei Apps">
+</p>
 
 **NovaOS Mobile** bringt NovaOS auf **Android-Handys und -Tablets** (Samsung Galaxy, Google
 Pixel, Xiaomi, Motorola … ab Android 7). Es ersetzt den **Startbildschirm** – so wie Samsung
@@ -13,7 +19,12 @@ selbst „One UI Home“ oder andere Hersteller ihre Oberflächen über Android 
   NovaOS-Einstellungen. Wähle Orbit, Abendrot oder Lagune, ein normales oder kompaktes Raster und
   schalte App-Namen, Uhr/Wetter/Kalender und Benachrichtigungspunkte einzeln ein oder aus.
   Einstellungen und Favoriten bleiben lokal gespeichert.
-* **Gesten** nach oben für alle Apps, nach unten für Benachrichtigungen, seitwärts zum Blättern.
+* **Einstellungen** mit Suche, Profil, Akkustand und freiem Speicher. Tippe auf die beiden
+  Anzeigen, um die Android-Seite für Energiesparen oder Speicher zu öffnen. Unter
+  „Personalisierung“ kannst du die Suchleiste und die Musiksteuerung einzeln ausblenden.
+  Unter „Apps und Updates“ findest du auch den Update-Verlauf und die Nova-AI-Modelle.
+* **Gesten** nach oben für alle Apps und seitwärts zum Blättern. Unter „Nach unten wischen“
+  wählst du zwischen Benachrichtigungen, App-Suche, Einstellungen und keiner Aktion.
   Halte eine freie Stelle gedrückt, um die NovaOS-Einstellungen zu öffnen. Halte eine App gedrückt,
   um sie hinzuzufügen, zu entfernen oder zu verschieben.
 * **Alle Apps** mit den Filtern „Nova-Apps“ und „Favoriten“. Die Suche gilt für den gewählten
@@ -32,7 +43,12 @@ selbst „One UI Home“ oder andere Hersteller ihre Oberflächen über Android 
   NovaOS startet mit der **Start-Animation** neu und zeigt „Neu in NovaOS …“
 * **NovaOS neu starten** (Einstellungen): startet die NovaOS-Oberfläche mit Animation neu, räumt
   temporäre Dateien auf und lädt die App-Liste frisch
-* **Nova Store**: echte Apps – freie Apps (F-Droid) werden **direkt** heruntergeladen und
+* **Nova Store** mit vier Bereichen. In „Entdecken“ lässt sich die Suche mit Filtern für Kategorie,
+  Quelle und installierte Apps kombinieren. „Nova“ zeigt die integrierten Apps. Über das
+  Lesezeichen in der Liste oder auf der Detailseite legst du Apps auf die lokale „Merkliste“.
+  Unter „Updates“ kannst du neue Versionen der integrierten Apps und installierter F-Droid-Apps
+  prüfen und die Prüfung bei Verbindungsproblemen wiederholen. Google Play verwaltet seine
+  Updates selbst. Freie Apps (F-Droid) werden **direkt** heruntergeladen und
   installiert/aktualisiert (z. B. Öffi, Organic Maps, Thunderbird, Aegis, AntennaPod,
   Wikipedia); bekannte Apps (WhatsApp, Signal, DB Navigator, Netflix, Spotify …) öffnen ihre
   Seite im Google Play Store. Jede App hat eine **Detailseite wie im Play Store**: Entwickler, Größe, Version,
@@ -104,7 +120,7 @@ selbst „One UI Home“ oder andere Hersteller ihre Oberflächen über Android 
   aber **nicht Ende-zu-Ende-verschlüsselt**; verschlüsselte Chats (z. B. aus Element) kann Nova Chat
   noch nicht lesen.
 * **Einrichtung beim ersten Start** (auch einmal nach dem Update, jeder Schritt überspringbar; später unter
-  Einstellungen → „Profil und Einrichtung“): **Anmelden** mit dem Google-Konto des Handys (Androids eigene
+  Einstellungen → „Mein Profil“ oder deinen Namen): **Anmelden** mit dem Google-Konto des Handys (Androids eigene
   Kontoauswahl, dort auch „Konto hinzufügen“), mit einer Microsoft-Adresse (nur die Adresse – Microsoft lässt
   fremde Apps das Passwort nicht prüfen) oder mit E-Mail und Passwort (wird beim Mailserver des Anbieters
   geprüft und auf Wunsch gleich in Nova Mail eingerichtet); „Neues Konto erstellen“ (Google über Android,
@@ -215,7 +231,7 @@ Apps beschrieben. Updates kommen von GitHub Releases oder ghcr.io.
    „**Unbekannte Apps installieren**“ für den Browser bzw. „Eigene Dateien“ **erlauben** →
    **Installieren**. Warnt Google Play Protect („App nicht geprüft“): *Weitere Details →
    Trotzdem installieren*.
-4. **NovaOS** öffnen → *Einstellungen* (Zahnrad oben rechts) → **„NovaOS als Startbildschirm
+4. **NovaOS** öffnen → freie Stelle gedrückt halten → **„NovaOS als Startbildschirm
    verwenden“** → **NovaOS** wählen. Alternativ die Home-Taste drücken und „NovaOS“ → „Immer“.
 5. Danach Auto Blocker wieder einschalten.
 

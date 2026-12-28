@@ -48,6 +48,7 @@ public class NovaAppDetailActivity extends Activity {
             return;
         }
         content = Page.setup(this, R.string.app_store, "");
+        StoreBookmarks.header(this, app.key);
         addMenu(this, () -> show());
     }
 

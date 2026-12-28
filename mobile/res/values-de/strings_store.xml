@@ -29,20 +29,20 @@
     <string name="store_uninstall">Deinstallieren</string>
     <!-- Nova apps in the store (they come with NovaOS) -->
     <string name="store_nova_apps">Nova-Apps</string>
-    <string name="store_nova_sub">Gehören zu NovaOS – hier einzeln aktualisieren; ein Update bringt alle Nova-Apps mit Neuerungen</string>
-    <string name="store_nova_included">In NovaOS enthalten · Version %1$s</string>
+    <string name="store_nova_sub">Ein NovaOS-Update aktualisiert alle betroffenen Nova-Apps gemeinsam.</string>
+    <string name="store_nova_included">NovaOS · Version %1$s</string>
     <string name="store_nova_new">Neu im nächsten Update (%1$s)</string>
     <string name="store_nova_updates">„Aktualisieren“ installiert das NovaOS-Update – damit werden alle markierten Nova-Apps auf einmal neu.</string>
     <string name="novaapp_nova">Dein Assistent: Fragen, Wecker, Timer, Anrufe, Nachrichten – per Sprache oder Text</string>
     <string name="novaapp_chat">Chatten, Sprachnachrichten, Fotos und Anrufe über Matrix</string>
     <string name="novaapp_mail">Echte E-Mails mit deinem Konto (GMX, WEB.DE, Gmail …), mit Adressbuch und Nova</string>
     <string name="novaapp_family">Eltern sperren das Kinderhandy, Ruhezeit und Bildschirmzeit</string>
-    <string name="novaapp_store">Echte Apps aus F-Droid und dem Play Store</string>
+    <string name="novaapp_store">Apps entdecken, auf die Merkliste setzen und aktualisieren</string>
     <string name="novaapp_camera">Fotos und Videos aufnehmen</string>
     <string name="novaapp_gallery">Deine Fotos und Videos ansehen</string>
     <string name="novaapp_files">Dateien öffnen, teilen und ordnen</string>
     <string name="novaapp_notes">Notizen schreiben und durchsuchen</string>
-    <string name="novaapp_settings">NovaOS einstellen, Software-Update</string>
+    <string name="novaapp_settings">Startbildschirm, Gesten, Gerätestatus und Sicherheit anpassen</string>
     <!-- Neuerungen (0.1.1.65) -->
     <string name="news_title">Neuerungen</string>
     <string name="news_features">Neue Funktionen</string>

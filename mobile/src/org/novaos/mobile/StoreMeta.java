@@ -17,6 +17,11 @@ public final class StoreMeta {
     public int minSdk, permissions;
     public List<String> anti = Collections.emptyList(), shots = Collections.emptyList();
 
+    /** A local minSdk is authoritative only for the same APK as the online result. */
+    boolean needsNewerAndroid(long versionCode, int deviceSdk) {
+        return versionCode > 0 && code == versionCode && minSdk > deviceSdk;
+    }
+
     /** All apps of the JSON file by package name; broken entries are skipped. */
     public static Map<String, StoreMeta> parseAll(String json) {
         Map<String, StoreMeta> out = new HashMap<>();

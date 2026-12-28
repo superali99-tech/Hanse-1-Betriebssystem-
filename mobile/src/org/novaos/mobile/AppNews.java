@@ -40,8 +40,12 @@ final class AppNews {
     /** News of a Nova app, or null (nothing new, more than 3 hours ago, or switched off). */
     static Item nova(Context c, String key) {
         if (!enabled(c)) return null;
+        return nova(c, key, Updates.pending(c), StoreCatalog.raw(c, R.raw.whatsnew), Updates.installedAt(c));
+    }
+
+    /** Reuse one snapshot of the installed and pending release when rendering the catalogue. */
+    static Item nova(Context c, String key, UpdateInfo pending, String current, long at) {
         boolean de = german();
-        UpdateInfo pending = Updates.pending(c);
         if (pending != null && pending.apps.contains(key)) {
             Item i = new Item();
             i.upcoming = true;
@@ -49,9 +53,9 @@ final class AppNews {
             i.lines = pending.appNotes(key, de);
             return i.lines.isEmpty() ? null : i;
         }
-        List<String> lines = News.forApp(StoreCatalog.raw(c, R.raw.whatsnew), key, de);
-        long at = Updates.installedAt(c);
-        if (lines.isEmpty() || !News.show(true, at, System.currentTimeMillis(), false)) return null;
+        if (!News.show(true, at, System.currentTimeMillis(), false)) return null;
+        List<String> lines = News.forApp(current, key, de);
+        if (lines.isEmpty()) return null;
         Item i = new Item();
         i.version = Updates.displayName(c);
         i.date = at;

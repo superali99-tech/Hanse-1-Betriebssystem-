@@ -18,6 +18,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -44,15 +45,39 @@ public class StoreActivity extends Activity implements StoreInstall.Listener {
     private final boolean german = Locale.getDefault().getLanguage().equals("de");
     private final Map<String, Long> fdroidCode = new HashMap<>();
     private final Map<String, String> fdroidName = new HashMap<>();
-    private final Map<String, List<Button>> buttons = new HashMap<>();
-    private final Map<String, List<RingView>> rings = new HashMap<>();
     private final Map<String, StoreApp> apps = new HashMap<>();
-    private final List<Object[]> rows = new ArrayList<>();      // {row, searchable text, header}
+    private final Map<String, Entry> entries = new HashMap<>();
     private final List<View> headers = new ArrayList<>();
-    private final Map<String, Button> novaButtons = new HashMap<>();
-    private final Map<String, TextView> novaLines = new HashMap<>();
-    private final Map<String, View> novaRows = new HashMap<>();
-    private final Map<String, RingView> novaRings = new HashMap<>();
+    private final MarketFilter filter = new MarketFilter();
+    private MarketBar bar;
+    private LinearLayout subRow;
+    private int remaining;
+    private boolean failed;
+
+    private static final class Entry {
+        final String text;
+        final View header;
+        final LinearLayout card;
+        final ImageButton bookmark;
+        final RingView ring;
+        final Button action;
+        final TextView source;
+        final View dot;
+        boolean installed, update;
+
+        Entry(String text, View header, LinearLayout card, ImageButton bookmark, RingView ring,
+              Button action, TextView source, View dot) {
+            this.text = text;
+            this.header = header;
+            this.card = card;
+            this.bookmark = bookmark;
+            this.ring = ring;
+            this.action = action;
+            this.source = source;
+            this.dot = dot;
+        }
+    }
+
     private Button novaAll;
     private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
     // the Nova app update runs here in the store: progress every half second while it runs
@@ -69,14 +94,18 @@ public class StoreActivity extends Activity implements StoreInstall.Listener {
     private TextView none;
     private LinearLayout novaBox;
     private BroadcastReceiver packages;
-    private String query = "";
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        LinearLayout content = Page.setup(this, R.string.app_store, getString(R.string.store_sub));
+        LinearLayout content = Page.setup(this, R.string.app_store, "");
+        findViewById(R.id.page_subtitle).setVisibility(View.GONE);
         List<StoreApp> list = StoreCatalog.apps(this);
         for (StoreApp a : list) apps.put(a.pkg, a);
+        Map<String, List<StoreApp>> sections = StoreApp.sections(list);
+        List<String> categories = new ArrayList<>(sections.keySet());
+        categories.add(0, "");
+        bar = new MarketBar(this, content, filter, categories.toArray(new String[0]), this::filter, this::checkVersions);
         none = Ui.text(this, getString(R.string.search_none), 15, getColor(R.color.text_muted), false);
         none.setPadding(Ui.dp(this, 4), Ui.dp(this, 18), 0, 0);
         none.setVisibility(View.GONE);
@@ -88,7 +117,7 @@ public class StoreActivity extends Activity implements StoreInstall.Listener {
         View novaHeader = Ui.section(this, R.string.store_nova_apps);
         novaBox.addView(novaHeader);
         headers.add(novaHeader);
-        LinearLayout subRow = new LinearLayout(this);
+        subRow = new LinearLayout(this);
         subRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView novaSub = Ui.text(this, getString(R.string.store_nova_sub), 13, getColor(R.color.text_muted), false);
         novaSub.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 8), Ui.dp(this, 2));
@@ -101,35 +130,37 @@ public class StoreActivity extends Activity implements StoreInstall.Listener {
         });
         subRow.addView(novaAll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 40)));
         novaBox.addView(subRow);
-        rows.add(new Object[] {subRow, "", novaHeader});
         for (NovaApps.App n : NovaApps.ALL) {
-            View r = novaRow(n);
-            novaBox.addView(r);
-            novaRows.put(n.key, r);
-            rows.add(new Object[] {r, getString(n.name) + " " + getString(n.text), novaHeader});
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(n.icon);
+            Entry item = entry(n.key, novaHeader, icon, getString(n.name), getString(n.text), "NovaOS");
+            item.installed = true;
+            item.card.setOnClickListener(v -> startActivity(new Intent(this, NovaAppDetailActivity.class)
+                    .putExtra(NovaAppDetailActivity.EXTRA_KEY, n.key)));
+            novaBox.addView(item.card);
         }
         content.addView(novaBox);
 
-        // F-Droid and Play apps
-        for (Map.Entry<String, List<StoreApp>> sec : StoreApp.sections(list).entrySet()) {
+        // Recommended is a filter, so every app needs just one card and one icon request.
+        for (Map.Entry<String, List<StoreApp>> sec : sections.entrySet()) {
+            if ("empfohlen".equals(sec.getKey())) continue;
             View header = Ui.section(this, StoreCatalog.category(sec.getKey()));
-            header.setTag("empfohlen".equals(sec.getKey()) ? "rec" : null);
             content.addView(header);
             headers.add(header);
             for (StoreApp a : sec.getValue()) {
-                View r = row(a);
-                content.addView(r);
-                rows.add(new Object[] {r, a.name + " " + a.text(german) + " " + getString(StoreCatalog.category(a.category)), header});
+                String keywords = getString(StoreCatalog.category(a.category)) + " "
+                        + (a.fromFdroid() ? "F-Droid" : "Google Play");
+                Entry item = entry(a.pkg, header, StoreCatalog.icon(this, a, 46), a.name, a.text(german), keywords);
+                item.card.setOnClickListener(v -> startActivity(new Intent(this, StoreDetailActivity.class)
+                        .putExtra(StoreDetailActivity.EXTRA_PKG, a.pkg)));
+                item.action.setOnClickListener(v -> act(a));
+                content.addView(item.card);
             }
         }
-        // search: the "recommended" apps also appear in their category, so that section is hidden while searching
+        bar.restore(state);
         NovaAppDetailActivity.addMenu(this, () -> {  // "Neuerungen anzeigen" on/off
             refreshNova();
             for (String pkg : apps.keySet()) refresh(pkg);
-        });
-        Page.search(this, R.string.store_search, q -> {
-            query = q;
-            filter();
         });
 
         packages = new BroadcastReceiver() {
@@ -145,42 +176,70 @@ public class StoreActivity extends Activity implements StoreInstall.Listener {
         f.addAction(Intent.ACTION_PACKAGE_REMOVED);
         f.addDataScheme("package");
         registerReceiver(packages, f);
-        // current F-Droid versions (small JSON answer per app)
-        for (StoreApp a : list) {
+        checkVersions();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        bar.save(out);
+        super.onSaveInstanceState(out);
+    }
+
+    private void checkVersions() {
+        if (remaining > 0) return;
+        failed = false;
+        remaining = 1;
+        worker.execute(() -> {
+            Updates.check(getApplicationContext());
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                failed |= Updates.status(this) != Updates.OK;
+                remaining--;
+                refreshNova();
+            });
+        });
+        for (StoreApp a : apps.values()) {
             if (!a.fromFdroid()) continue;
+            remaining++;
             worker.execute(() -> {
                 try {
                     String json = Download.text(a.fdroidApi());
                     long code = StoreApp.suggestedCode(json);
-                    if (code > 0) {
-                        String name = StoreApp.versionName(json, code);
-                        runOnUiThread(() -> {
-                            fdroidCode.put(a.pkg, code);
-                            fdroidName.put(a.pkg, name);
-                            refresh(a.pkg);
-                        });
-                    }
-                } catch (IOException ignored) {
-                    // offline: the app can still be opened if installed
+                    String name = code > 0 ? StoreApp.versionName(json, code) : "";
+                    runOnUiThread(() -> checked(a.pkg, code, name));
+                } catch (IOException | RuntimeException e) {
+                    runOnUiThread(() -> checked(a.pkg, -1, ""));
                 }
             });
         }
-        // is there a newer NovaOS (and which Nova apps does it change)?
-        worker.execute(() -> {
-            Updates.check(getApplicationContext());
-            runOnUiThread(this::refreshNova);
-        });
+        filter();
+    }
+
+    private void checked(String pkg, long code, String name) {
+        if (isDestroyed()) return;
+        remaining--;
+        if (code > 0) {
+            fdroidCode.put(pkg, code);
+            fdroidName.put(pkg, name);
+            refresh(pkg);
+        } else {
+            // Keep the last known version, but do not claim a successful check.
+            failed = true;
+        }
+        if (remaining == 0) filter();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        Page.refreshBackground(this);
+        Set<String> saved = StoreBookmarks.saved(this);
+        for (String key : entries.keySet()) StoreBookmarks.render(entries.get(key).bookmark, saved.contains(key));
         StoreInstall.addListener(this);
         StoreInstall.cleanup(this);
         for (String pkg : apps.keySet()) refresh(pkg);
         refreshNova();
         UpdateEngine.get(this).addListener(engineListener);
-        ui.post(tick);
+        if (UpdateEngine.get(this).running()) ui.post(tick);
     }
 
     @Override
@@ -206,69 +265,30 @@ public class StoreActivity extends Activity implements StoreInstall.Listener {
     }
 
     private void filter() {
-        boolean searching = !query.trim().isEmpty();
+        Set<String> saved = StoreBookmarks.saved(this);
         Set<View> used = new HashSet<>();
-        int found = 0;
-        for (Object[] x : rows) {
-            View header = (View) x[2];
-            String text = (String) x[1];
-            boolean show = !searching || (!"rec".equals(header.getTag()) && !text.isEmpty() && Search.matches(query, text));
-            ((View) x[0]).setVisibility(show ? View.VISIBLE : View.GONE);
+        int found = 0, pending = 0;
+        for (Map.Entry<String, Entry> pair : entries.entrySet()) {
+            String key = pair.getKey();
+            Entry item = pair.getValue();
+            if (item.update) pending++;
+            boolean show = filter.matches(apps.get(key), item.text, item.installed, saved.contains(key), item.update);
+            item.card.setVisibility(show ? View.VISIBLE : View.GONE);
             if (show) {
-                used.add(header);
+                used.add(item.header);
                 found++;
             }
         }
         for (View h : headers) h.setVisibility(used.contains(h) ? View.VISIBLE : View.GONE);
-        none.setVisibility(found == 0 ? View.VISIBLE : View.GONE);
+        novaBox.setVisibility(used.contains(novaBox.getChildAt(0)) ? View.VISIBLE : View.GONE);
+        subRow.setVisibility(filter.query.isEmpty() && filter.tab != MarketFilter.SAVED ? View.VISIBLE : View.GONE);
+        boolean empty = found == 0 && !(filter.tab == MarketFilter.UPDATES && filter.query.isEmpty());
+        none.setText(filter.tab == MarketFilter.SAVED && saved.isEmpty()
+                ? R.string.market_saved_empty : R.string.search_none);
+        none.setVisibility(empty ? View.VISIBLE : View.GONE);
+        bar.render(found, pending, remaining > 0, failed);
     }
 
-    // ------------------------------------------------------------ Nova apps
-
-    private View novaRow(NovaApps.App n) {
-        LinearLayout r = card();
-        // icon with a progress ring around it while the update runs
-        FrameLayout box = new FrameLayout(this);
-        RingView ring = new RingView(this);
-        ring.setStroke(3);
-        ring.setVisibility(View.INVISIBLE);
-        box.addView(ring, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(n.icon);
-        FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44));
-        il.gravity = Gravity.CENTER;
-        box.addView(icon, il);
-        r.addView(box, new LinearLayout.LayoutParams(Ui.dp(this, 54), Ui.dp(this, 54)));
-        novaRings.put(n.key, ring);
-        LinearLayout texts = new LinearLayout(this);
-        texts.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout nameRow = new LinearLayout(this);
-        nameRow.setGravity(Gravity.CENTER_VERTICAL);
-        nameRow.addView(Ui.text(this, getString(n.name), 16, Color.WHITE, true));
-        View dot = newsDot();
-        dot.setTag("dot:" + n.key);
-        nameRow.addView(dot);
-        texts.addView(nameRow);
-        TextView d = Ui.text(this, getString(n.text), 13, getColor(R.color.text_muted), false);
-        d.setMaxLines(2);
-        d.setEllipsize(TextUtils.TruncateAt.END);
-        texts.addView(d);
-        TextView line = Ui.text(this, "", 11, 0xFFB9A8FF, false);
-        texts.addView(line);
-        novaLines.put(n.key, line);
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-        tl.leftMargin = Ui.dp(this, 12);
-        tl.rightMargin = Ui.dp(this, 8);
-        r.addView(texts, tl);
-        Button b = actionButton();
-        r.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 42)));
-        novaButtons.put(n.key, b);
-        // tap: the app's page with all information (the button opens the app itself)
-        r.setOnClickListener(v -> startActivity(new Intent(this, NovaAppDetailActivity.class).putExtra(NovaAppDetailActivity.EXTRA_KEY, n.key)));
-        return r;
-    }
-
-    /** "Aktualisieren" for the Nova apps that the waiting NovaOS update changes, otherwise "Öffnen". */
     /** The blue dot of "Neuerungen" next to a name. */
     private View newsDot() {
         View d = new View(this);
@@ -285,11 +305,17 @@ public class StoreActivity extends Activity implements StoreInstall.Listener {
 
     private void refreshNova() {
         UpdateInfo pending = Updates.pending(this);
-        for (NovaApps.App n : NovaApps.ALL) {
-            for (View d : findAll(findViewById(R.id.content), "dot:" + n.key)) d.setVisibility(AppNews.nova(this, n.key) != null ? View.VISIBLE : View.GONE);
-        }
+        boolean news = AppNews.enabled(this);
+        String current = news ? StoreCatalog.raw(this, R.raw.whatsnew) : "";
+        long atMillis = news ? Updates.installedAt(this) : 0;
         boolean any = false;
-        for (NovaApps.App n : NovaApps.ALL) any |= pending != null && pending.apps.contains(n.key);
+        for (NovaApps.App n : NovaApps.ALL) {
+            Entry item = entries.get(n.key);
+            item.update = pending != null && pending.apps.contains(n.key);
+            any |= item.update;
+            boolean dot = news && AppNews.nova(this, n.key, pending, current, atMillis) != null;
+            item.dot.setVisibility(dot ? View.VISIBLE : View.GONE);
+        }
         ViewGroup content = (ViewGroup) novaBox.getParent();
         int want = any ? content.indexOfChild(none) + 1 : content.getChildCount() - 1;
         if (content.indexOfChild(novaBox) != want) {
@@ -302,13 +328,17 @@ public class StoreActivity extends Activity implements StoreInstall.Listener {
             for (NovaApps.App n : NovaApps.ALL) {
                 boolean update = pending != null && pending.apps.contains(n.key);
                 if (update != (pass == 0)) continue;
-                View r = novaRows.get(n.key);
-                if (r == null) continue;
+                View r = entries.get(n.key).card;
+                if (novaBox.getChildAt(at) == r) {
+                    at++;
+                    continue;
+                }
                 novaBox.removeView(r);
                 novaBox.addView(r, at++);
             }
         }
         showNovaProgress();
+        filter();
     }
 
     /** Buttons, lines and rings of the Nova apps: "Aktualisieren", the running update, or "Öffnen". */
@@ -317,17 +347,15 @@ public class StoreActivity extends Activity implements StoreInstall.Listener {
         UpdateEngine e = UpdateEngine.get(this);
         int changed = 0;
         for (NovaApps.App n : NovaApps.ALL) {
-            Button b = novaButtons.get(n.key);
-            TextView line = novaLines.get(n.key);
-            RingView ring = novaRings.get(n.key);
-            if (b == null || line == null) continue;
+            Entry item = entries.get(n.key);
+            Button b = item.action;
+            TextView line = item.source;
+            RingView ring = item.ring;
             boolean update = pending != null && pending.apps.contains(n.key);
             boolean busy = update && NovaUpdate.busy(this, n.key);
             if (update) changed++;
-            if (ring != null) {
-                ring.setVisibility(busy ? View.VISIBLE : View.INVISIBLE);
-                if (busy) ring.set(NovaUpdate.fraction(e));
-            }
+            ring.setVisibility(busy ? View.VISIBLE : View.INVISIBLE);
+            if (busy) ring.set(NovaUpdate.fraction(e));
             b.setEnabled(!(busy && e.stage() == UpdateEngine.INSTALL));
             b.setText(busy ? (e.paused() ? R.string.update_button_resume : R.string.update_button_pause)
                     : update ? R.string.store_update : R.string.store_open);
@@ -355,78 +383,67 @@ public class StoreActivity extends Activity implements StoreInstall.Listener {
 
     // ------------------------------------------------------------ F-Droid and Play apps
 
-    private LinearLayout card() {
-        LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.HORIZONTAL);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setBackgroundResource(R.drawable.card_bg);
-        int p = Ui.dp(this, 12);
-        r.setPadding(p, p, p, p);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = Ui.dp(this, 8);
-        r.setLayoutParams(lp);
-        return r;
-    }
+    private int dp(int value) { return Ui.dp(this, value); }
 
     private Button actionButton() {
         Button b = new Button(this);
         b.setAllCaps(false);
-        b.setTextColor(Color.WHITE);
-        b.setTextSize(14);
-        b.setMinWidth(Ui.dp(this, 96));
-        b.setBackgroundResource(R.drawable.accent_card_bg);
+        b.setTextColor(0xFF0D1932);
+        b.setTextSize(13);
+        b.setTypeface(Fonts.bold(this));
+        b.setMinWidth(dp(90));
+        b.setPadding(dp(14), 0, dp(14), 0);
+        b.setBackground(HomeStyle.surface(this, true, 24));
         return b;
     }
 
-    private View row(StoreApp a) {
-        LinearLayout r = card();
-        // icon with a progress ring around it while downloading
+    private Entry entry(String key, View header, View icon, String name, String description, String keywords) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(HomeStyle.surface(this, false, 22));
+        card.setPadding(dp(12), dp(12), dp(12), dp(12));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(8);
+        card.setLayoutParams(lp);
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
         FrameLayout box = new FrameLayout(this);
         RingView ring = new RingView(this);
         ring.setStroke(3);
         ring.setVisibility(View.INVISIBLE);
-        box.addView(ring, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44));
-        il.gravity = Gravity.CENTER;
-        box.addView(StoreCatalog.icon(this, a, 44), il);
-        r.addView(box, new LinearLayout.LayoutParams(Ui.dp(this, 54), Ui.dp(this, 54)));
-        List<RingView> rl = rings.get(a.pkg);
-        if (rl == null) rings.put(a.pkg, rl = new ArrayList<>());
-        rl.add(ring);
-
-        LinearLayout texts = new LinearLayout(this);
-        texts.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout nameRow = new LinearLayout(this);
-        nameRow.setGravity(Gravity.CENTER_VERTICAL);
-        nameRow.addView(Ui.text(this, a.name, 16, Color.WHITE, true));
+        box.addView(ring);
+        box.addView(icon, new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.CENTER));
+        row.addView(box, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        LinearLayout copy = new LinearLayout(this);
+        copy.setOrientation(LinearLayout.VERTICAL);
+        copy.setPadding(dp(10), 0, 0, 0);
+        LinearLayout title = new LinearLayout(this);
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        title.addView(Ui.text(this, name, 16, Color.WHITE, true));
         View dot = newsDot();
-        dot.setTag("dot:" + a.pkg);
-        nameRow.addView(dot);
-        texts.addView(nameRow);
-        TextView d = Ui.text(this, a.text(german), 13, getColor(R.color.text_muted), false);
-        d.setMaxLines(2);
-        d.setEllipsize(TextUtils.TruncateAt.END);
-        texts.addView(d);
-        StoreMeta m = StoreCatalog.meta(this, a.pkg);
-        String src = getString(a.fromFdroid() ? R.string.store_source_fdroid : R.string.store_source_play)
-                + (m != null ? " · " + UpdateInfo.size(m.size, german) : "");
-        TextView source = Ui.text(this, src, 11, 0xFFB9A8FF, false);
-        source.setTag("source:" + a.pkg);
-        texts.addView(source);
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-        tl.leftMargin = Ui.dp(this, 10);
-        tl.rightMargin = Ui.dp(this, 8);
-        r.addView(texts, tl);
-
-        Button b = actionButton();
-        b.setOnClickListener(v -> act(a));
-        r.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 42)));
-        List<Button> l = buttons.get(a.pkg);
-        if (l == null) buttons.put(a.pkg, l = new ArrayList<>());
-        l.add(b);
-        r.setOnClickListener(v -> startActivity(new Intent(this, StoreDetailActivity.class).putExtra(StoreDetailActivity.EXTRA_PKG, a.pkg)));
-        return r;
+        title.addView(dot);
+        copy.addView(title);
+        TextView desc = Ui.text(this, description, 13, getColor(R.color.text_muted), false);
+        desc.setMaxLines(2);
+        desc.setEllipsize(TextUtils.TruncateAt.END);
+        copy.addView(desc);
+        row.addView(copy, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        ImageButton bookmark = StoreBookmarks.button(this, key, this::filter);
+        row.addView(bookmark);
+        card.addView(row);
+        LinearLayout footer = new LinearLayout(this);
+        footer.setGravity(Gravity.CENTER_VERTICAL);
+        footer.setPadding(dp(4), dp(10), 0, 0);
+        TextView source = Ui.text(this, "", 12, HomeStyle.accent(this), false);
+        source.setPadding(0, 0, dp(6), 0);
+        footer.addView(source, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        Button action = actionButton();
+        footer.addView(action, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)));
+        card.addView(footer);
+        Entry result = new Entry(name + " " + description + " " + keywords, header, card, bookmark, ring, action, source, dot);
+        entries.put(key, result);
+        return result;
     }
 
     @SuppressWarnings("deprecation")
@@ -442,59 +459,52 @@ public class StoreActivity extends Activity implements StoreInstall.Listener {
     /** Button text: install / update / open / Play Store / progress, and the ring. */
     private void refresh(String pkg) {
         StoreApp a = apps.get(pkg);
-        List<Button> l = buttons.get(pkg);
-        if (a == null || l == null) return;
+        Entry item = entries.get(pkg);
+        if (a == null || item == null) return;
         long installed = installedCode(pkg);
         Long latest = fdroidCode.get(pkg);
         StoreInstall.State s = StoreInstall.state(pkg);
+        StoreMeta m = StoreCatalog.meta(this, pkg);
+        boolean incompatible = m != null && latest != null && m.needsNewerAndroid(latest, Build.VERSION.SDK_INT);
+        boolean update = !incompatible && installed >= 0 && a.fromFdroid() && latest != null && latest > installed;
+        boolean changed = item.installed != (installed >= 0) || item.update != update;
+        item.installed = installed >= 0;
+        item.update = update;
+        boolean unsupported = incompatible && installed < 0;
         String text;
         if (s != null) text = s.installing || s.checking ? "…" : getString(R.string.store_progress, s.percent());
-        else if (installed >= 0 && a.fromFdroid() && latest != null && latest > installed) text = getString(R.string.store_update);
+        else if (update) text = getString(R.string.store_update);
         else if (installed >= 0) text = getString(R.string.store_open);
         else text = getString(a.fromFdroid() ? R.string.store_install : R.string.store_play);
-        for (Button b : l) {
-            b.setText(text);
-            b.setEnabled(s == null);
-        }
-        List<RingView> rl = rings.get(pkg);
-        if (rl != null) for (RingView ring : rl) {
-            ring.setVisibility(s == null ? View.INVISIBLE : View.VISIBLE);
-            if (s != null) ring.set(s.installing || s.checking || s.total <= 0 ? -1 : s.done / (float) s.total);
-        }
-        for (View d : findAll(findViewById(R.id.content), "dot:" + pkg)) {
-            d.setVisibility(a.fromFdroid() && AppNews.dot(this, a, latest == null ? -1 : latest) ? View.VISIBLE : View.GONE);
-        }
+        item.action.setText(text);
+        item.action.setEnabled(s == null && !unsupported);
+        item.action.setAlpha(unsupported ? .45f : 1f);
+        item.ring.setVisibility(s == null ? View.INVISIBLE : View.VISIBLE);
+        if (s != null) item.ring.set(s.installing || s.checking || s.total <= 0 ? -1 : s.done / (float) s.total);
+        item.dot.setVisibility(item.installed && a.fromFdroid() && AppNews.dot(this, a, latest == null ? -1 : latest) ? View.VISIBLE : View.GONE);
         String name = fdroidName.get(pkg);
-        StoreMeta m = StoreCatalog.meta(this, pkg);
-        if (name != null && !name.isEmpty()) {
-            for (View v : findAll(findViewById(R.id.content), "source:" + pkg)) {
-                ((TextView) v).setText(getString(R.string.store_source_fdroid) + " · " + name
-                        + (m != null ? " · " + UpdateInfo.size(m.size, german) : ""));
-            }
-        }
-    }
-
-    private static List<View> findAll(View root, Object tag) {
-        List<View> out = new ArrayList<>();
-        if (tag.equals(root.getTag())) out.add(root);
-        if (root instanceof ViewGroup) {
-            ViewGroup g = (ViewGroup) root;
-            for (int i = 0; i < g.getChildCount(); i++) out.addAll(findAll(g.getChildAt(i), tag));
-        }
-        return out;
+        String source = a.fromFdroid() ? "F-Droid" : getString(R.string.store_source_play);
+        if (!TextUtils.isEmpty(name)) source += " · " + name;
+        if (m != null && m.size > 0) source += " · " + UpdateInfo.size(m.size, german);
+        item.source.setText(unsupported ? getString(R.string.market_not_supported) : source);
+        if (changed) filter();
     }
 
     private void act(StoreApp a) {
         long installed = installedCode(a.pkg);
         Long latest = fdroidCode.get(a.pkg);
-        boolean update = installed >= 0 && a.fromFdroid() && latest != null && latest > installed;
-        if (installed >= 0 && !update) {
+        if (installed >= 0 && !entries.get(a.pkg).update) {
             Intent open = getPackageManager().getLaunchIntentForPackage(a.pkg);
             if (open != null) startActivity(open);
             return;
         }
         if (!a.fromFdroid()) {
             openPlay(a);
+            return;
+        }
+        StoreMeta meta = StoreCatalog.meta(this, a.pkg);
+        if (latest != null && meta != null && meta.needsNewerAndroid(latest, Build.VERSION.SDK_INT)) {
+            Toast.makeText(this, R.string.market_not_supported, Toast.LENGTH_LONG).show();
             return;
         }
         if (latest == null) {

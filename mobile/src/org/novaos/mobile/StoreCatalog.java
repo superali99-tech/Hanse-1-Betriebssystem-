@@ -58,9 +58,11 @@ final class StoreCatalog {
         FrameLayout icon = new FrameLayout(c);
         TextView letter = Ui.text(c, a.name.substring(0, 1), sizeDp * 0.45f, Color.WHITE, true);
         letter.setGravity(Gravity.CENTER);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(Color.HSVToColor(new float[] {Math.abs(a.pkg.hashCode()) % 360, 0.55f, 0.75f}));
+        float hue = Math.floorMod(a.pkg.hashCode(), 360);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] {
+            Color.HSVToColor(new float[] {hue, .56f, .83f}),
+            Color.HSVToColor(new float[] {(hue + 36) % 360, .72f, .43f})});
+        bg.setCornerRadius(Ui.dp(c, sizeDp * .3f));
         letter.setBackground(bg);
         icon.addView(letter, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (a.fromFdroid()) {

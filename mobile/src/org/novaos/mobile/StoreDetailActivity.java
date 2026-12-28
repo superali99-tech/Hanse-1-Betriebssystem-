@@ -73,6 +73,7 @@ public class StoreDetailActivity extends Activity implements StoreInstall.Listen
         }
         meta = StoreCatalog.meta(this, pkg);
         LinearLayout content = Page.setup(this, R.string.app_store, "");
+        StoreBookmarks.header(this, app.pkg);
         build(content);
         NovaAppDetailActivity.addMenu(this, () -> {
             newsShown = null;
@@ -423,7 +424,14 @@ public class StoreDetailActivity extends Activity implements StoreInstall.Listen
         }
         ring.setVisibility(View.INVISIBLE);
         progressText.setText(getString(app.fromFdroid() ? R.string.store_detail_free : R.string.store_detail_play));
-        boolean update = installed >= 0 && app.fromFdroid() && latest > installed;
+        boolean incompatible = meta != null && meta.needsNewerAndroid(latest, Build.VERSION.SDK_INT);
+        if (incompatible) progressText.setText(R.string.market_not_supported);
+        if (incompatible && installed < 0) {
+            mode = "incompatible";
+            buttons.removeAllViews();
+            return;
+        }
+        boolean update = !incompatible && installed >= 0 && app.fromFdroid() && latest > installed;
         if (update) progressText.setText(getString(R.string.store_detail_update_ready, latestName));
         String m = installed >= 0 ? (update ? "update" : "installed") : app.fromFdroid() ? "install" : "play";
         if (m.equals(mode)) return;

@@ -6,6 +6,13 @@ import android.graphics.drawable.GradientDrawable;
 
 /** Local launcher preferences. Keep separate from the user's saved app order. */
 final class HomeStyle {
+    static final String SEARCH = "show_search", PLAYER = "player", SWIPE = "swipe_down";
+
+    static int swipe(Context c) {
+        int value = prefs(c).getInt(SWIPE, 0);
+        return value >= 0 && value <= 3 ? value : 0;
+    }
+
     static final String COLOR = "color", DENSE = "dense", LABELS = "labels",
             WIDGETS = "widgets", BADGES = "badges", DOCK = "dock_";
     static final int[] NAMES = {R.string.style_orbit, R.string.style_dusk, R.string.style_tide};

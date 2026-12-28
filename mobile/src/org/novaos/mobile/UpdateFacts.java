@@ -7,12 +7,12 @@ import java.util.TimeZone;
 
 /**
  * What the update pages say about the installed NovaOS, like the software update of Samsung
- * phones: "NovaOS 2.0", "31. Oktober 2026 um 16:37" and the list under
+ * phones: "NovaOS 2.0.1", "31. Oktober 2026 um 16:37" and the list under
  * "Aktualisierungsinformationen". Android-independent, tested.
  */
 final class UpdateFacts {
-    /** The name of this NovaOS generation, shown big ("NovaOS 2.0"); the builds count on as 0.1.1.N. */
-    static final String RELEASE = "2.0";
+    /** The name of this NovaOS generation, shown big ("NovaOS 2.0.1"); the builds count on as 0.1.1.N. */
+    static final String RELEASE = "2.0.1";
 
     private static final String[] MONTHS_DE = {"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
             "September", "Oktober", "November", "Dezember"};
@@ -21,7 +21,7 @@ final class UpdateFacts {
 
     private UpdateFacts() {}
 
-    /** "NovaOS 2.0" */
+    /** "NovaOS 2.0.1" */
     static String title() {
         return "NovaOS " + RELEASE;
     }

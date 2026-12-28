@@ -34,7 +34,7 @@ final class Launch {
     static void settings(Activity a, String action) {
         try {
             a.startActivity(new Intent(action));
-        } catch (ActivityNotFoundException e) {
+        } catch (ActivityNotFoundException | SecurityException e) {
             if (!Settings.ACTION_SETTINGS.equals(action)) settings(a, Settings.ACTION_SETTINGS);
             else Toast.makeText(a, R.string.not_available, Toast.LENGTH_LONG).show();
         }
